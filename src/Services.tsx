@@ -31,10 +31,12 @@ function servicePlatform(service: Service): PlatformName | "Other" {
 export function Services({
   manage = false,
   campaign = false,
+  dripFeed = false,
   canWaive = false,
 }: {
   manage?: boolean;
   campaign?: boolean;
+  dripFeed?: boolean;
   canWaive?: boolean;
 }) {
   const [data, setData] = useState<Catalogue | null>(db ? null : preview);
@@ -50,6 +52,10 @@ export function Services({
     [markup, setMarkup] = useState("");
   const [page, setPage] = useState(0),
     [draft, setDraft] = useState(false);
+  const [scheduledIds, setScheduledIds] = useState<Set<number> | null>(
+    dripFeed && db ? null : new Set(),
+  );
+  const [scheduleError, setScheduleError] = useState("");
   useEffect(() => {
     let active = true;
     if (db) {
@@ -72,6 +78,39 @@ export function Services({
       active = false;
     };
   }, [manage, revision]);
+  useEffect(() => {
+    let active = true;
+    if (!dripFeed || !db) {
+      setScheduledIds(new Set());
+      setScheduleError("");
+      return;
+    }
+    setScheduledIds(null);
+    setScheduleError("");
+    Promise.all([
+      db.from("voxx_pacing").select("service_id").eq("enabled", true),
+      db.from("voxx_schedule_rules").select("service_id,max_runs"),
+    ]).then(([pacing, rules]) => {
+      if (!active) return;
+      if (pacing.error || rules.error) {
+        setScheduleError("Could not load Drip Feed eligible services. Refresh and try again.");
+        setScheduledIds(new Set());
+        return;
+      }
+      const runIds = new Set(
+        (rules.data ?? []).filter((row) => row.max_runs >= 2).map((row) => Number(row.service_id)),
+      );
+      setScheduledIds(
+        new Set((pacing.data ?? []).map((row) => Number(row.service_id)).filter((id) => runIds.has(id))),
+      );
+    }).catch(() => {
+      if (active) {
+        setScheduleError("Could not load Drip Feed eligible services. Refresh and try again.");
+        setScheduledIds(new Set());
+      }
+    });
+    return () => { active = false; };
+  }, [dripFeed, revision]);
   async function save(
     action: () => PromiseLike<{ error: unknown }>,
     message: string,
@@ -92,7 +131,10 @@ export function Services({
       setBusy(false);
     }
   }
-  const list = (data?.items ?? []).filter(
+  const eligibleItems = (data?.items ?? []).filter(
+    (service) => !dripFeed || scheduledIds?.has(service.id),
+  );
+  const list = eligibleItems.filter(
     (s) =>
       (!platform || servicePlatform(s) === platform) &&
       (!category || s.category === category) &&
@@ -101,8 +143,8 @@ export function Services({
       ),
   );
   const platformCounts = data ? [
-    ...platforms.map(([name, , mark, className]) => ({ name, mark, className, count: data.items.filter((service) => servicePlatform(service) === name).length })),
-    { name: "Other" as const, mark: "···", className: "other", count: data.items.filter((service) => servicePlatform(service) === "Other").length },
+    ...platforms.map(([name, , mark, className]) => ({ name, mark, className, count: eligibleItems.filter((service) => servicePlatform(service) === name).length })),
+    { name: "Other" as const, mark: "···", className: "other", count: eligibleItems.filter((service) => servicePlatform(service) === "Other").length },
   ].filter((item) => item.count > 0).sort((a, b) => b.count - a.count) : [];
   const selected = list.find((s) => s.id === choice);
   const [delivery, setDelivery] = useState<"single" | "schedule">(
@@ -193,7 +235,7 @@ export function Services({
             <section className="panel">
               <div className="platform-filter" role="group" aria-label="Filter services by platform">
                 <button type="button" className={!platform ? "selected" : ""} aria-pressed={!platform} onClick={() => { setPlatform(""); filter(""); setPage(0); select(null); }}>
-                  <span className="platform-mark all">✳</span><span>All</span><b>{data.items.length.toLocaleString()}</b>
+                  <span className="platform-mark all">✳</span><span>All</span><b>{eligibleItems.length.toLocaleString()}</b>
                 </button>
                 {platformCounts.map(({ name, mark, className, count }) => {
                   return <button type="button" key={name} className={platform === name ? "selected" : ""} aria-pressed={platform === name} onClick={() => { setPlatform(platform === name ? "" : name); filter(""); setPage(0); select(null); }}>
@@ -219,11 +261,13 @@ export function Services({
                   Category
                   <select value={category} onChange={(e) => { filter(e.target.value); setPage(0); select(null); }}>
                     <option value="">All categories</option>
-                    {Array.from(new Set(data.items.filter((service) => !platform || servicePlatform(service) === platform).map((service) => service.category))).sort().map((name) => <option key={name} value={name}>{name}</option>)}
+                    {Array.from(new Set(eligibleItems.filter((service) => !platform || servicePlatform(service) === platform).map((service) => service.category))).sort().map((name) => <option key={name} value={name}>{name}</option>)}
                   </select>
                 </label>
               </div>
-              <p aria-live="polite">{list.length} matching services</p>
+              {dripFeed && scheduledIds === null && <p role="status">Loading scheduled services…</p>}
+              {scheduleError && <p role="alert">{scheduleError}</p>}
+              <p aria-live="polite">{list.length} matching {dripFeed ? "scheduled services" : "services"}</p>
               {list.slice(page * 24, page * 24 + 24).map((s) => (
                 <button
                   className="service"
@@ -246,7 +290,7 @@ export function Services({
                   </span>
                 </button>
               ))}
-              {!list.length && <p>Try another name or category.</p>}
+              {!list.length && scheduledIds !== null && <p>{dripFeed ? "No services are currently enabled for scheduled Drip Feed." : "Try another name or category."}</p>}
               {list.length > 24 && (
                 <div className="pager">
                   <button disabled={!page} onClick={() => setPage(page - 1)}>

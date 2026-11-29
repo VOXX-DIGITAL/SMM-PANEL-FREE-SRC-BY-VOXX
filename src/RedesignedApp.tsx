@@ -235,7 +235,7 @@ export function RedesignedApp() {
     if (destination === "Overview") return <Overview admin={adminArea} user={session?.user.id ?? ""} welcome={welcome} navigate={go} />;
     if (destination === "Service catalogue") return <Services />;
     if (destination === "New campaign") return <Services campaign canWaive={isAdmin} />;
-    if (destination === "Drip Feed") return <Services campaign canWaive={isAdmin} />;
+    if (destination === "Drip Feed") return <Services campaign dripFeed canWaive={isAdmin} />;
     if (destination === "Mass order") return <MassOrder />;
     if (destination === "Refill") return <RefillPage user={session?.user.id ?? ""} />;
     if (destination === "My orders" || destination === "Orders") return <section className="panel"><div className="panel-title"><h2>{detailId ? "Order details" : "Order history"}</h2>{detailId && <a href={adminArea ? "/admin/orders" : "/orders"}>All orders</a>}</div><Orders key={[detailId, session?.user.id, isAdmin].join("-")} detail={detailId || undefined} manage={adminArea} user={session?.user.id} /></section>;
