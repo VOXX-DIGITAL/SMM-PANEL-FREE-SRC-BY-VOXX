@@ -6,7 +6,6 @@ import { db } from "./catalogue";
 export function useAccount() {
   const [session, setSession] = useState<Session | null>(null),
     [adminId, setAdminId] = useState(""),
-<<<<<<< HEAD
     [accountRole, setAccountRole] = useState(""),
     [ready, setReady] = useState(!db),
     [roleReady, setRoleReady] = useState(!db);
@@ -22,51 +21,26 @@ export function useAccount() {
       setSession(result.session);
       setReady(true);
     });
-=======
-    [accountRole, setAccountRole] = useState("");
-  useEffect(() => {
-    if (!db) return;
-    const { data } = db.auth.onAuthStateChange((_event, next) =>
-      setSession(next),
-    );
->>>>>>> origin/main
     return () => data.subscription.unsubscribe();
   }, []);
   useEffect(() => {
     let active = true;
     setAdminId("");
     setAccountRole("");
-<<<<<<< HEAD
     setRoleReady(!session || !db);
     if (session && db)
       void Promise.resolve(db.rpc("voxx_role")).then(({ data }) => {
-=======
-    if (session && db)
-      db.rpc("voxx_role").then(({ data }) => {
->>>>>>> origin/main
         if (active) {
           setAccountRole(data ?? "");
           if (["super_admin", "admin"].includes(data))
             setAdminId(session.user.id);
         }
-<<<<<<< HEAD
       }).finally(() => { if (active) setRoleReady(true); });
-=======
-      });
->>>>>>> origin/main
     return () => {
       active = false;
     };
   }, [session]);
-<<<<<<< HEAD
   return { session, accountRole, isAdmin: !!session && adminId === session.user.id, ready, roleReady };
-=======
-  return {
-    session,
-    accountRole,
-    isAdmin: !!session && adminId === session.user.id,
-  };
->>>>>>> origin/main
 }
 
 export function Account({ session }: { session: Session | null }) {
@@ -115,12 +89,8 @@ export function Account({ session }: { session: Session | null }) {
           <button
             onClick={async () => {
               const result = await db!.auth.signOut();
-<<<<<<< HEAD
               if (result.error) setMessage(result.error.message);
               else location.assign("/login");
-=======
-              setMessage(result.error ? result.error.message : "Signed out.");
->>>>>>> origin/main
             }}
           >
             Sign out

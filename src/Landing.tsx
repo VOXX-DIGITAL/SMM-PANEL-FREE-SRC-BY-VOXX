@@ -67,26 +67,16 @@ export function Landing({
             <button onClick={browse}>Services</button>
             <a href="#how-it-works">How it works</a>
           </nav>
-<<<<<<< HEAD
           <div className="landing-account-actions"><button className="landing-sign-in" onClick={signIn}>Sign in <ArrowUpRight size={15} /></button><button className="landing-register" onClick={register}>Create account</button></div>
-=======
-          <button className="landing-sign-in" onClick={signIn}>Sign in <ArrowUpRight size={15} /></button>
->>>>>>> origin/main
         </div>
       </header>
       <main className="landing-container landing-main">
         <section className="landing-hero" aria-labelledby="landing-title">
           <div className="landing-intro">
-<<<<<<< HEAD
             <p className="landing-kicker"><span className="landing-live-dot" /> VOXX CAMPAIGN WORKSPACE</p>
             <h1 id="landing-title">Social campaigns,<span>with a clearer path.</span></h1>
             <p className="landing-description">
               Browse the live VOXX catalogue, plan eligible Smart Drip-Feed campaigns, and follow verified order updates.
-=======
-            <h1 id="landing-title">VOXX SMM<span>SMM Panel &amp; Smart Drip-Feed</span></h1>
-            <p className="landing-description">
-              Browse services, schedule drip-feed campaigns, and track verified order progress.
->>>>>>> origin/main
             </p>
             <div className="landing-actions">
               <button className="landing-primary" onClick={register}>Create an account <ArrowRight size={17} /></button>
@@ -133,20 +123,12 @@ export function Landing({
               </article>
             ))}
           </div>
-<<<<<<< HEAD
           <article className="landing-reseller"><h3>For VOXX resellers</h3><p>Eligible reseller accounts can manage a storefront, customer relationships, and API keys from the same workspace.</p></article>
-=======
-          <article className="landing-reseller"><h3>Reseller storefronts</h3><p>Eligible reseller accounts can customize their storefront, manage customer relationships, and issue API keys.</p></article>
->>>>>>> origin/main
         </section>
       </main>
       <footer className="landing-footer landing-container">
         <span>© {new Date().getFullYear()} VOXX SMM</span>
-<<<<<<< HEAD
         <nav aria-label="Footer links"><button onClick={support}>Support</button><button onClick={browse}>Service catalogue</button></nav>
-=======
-        <button onClick={support}>Support</button>
->>>>>>> origin/main
         <button onClick={signIn}>Customer sign in <ArrowUpRight size={14} /></button>
       </footer>
     </div>
