@@ -139,12 +139,7 @@
     gap: 6px;
     flex-wrap: wrap;
   }
-  .filters {
-    flex-wrap: wrap;
-  }
-  .filters label {
-    flex: 1 1 150px;
-  }
+  .catalog-filters { grid-template-columns: minmax(0, 1fr); }
   .catalog-heading {
     gap: 8px;
   }
@@ -163,14 +158,12 @@
 .light td, .light th { color: #354b65; border-color: #cdd7e2; }
 .light .mobile-menu, .light .mobile-close { color: #142b49; }
 
-.service-categories { display:flex; gap:7px; overflow-x:auto; padding:2px 0 10px; margin:0 0 10px; scrollbar-width:thin; }
-.service-categories button { flex:0 0 auto; border-radius:999px!important; padding:7px 12px!important; color:#c5d2e1!important; background:#102544!important; border-color:#2b4567!important; font-size:.75rem; }
-.service-categories button.selected { color:#081a32!important; background:#ff8a3b!important; border-color:#ff8a3b!important; font-weight:700; }
-.redesigned-app.light .service-categories button { color:#263c59!important; background:#fff!important; border-color:#cbd7e5!important; }
-.redesigned-app.light .service-categories button.selected { color:#081a32!important; background:#ff9b5e!important; border-color:#ff9b5e!important; }
+.catalog-filters { display:grid; grid-template-columns:minmax(0,1fr) minmax(190px,.42fr); align-items:end; gap:12px; margin:8px 0 14px; }
+.catalog-filters label { min-width:0; }
+.catalog-filters input:not([type="checkbox"]), .catalog-filters select { margin-bottom:0; }
 .catalog-data-note { margin: 0 0 10px; font-size: .72rem!important; color: #9eafc5!important; }
-.platform-filter { display:flex; gap:8px; overflow-x:auto; padding:2px 0 11px; margin:0 0 6px; scrollbar-width:thin; }
-.platform-filter button { flex:0 0 auto; min-width:74px; display:grid; justify-items:center; gap:5px; padding:9px 11px!important; border-radius:9px!important; color:#c5d2e1!important; background:#102544!important; border-color:#2b4567!important; font-size:.72rem; }
+.platform-filter { display:flex; flex-wrap:wrap; gap:8px; padding:2px 0 11px; margin:0 0 6px; min-width:0; }
+.platform-filter button { flex:0 1 auto; min-width:74px; display:flex; align-items:center; justify-content:center; gap:7px; padding:8px 10px!important; border-radius:9px!important; color:#c5d2e1!important; background:#102544!important; border-color:#2b4567!important; font-size:.72rem; white-space:nowrap; }
 .platform-filter button.selected { color:#081a32!important; background:#fff0e6!important; border-color:#ff8a3b!important; box-shadow:inset 0 -2px #ff6900; }
 .platform-filter b { color:inherit; font-size:.68rem; font-variant-numeric:tabular-nums; }
 .platform-mark { width:24px;height:24px;display:grid;place-items:center;border-radius:50%;color:#fff;font-size:15px;font-weight:800;background:#2b4567; }

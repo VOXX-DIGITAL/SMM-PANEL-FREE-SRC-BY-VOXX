@@ -201,8 +201,8 @@ export function Services({
                   </button>;
                 })}
               </div>
-              <div className="filters">
-                <label>
+              <div className="catalog-filters">
+                <label className="service-search">
                   Search services
                   <input
                     type="search"
@@ -215,10 +215,13 @@ export function Services({
                     }}
                   />
                 </label>
-                <div className="service-categories" role="group" aria-label="Filter services by category">
-                  <button type="button" className={category === "" ? "selected" : ""} aria-pressed={category === ""} onClick={() => { filter(""); setPage(0); select(null); }}>All</button>
-                  {Array.from(new Set(data.items.filter((service) => !platform || servicePlatform(service) === platform).map((service) => service.category))).sort().map((name) => <button type="button" key={name} className={category === name ? "selected" : ""} aria-pressed={category === name} onClick={() => { filter(category === name ? "" : name); setPage(0); select(null); }}>{name}</button>)}
-                </div>
+                <label className="service-category">
+                  Category
+                  <select value={category} onChange={(e) => { filter(e.target.value); setPage(0); select(null); }}>
+                    <option value="">All categories</option>
+                    {Array.from(new Set(data.items.filter((service) => !platform || servicePlatform(service) === platform).map((service) => service.category))).sort().map((name) => <option key={name} value={name}>{name}</option>)}
+                  </select>
+                </label>
               </div>
               <p aria-live="polite">{list.length} matching services</p>
               {list.slice(page * 24, page * 24 + 24).map((s) => (

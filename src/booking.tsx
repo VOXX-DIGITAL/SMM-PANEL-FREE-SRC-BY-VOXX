@@ -13,6 +13,7 @@ const bookingModes = {
   voxx_request_order: "single",
   voxx_schedule: "fixed",
   voxx_book_paced: "smart",
+  voxx_book_paced_editable: "smart",
 } as const;
 
 export function bookOrder(

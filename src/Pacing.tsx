@@ -147,6 +147,10 @@ type Quote = {
   hourFee: number;
   samples: number;
   capacity: number | null;
+  qtyVariation: number;
+  timeVariation: number;
+  maxQtyVariation: number;
+  maxTimeVariation: number;
   fee: number;
   total: number;
   batches: { offset: number; quantity: number; amount: number }[];
@@ -171,6 +175,8 @@ export function PacedForm({
   const [pace, setPace] = useState<Pace>("slow"),
     [custom, setCustom] = useState("4"),
     [timeUnit, setTimeUnit] = useState(60),
+    [quantityVariation, setQuantityVariation] = useState<number | null>(null),
+    [timeVariation, setTimeVariation] = useState<number | null>(null),
     [seed, newSeed] = useState(() => crypto.randomUUID());
   const customMinutes = Number(custom) * timeUnit;
   const [quotes, setQuotes] = useState<Partial<Record<Pace, Quote>>>({}),
@@ -199,12 +205,14 @@ export function PacedForm({
               why = "Choose a duration in whole minutes.";
               return;
             }
-            const r = await db!.rpc("voxx_paced_quote", {
+            const r = await db!.rpc("voxx_paced_quote_editable", {
               service_number: service,
               total_units: units,
               pace: key,
               requested_minutes: key === "custom" ? customMinutes : null,
               seed,
+              quantity_variation: quantityVariation,
+              time_variation: timeVariation,
             });
             if (!r.error) next[key] = r.data;
             else if (key === pace) why = r.error.message;
@@ -224,7 +232,7 @@ export function PacedForm({
       active = false;
       clearTimeout(timer);
     };
-  }, [service, units, customMinutes, pace, seed, rev]);
+  }, [service, units, customMinutes, pace, seed, rev, quantityVariation, timeVariation]);
   const q = quotes[pace];
   const curve = q?.batches.map((batch, index) => ({
     x: 18 + (q.duration ? (batch.offset / q.duration) * 564 : (index / Math.max(1, q.batches.length - 1)) * 564),
@@ -305,6 +313,20 @@ export function PacedForm({
           {issue && <p role="alert">{issue}</p>}
           {q && (
             <>
+              <section className="jitter-controls" aria-label="Personalize delivery variation">
+                <h4>Personalize your delivery pattern</h4>
+                <p>VOXX randomizes batch sizes and gaps within this service’s verified limits. Adjust the variation; the quote, graph, and saved schedule update together.</p>
+                <label>
+                  Batch quantity variation <strong>{quantityVariation ?? q.qtyVariation}%</strong>
+                  <input type="range" min="0" max={q.maxQtyVariation} step="1" value={quantityVariation ?? q.qtyVariation} onChange={(e) => setQuantityVariation(Number(e.target.value))} />
+                  <small>Maximum allowed: {q.maxQtyVariation}%</small>
+                </label>
+                <label>
+                  Time between batches variation <strong>{timeVariation ?? q.timeVariation}%</strong>
+                  <input type="range" min="0" max={q.maxTimeVariation} step="1" value={timeVariation ?? q.timeVariation} onChange={(e) => setTimeVariation(Number(e.target.value))} />
+                  <small>Maximum allowed: {q.maxTimeVariation}%</small>
+                </label>
+              </section>
               <h4>
                 {q.quantity.toLocaleString()} units across {q.batches.length}{" "}
                 batches
@@ -365,13 +387,15 @@ export function PacedForm({
                   const f = new FormData(e.currentTarget);
                   setBusy(true);
                   try {
-                    const r = await bookOrder("voxx_book_paced", {
+                    const r = await bookOrder("voxx_book_paced_editable", {
                       service_number: service,
                       total_units: units,
                       pace,
                       requested_minutes:
                         pace === "custom" ? customMinutes : null,
                       seed,
+                      quantity_variation: quantityVariation,
+                      time_variation: timeVariation,
                       target_url: String(f.get("url")),
                       start_time: new Date(
                         String(f.get("start")),

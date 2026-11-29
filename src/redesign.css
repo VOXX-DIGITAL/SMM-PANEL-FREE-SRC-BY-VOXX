@@ -670,6 +670,12 @@ a { color: inherit; }
 .workspace-info-icon { width:42px;height:42px;display:grid;place-items:center;border:1px solid var(--voxx-border);border-radius:10px;color:var(--voxx-accent);background:#ff690012; }
 .workspace-info-card .glass-action { width:max-content;margin-top:5px; }
 .pace-presets { display:flex;flex-wrap:wrap;gap:8px;margin:14px 0; }
+.jitter-controls { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 18px;margin:16px 0;padding:15px;border:1px solid var(--voxx-border);border-radius:10px;background:color-mix(in srgb,var(--voxx-surface) 86%,var(--voxx-accent)); }
+.jitter-controls h4,.jitter-controls p { grid-column:1/-1;margin:0; }
+.jitter-controls label { display:grid;gap:6px;min-width:0; }
+.jitter-controls label strong { color:var(--voxx-accent); }
+.jitter-controls input[type="range"] { width:100%;height:auto;margin:4px 0;padding:0;border:0;background:transparent;accent-color:var(--voxx-accent); }
+.jitter-controls small { opacity:.72; }
 .redesigned-app:not(.light) .pace-presets button { border:1px solid var(--voxx-border)!important;border-radius:999px!important;padding:8px 13px!important;background:var(--voxx-surface)!important;color:var(--voxx-ink)!important;font:inherit;font-size:.78rem;cursor:pointer; }
 .redesigned-app:not(.light) .pace-presets button.selected { border-color:var(--voxx-accent)!important;background:#ff69001c!important;color:var(--voxx-accent)!important; }
 .drip-delivery-preview,.drip-run-preview { margin:17px 0;padding:14px;border:1px solid var(--voxx-border);border-radius:9px;background:#091a32; }
@@ -696,6 +702,7 @@ a { color: inherit; }
 .redesigned-app.light .pace-presets button { border-radius:999px!important;color:#142846!important;background:#fff!important; }
 .redesigned-app.light .pace-presets button.selected { color:#d95000!important;background:#fff0e6!important;border-color:#ff6900!important; }
 @media (max-width: 760px) {
+  .jitter-controls { grid-template-columns:minmax(0,1fr); }
   .mass-order-row { grid-template-columns:1fr auto; }
   .mass-order-row > span:first-child { color:var(--voxx-muted); }
   .mass-order-row strong { grid-column:1/-1;grid-row:2;white-space:normal; }
