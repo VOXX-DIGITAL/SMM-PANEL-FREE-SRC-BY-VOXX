@@ -9,7 +9,6 @@ begin
  return new;
 end $$;
 create trigger service_review before update on voxx_private.services for each row execute function voxx_private.review_service();
-
 create table public.voxx_orders (
  id uuid primary key default gen_random_uuid(), owner_id uuid not null references auth.users, request_key uuid not null,
  service_id bigint not null, service_name text not null, target text not null, quantity bigint not null check(quantity>0),
@@ -24,7 +23,6 @@ grant select,update on public.voxx_orders to service_role;
 create policy order_read on public.voxx_orders for select to authenticated using(owner_id=auth.uid() or public.voxx_admin());
 create index voxx_orders_by_owner on public.voxx_orders(owner_id,created_at desc);
 create index voxx_orders_to_poll on public.voxx_orders(updated_at) where state='Submitted';
-
 create function public.voxx_request_order(service_number bigint, target_url text, units bigint, token uuid, expected_total numeric)
 returns uuid language plpgsql security definer set search_path='' as $$
 declare uid uuid:=auth.uid(); previous public.voxx_orders; item voxx_private.services; markup_pct numeric; rate numeric; total numeric; order_id uuid;
@@ -49,7 +47,6 @@ begin
 end $$;
 revoke all on function public.voxx_request_order(bigint,text,bigint,uuid,numeric) from public,anon;
 grant execute on function public.voxx_request_order(bigint,text,bigint,uuid,numeric) to authenticated;
-
 create function public.voxx_claim_order(order_id uuid) returns setof public.voxx_orders language sql security definer set search_path='' as $$
  update public.voxx_orders o set state='Submitting',updated_at=now()
  from voxx_private.services s,voxx_private.settings cfg

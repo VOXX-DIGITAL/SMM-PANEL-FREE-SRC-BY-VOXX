@@ -44,7 +44,6 @@ grant select,insert,update on public.voxx_pacing to authenticated;
 create policy pacing_read on public.voxx_pacing for select to authenticated using(true);
 create policy pacing_admin on public.voxx_pacing for all to authenticated using(public.voxx_admin()) with check(public.voxx_admin());
 create trigger audit_pacing after insert or update on public.voxx_pacing for each row execute function voxx_private.audit_change();
-
 -- Seed conservative recommendations for services already verified for multi-run use.
 create function voxx_private.seed_pacing(r public.voxx_schedule_rules) returns void language sql security definer set search_path='' as $$
  insert into public.voxx_pacing(service_id,enabled,slow_hourly,medium_hourly,target_gap,batch_min,batch_max,qty_variation,time_variation,max_duration,hourly_fee)
@@ -59,7 +58,6 @@ select voxx_private.seed_pacing(r) from public.voxx_schedule_rules r;
 create function voxx_private.init_pacing() returns trigger language plpgsql security definer set search_path='' as $$
 begin perform voxx_private.seed_pacing(new);return new;end $$;
 create trigger init_pacing after insert or update on public.voxx_schedule_rules for each row execute function voxx_private.init_pacing();
-
 alter table public.voxx_campaigns add column pacing_quote jsonb;
 alter table public.voxx_orders add column gap_minutes int check(gap_minutes>=0);
 -- Each draw reserves a feasible remainder. Integer boundaries include unavoidable rounding.
@@ -83,7 +81,6 @@ begin
  end if;
  return result;
 end $$;
-
 create function public.voxx_paced_quote(service_number bigint,total_units bigint,pace text,requested_minutes int,seed uuid)
 returns jsonb language plpgsql stable security definer set search_path='' as $$
 declare cfg public.voxx_pacing; limits public.voxx_schedule_rules; item voxx_private.services;
@@ -130,7 +127,6 @@ begin
  fee:=limits.fee_inr+round(cfg.hourly_fee*span/60,2);
  return jsonb_build_object('samples',sample_count,'capacity',cfg.provider_capacity,'pace',pace,'duration',span,'quantity',total_units,'hourly',round(total_units::numeric*60/span,2),'rate',rate,'subtotal',subtotal,'baseFee',limits.fee_inr,'hourFee',cfg.hourly_fee,'fee',fee,'total',subtotal+fee,'batches',plan);
 end $$;
-
 create function public.voxx_book_paced(service_number bigint,total_units bigint,pace text,requested_minutes int,seed uuid,target_url text,start_time timestamptz,accepted jsonb)
 returns uuid language plpgsql security definer set search_path='' as $$
 declare uid uuid:=auth.uid(); existing public.voxx_campaigns; quote jsonb; batch jsonb; child uuid;delta int;previous_offset int:=0;minimum_gap int;
@@ -158,7 +154,6 @@ begin
 end $$;
 revoke all on function public.voxx_paced_quote(bigint,bigint,text,int,uuid),public.voxx_book_paced(bigint,bigint,text,int,uuid,text,timestamptz,jsonb) from public,anon;
 grant execute on function public.voxx_paced_quote(bigint,bigint,text,int,uuid),public.voxx_book_paced(bigint,bigint,text,int,uuid,text,timestamptz,jsonb) to authenticated;
-
 -- Both the worker and manual admin dispatch use the same eligibility decision.
 create function voxx_private.paced_due(o public.voxx_orders,c public.voxx_campaigns,r public.voxx_schedule_rules)
 returns boolean language sql stable set search_path='' as $$

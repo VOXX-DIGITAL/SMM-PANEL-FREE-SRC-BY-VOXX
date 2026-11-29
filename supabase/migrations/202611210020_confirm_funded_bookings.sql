@@ -1,6 +1,6 @@
 begin;
 
-create function voxx_private.reserved_order_paise(customer uuid)
+create or replace function voxx_private.reserved_order_paise(customer uuid)
 returns numeric
 language sql stable
 set search_path = ''
@@ -21,7 +21,7 @@ as $$
          ), 0);
 $$;
 
-create function voxx_private.require_booking_funds()
+create or replace function voxx_private.require_booking_funds()
 returns trigger
 language plpgsql security definer
 set search_path = ''
@@ -39,6 +39,7 @@ end;
 $$;
 
 -- Evaluate after all batches have been inserted, in the same booking transaction.
+drop trigger if exists require_booking_funds on public.voxx_orders;
 create constraint trigger require_booking_funds
 after insert on public.voxx_orders
 deferrable initially deferred

@@ -1,10 +1,10 @@
 begin;
 
-create table public.voxx_bundle_categories (
+create table if not exists public.voxx_bundle_categories (
   category text primary key,
   platform text not null check (platform ~ '^[a-z0-9][a-z0-9 -]{0,49}$')
 );
-create table public.voxx_bundles (
+create table if not exists public.voxx_bundles (
   id uuid primary key default gen_random_uuid(),
   name text not null check (length(trim(name)) between 1 and 100),
   platform text not null check (platform ~ '^[a-z0-9][a-z0-9 -]{0,49}$'),
@@ -12,7 +12,7 @@ create table public.voxx_bundles (
     jsonb_typeof(components) = 'array' and jsonb_array_length(components) between 2 and 6
   )
 );
-create table voxx_private.bundle_bookings (
+create table if not exists voxx_private.bundle_bookings (
   id uuid primary key,
   owner_id uuid not null references auth.users,
   bundle_id uuid not null,
@@ -20,22 +20,25 @@ create table voxx_private.bundle_bookings (
   start_at timestamptz not null,
   quote jsonb not null
 );
-alter table public.voxx_campaigns add column bundle_booking_id uuid
+alter table public.voxx_campaigns add column if not exists bundle_booking_id uuid
   references voxx_private.bundle_bookings(id);
-create index campaign_bundle_booking on public.voxx_campaigns(bundle_booking_id)
+create index if not exists campaign_bundle_booking on public.voxx_campaigns(bundle_booking_id)
   where bundle_booking_id is not null;
 
 alter table public.voxx_bundle_categories enable row level security;
 alter table public.voxx_bundles enable row level security;
 revoke all on public.voxx_bundle_categories, public.voxx_bundles from public, anon, authenticated;
 grant select, insert, update, delete on public.voxx_bundle_categories, public.voxx_bundles to authenticated;
+drop policy if exists bundle_categories_admin on public.voxx_bundle_categories;
 create policy bundle_categories_admin on public.voxx_bundle_categories
   for all to authenticated using (public.voxx_admin()) with check (public.voxx_admin());
+drop policy if exists bundles_read on public.voxx_bundles;
 create policy bundles_read on public.voxx_bundles for select to authenticated using (true);
+drop policy if exists bundles_admin on public.voxx_bundles;
 create policy bundles_admin on public.voxx_bundles
   for all to authenticated using (public.voxx_admin()) with check (public.voxx_admin());
 
-create function voxx_private.bundle_services(platform_name text, configured jsonb)
+create or replace function voxx_private.bundle_services(platform_name text, configured jsonb)
 returns table(service_id bigint, quantity bigint, name text)
 language plpgsql stable set search_path = ''
 as $$
@@ -50,7 +53,7 @@ begin
 end;
 $$;
 
-create function voxx_private.validate_bundle()
+create or replace function voxx_private.validate_bundle()
 returns trigger language plpgsql security definer set search_path = ''
 as $$
 declare valid_count int;
@@ -63,10 +66,11 @@ begin
   return new;
 end;
 $$;
+drop trigger if exists validate_bundle on public.voxx_bundles;
 create trigger validate_bundle before insert or update on public.voxx_bundles
 for each row execute function voxx_private.validate_bundle();
 
-create function public.voxx_bundle_quote(bundle uuid, pace text, minutes int, seed uuid)
+create or replace function public.voxx_bundle_quote(bundle uuid, pace text, minutes int, seed uuid)
 returns jsonb language plpgsql stable security definer set search_path = ''
 as $$
 declare entry public.voxx_bundles; part record; plan jsonb; parts jsonb := '[]'; total numeric := 0; duration int := 0;
@@ -91,7 +95,7 @@ begin
 end;
 $$;
 
-create function public.voxx_book_bundle(bundle uuid, seed uuid, target_url text, start_time timestamptz, accepted jsonb)
+create or replace function public.voxx_book_bundle(bundle uuid, seed uuid, target_url text, start_time timestamptz, accepted jsonb)
 returns uuid language plpgsql security definer set search_path = ''
 as $$
 declare customer uuid := auth.uid(); previous voxx_private.bundle_bookings; current_quote jsonb; part jsonb; child uuid;
@@ -129,7 +133,7 @@ begin
 end;
 $$;
 
-create function public.voxx_due_batches()
+create or replace function public.voxx_due_batches()
 returns table(id uuid, bundle_id uuid)
 language sql stable security definer set search_path = ''
 as $$
@@ -162,7 +166,7 @@ as $$
   order by batch.due_at, batch.id;
 $$;
 
-create function public.voxx_my_bundles()
+create or replace function public.voxx_my_bundles()
 returns table(id uuid, name text, start_at timestamptz, components jsonb)
 language sql stable security definer set search_path = ''
 as $$

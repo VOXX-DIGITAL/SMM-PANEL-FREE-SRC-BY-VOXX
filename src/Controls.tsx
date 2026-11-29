@@ -24,7 +24,7 @@ export function Rules({ schedule }: { schedule: boolean }) {
   }, [v, table]);
   return (
     <section className="panel form-panel catalog">
-      <h3>{schedule ? "Verified campaign services" : "Pricing rules"}</h3>
+      <h3>{schedule ? "Verified scheduled services" : "Pricing rules"}</h3>
       <form
         onSubmit={async (e) => {
           e.preventDefault();
@@ -48,7 +48,7 @@ export function Rules({ schedule }: { schedule: boolean }) {
               ["min_minutes", "Minimum interval (minutes)", 1],
               ["max_minutes", "Maximum interval (minutes)", 1],
               ["max_runs", "Maximum runs", 1],
-              ["fee_inr", "Campaign fee (INR)", 0],
+              ["fee_inr", "Schedule fee (INR)", 0],
             ].map(([k, label, min]) => (
               <label key={k}>
                 {label}
@@ -142,12 +142,14 @@ export function Schedule({
   maximum,
   waived,
   price,
+  linkPlaceholder = "https://your-public-profile-or-post-link",
 }: {
   service: number;
   minimum: number;
   maximum: number;
   waived: boolean;
   price: number;
+  linkPlaceholder?: string;
 }) {
   const [mode, setMode] = useState("smart"),
     [confirmed, confirmOrder] = useState<{ id: string; units: number } | null>(
@@ -194,7 +196,7 @@ export function Schedule({
   const quantityField = (
     <label>
       {adaptive && mode === "smart"
-        ? "Total campaign quantity"
+        ? "Total order quantity"
         : "Quantity per run"}
       <input
         required
@@ -232,7 +234,7 @@ export function Schedule({
       <>
         {quantityField}
         {selector}
-        <PacedForm waived={waived} service={service} units={units} />
+        <PacedForm waived={waived} service={service} units={units} linkPlaceholder={linkPlaceholder} />
       </>
     );
   const perRun = Math.round((price * units) / 10) / 100;
@@ -281,7 +283,7 @@ export function Schedule({
               sessionStorage.removeItem(key);
               confirmOrder({ id: r.data, units: units * runs });
             }
-            tell(r.error?.message ?? (waived ? "Admin campaign scheduled." : "Campaign sent for approval."));
+            tell(r.error?.message ?? (waived ? "Admin schedule created." : "Schedule sent for approval."));
           } catch (e) {
             tell((e as Error).message);
           } finally {
@@ -291,7 +293,7 @@ export function Schedule({
       >
         <label>
           Target URL
-          <input name="url" type="url" pattern="https://.*" required />
+          <input name="url" type="url" pattern="https://.*" placeholder={linkPlaceholder} required />
         </label>
         <label>
           Start in your local time
@@ -324,7 +326,7 @@ export function Schedule({
           including {money(Number(rule.fee_inr))} scheduling fee.
         </p>
         {waived && <WaiverField />}
-        <button disabled={busy}>{waived ? "Schedule admin campaign" : "Request campaign approval"}</button>
+        <button disabled={busy}>{waived ? "Schedule admin order" : "Request schedule approval"}</button>
         <p>{msg}</p>
       </form>
       {confirmed && (
@@ -378,13 +380,13 @@ export function Campaigns({ admin, user }: { admin: boolean; user: string }) {
   }, [user, admin, v]);
   return (
     <section className="panel">
-      <button onClick={() => refresh(v + 1)}>Refresh campaigns</button>
+      <button onClick={() => refresh(v + 1)}>Refresh schedules</button>
       <p role="status">{msg}</p>
-      {!rows.length && <p>No campaigns to display.</p>}
+      {!rows.length && <p>No schedules to display.</p>}
       {rows.map((c) => (
         <article key={c.id}>
           <h3>Service #{c.service_id}</h3>
-          {c.wallet_waived && <p>Admin campaign · wallet charge {money(0)}</p>}
+          {c.wallet_waived && <p>Admin schedule · wallet charge {money(0)}</p>}
           <p>
             {c.state} ·{" "}
             {c.pacing_quote

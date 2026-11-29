@@ -50,7 +50,7 @@ export function OverviewMetrics({ user, admin, navigate }: {
 
   const cards = [
     { label: "Order records", value: metrics?.orders?.toLocaleString(), icon: Layers, page: admin ? "Orders" : "My Orders" },
-    { label: "Active campaigns", value: metrics?.campaigns?.toLocaleString(), icon: CalendarDays, page: "Campaigns" },
+    { label: "Active schedules", value: metrics?.campaigns?.toLocaleString(), icon: CalendarDays, page: "Schedules" },
     ...(!admin ? [{ label: metrics?.walletMode === "test" ? "Test wallet balance" : "Wallet balance", value: metrics?.wallet, icon: Wallet, page: "Wallet" }] : []),
   ];
 

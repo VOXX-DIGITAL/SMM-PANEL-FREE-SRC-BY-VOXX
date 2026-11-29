@@ -27,21 +27,21 @@ type Role = "customer" | "admin";
 const customer = [
   ["Overview", LayoutDashboard],
   ["Service Catalogue", Layers],
-  ["New Campaign", ShoppingCart],
+  ["New order", ShoppingCart],
   ["My Orders", Layers],
   ["Wallet", Wallet],
   ["Payments", Wallet],
   ["Reseller", Users],
   ["My customers", Users],
   ["Support", Layers],
-  ["Campaigns", Layers],
+  ["Schedules", Layers],
   ["Notifications", Layers],
   ["Settings", Settings],
 ] as const;
 const admin = [
   ["Overview", LayoutDashboard],
   ["Orders", ShoppingCart],
-  ["New Campaign", ShoppingCart],
+  ["New order", ShoppingCart],
   ["Services", Layers],
   ["Customers", Users],
   ["Providers", Shield],
@@ -58,7 +58,7 @@ const admin = [
   ["Audit", Shield],
   ["Payments", Wallet],
   ["Support", Layers],
-  ["Campaigns", Layers],
+  ["Schedules", Layers],
   ["Notifications", Layers],
   ["Settings", Settings],
 ] as const;
@@ -208,15 +208,15 @@ function App() {
                   </h2>
                   <p>
                     {role === "admin"
-                      ? "Monitor customers, campaigns and service operations from one dashboard."
-                      : "Manage authorized marketing campaigns in a simple, unified workspace."}
+                      ? "Monitor customer orders and service operations from one dashboard."
+                      : "Manage your VOXX SMM orders in one clear workspace."}
                   </p>
                   <button
                     onClick={() =>
-                      setPage(role === "admin" ? "Orders" : "New Campaign")
+                      setPage(role === "admin" ? "Orders" : "New order")
                     }
                   >
-                    {role === "admin" ? "View orders" : "Create campaign"}{" "}
+                    {role === "admin" ? "View orders" : "Place an order"}{" "}
                     <ArrowUpRight size={16} />
                   </button>
                 </div>
@@ -255,7 +255,7 @@ function App() {
             <PartnerAdmin />
           ) : page === "Reseller" ? (
             <Partner key={session?.user.id} user={session?.user.id ?? ""} />
-          ) : page === "Campaigns" ? (
+          ) : page === "Schedules" ? (
             <Campaigns
               key={[role, session?.user.id].join("-")}
               admin={role === "admin"}
@@ -267,14 +267,14 @@ function App() {
           ) : page === "Account" || page === "Settings" ? (
             <Account session={session} />
           ) : page === "Service Catalogue" ||
-            page === "New Campaign" ||
+            page === "New order" ||
             page === "Drip Feed" ||
             (role === "admin" && ["Services", "Providers"].includes(page)) ? (
             <Services
               key={[page, session?.user.id].join("-")}
-              manage={role === "admin" && page !== "New Campaign"}
+              manage={role === "admin" && page !== "New order"}
               canWaive={isAdmin}
-              campaign={page === "New Campaign" || page === "Drip Feed"}
+              campaign={page === "New order" || page === "Drip Feed"}
             />
           ) : (
             <Workspace

@@ -13,7 +13,6 @@ alter table public.voxx_order_events enable row level security;
 revoke all on public.voxx_order_events from public,anon,authenticated;
 grant select on public.voxx_order_events to authenticated;
 create policy read_own_order_events on public.voxx_order_events for select to authenticated using(owner_id=auth.uid() or public.voxx_admin());
-
 create function voxx_private.observe_order(o public.voxx_orders,ts timestamptz,backfilled boolean)
 returns void language plpgsql security definer set search_path='' as $$
 declare stage_name text; ack bigint:=case when o.provider_id is null then 0 else o.quantity end;
@@ -49,7 +48,6 @@ create trigger track_order_insert after insert on public.voxx_orders for each ro
 create trigger track_order_change after update on public.voxx_orders for each row when (
 (old.state,old.provider_id,old.provider_status,old.remaining,old.submission_rejected) is distinct from
 (new.state,new.provider_id,new.provider_status,new.remaining,new.submission_rejected)) execute function voxx_private.track_order();
-
 -- Security invoker preserves order, campaign and event row policies. One query for all visible cards.
 create function public.voxx_progress(groups uuid[]) returns jsonb language sql stable security invoker set search_path='' as $$
 with selected as (

@@ -12,7 +12,6 @@ create table voxx_private.services (
 alter table voxx_private.admins enable row level security;
 alter table voxx_private.services enable row level security;
 alter table voxx_private.settings enable row level security;
-
 create function public.voxx_admin() returns boolean language sql stable security definer set search_path='' as $$
  select exists(select 1 from voxx_private.admins where user_id=auth.uid())
 $$;
@@ -27,7 +26,6 @@ begin
  ),'[]'::jsonb)) into result from voxx_private.settings cfg;
  return result;
 end $$;
-
 create function public.voxx_price(expected_source text, service_id bigint, retail numeric, listed boolean) returns void language plpgsql security definer set search_path='' as $$
 begin
  if not public.voxx_admin() then raise insufficient_privilege; end if;
@@ -41,7 +39,6 @@ begin
  if not public.voxx_admin() then raise insufficient_privilege; end if;
  update voxx_private.settings set markup=percent_value;
 end $$;
-
 -- Only the server integration can publish a complete provider snapshot.
 create function public.voxx_publish(rows jsonb) returns void language plpgsql security definer set search_path='' as $$
 begin
@@ -59,7 +56,6 @@ grant execute on function public.voxx_publish(jsonb) to service_role;
 revoke all on function public.voxx_admin(),public.voxx_price(text,bigint,numeric,boolean),public.voxx_markup(numeric),public.voxx_catalogue(boolean) from public,anon,authenticated;
 grant execute on function public.voxx_admin(),public.voxx_price(text,bigint,numeric,boolean),public.voxx_markup(numeric) to authenticated;
 grant execute on function public.voxx_catalogue(boolean) to anon,authenticated;
-
 insert into voxx_private.services(source,id,name,category,kind,cost,minimum,maximum,refill,cancel) values
 ('mock',1001,'Instagram Reel views','Instagram','Default',8,100,50000,false,true),
 ('mock',1002,'Instagram Post likes','Instagram','Default',36,50,10000,true,false),
@@ -68,4 +64,3 @@ insert into voxx_private.services(source,id,name,category,kind,cost,minimum,maxi
 ('mock',1005,'Facebook Page followers','Facebook','Default',60,50,5000,false,false),
 ('mock',1006,'Telegram Channel post views','Telegram','Default',12,100,25000,false,false),
 ('mock',1007,'TikTok Video likes','TikTok','Default',45,50,5000,false,false);
-

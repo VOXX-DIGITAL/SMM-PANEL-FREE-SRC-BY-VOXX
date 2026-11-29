@@ -29,7 +29,7 @@ const fields: [
   ["target_gap", "Preferred spacing (minutes)", 1, 10080],
   ["qty_variation", "Batch size variation (%)", 0, 90],
   ["time_variation", "Interval variation (%)", 0, 90],
-  ["max_duration", "Longest campaign (minutes)", 1, 525600],
+  ["max_duration", "Longest schedule (minutes)", 1, 525600],
   ["hourly_fee", "Scheduling price per hour (INR)", 0, 99999999],
 ];
 export function PaceAdmin({ service }: { service: number }) {
@@ -91,7 +91,7 @@ export function PaceAdmin({ service }: { service: number }) {
         >
           <p>
             These limits work alongside the service’s verified interval and run
-            limits. The campaign fee is charged once. The hourly fee uses the
+            limits. The schedule fee is charged once. The hourly fee uses the
             customer’s selected duration.
           </p>
           <label>
@@ -135,7 +135,7 @@ export function PaceAdmin({ service }: { service: number }) {
     </details>
   );
 }
-type Pace = "slow" | "medium" | "custom";
+type Pace = "slow" | "medium" | "fast";
 type Quote = {
   pace: Pace;
   duration: number;
@@ -167,49 +167,44 @@ export function PacedForm({
   service,
   waived,
   units,
+  linkPlaceholder = "https://your-public-profile-or-post-link",
 }: {
   service: number;
   units: number;
   waived: boolean;
+  linkPlaceholder?: string;
 }) {
   const [pace, setPace] = useState<Pace>("slow"),
-    [custom, setCustom] = useState("4"),
-    [timeUnit, setTimeUnit] = useState(60),
     [quantityVariation, setQuantityVariation] = useState<number | null>(null),
     [timeVariation, setTimeVariation] = useState<number | null>(null),
     [seed, newSeed] = useState(() => crypto.randomUUID());
-  const customMinutes = Number(custom) * timeUnit;
   const [quotes, setQuotes] = useState<Partial<Record<Pace, Quote>>>({}),
     [status, tell] = useState(""),
     [issue, setIssue] = useState(""),
     [loading, load] = useState(true),
+    [updating, setUpdating] = useState(false),
     [busy, setBusy] = useState(false),
     [booked, setBooked] = useState(false),
     [rev, reload] = useState(0);
   useEffect(() => {
     let active = true;
-    setQuotes({});
     setIssue("");
     tell("");
-    load(true);
+    setUpdating(true);
     setBooked(false);
-    const modes: Pace[] =
-      pace === "custom" ? ["slow", "medium", "custom"] : ["slow", "medium"];
+    if (!Object.keys(quotes).length) load(true);
+    const modes: Pace[] = ["slow", "medium", "fast"];
     const timer = setTimeout(async () => {
       try {
         const next: Partial<Record<Pace, Quote>> = {};
         let why = "";
         await Promise.all(
           modes.map(async (key) => {
-            if (key === "custom" && !Number.isSafeInteger(customMinutes)) {
-              why = "Choose a duration in whole minutes.";
-              return;
-            }
             const r = await db!.rpc("voxx_paced_quote_editable", {
               service_number: service,
               total_units: units,
               pace: key,
-              requested_minutes: key === "custom" ? customMinutes : null,
+              requested_minutes: null,
               seed,
               quantity_variation: quantityVariation,
               time_variation: timeVariation,
@@ -219,39 +214,34 @@ export function PacedForm({
           }),
         );
         if (active) {
-          setQuotes(next);
+          setQuotes((current) => ({ ...current, ...next }));
           setIssue(why);
         }
       } catch {
         if (active) setIssue("Could not retrieve a quote.");
       } finally {
-        if (active) load(false);
+        if (active) { load(false); setUpdating(false); }
       }
     }, 200);
     return () => {
       active = false;
       clearTimeout(timer);
     };
-  }, [service, units, customMinutes, pace, seed, rev, quantityVariation, timeVariation]);
+  }, [service, units, pace, seed, rev, quantityVariation, timeVariation]);
   const q = quotes[pace];
   const curve = q?.batches.map((batch, index) => ({
     x: 18 + (q.duration ? (batch.offset / q.duration) * 564 : (index / Math.max(1, q.batches.length - 1)) * 564),
     y: 142 - (q.quantity ? (q.batches.slice(0, index + 1).reduce((sum, item) => sum + item.quantity, 0) / q.quantity) * 124 : 0),
   })) ?? [];
   const curvePoints = [{ x: 18, y: 142 }, ...curve].map((point) => `${point.x.toFixed(1)},${point.y.toFixed(1)}`).join(" ");
-  const ranked = (["slow", "medium"] as const)
+  const ranked = (["slow", "medium", "fast"] as const)
     .filter((p) => quotes[p])
     .sort((a, b) => {
-      if (pace !== "custom") return a === "slow" ? -1 : 1;
-      return (
-        Math.abs(quotes[a]!.duration - customMinutes) -
-          Math.abs(quotes[b]!.duration - customMinutes) ||
-        quotes[a]!.total - quotes[b]!.total
-      );
+      return ({ slow: 0, medium: 1, fast: 2 })[a] - ({ slow: 0, medium: 1, fast: 2 })[b];
     });
   const recommended = ranked[0];
   return (
-    <section aria-label="Variable campaign pacing">
+    <section aria-label="Variable order pacing">
       <h3>Smart schedule</h3>
       <p>
         Choose how long VOXX spreads the order submissions. Times below are
@@ -260,48 +250,20 @@ export function PacedForm({
       <div className="pace-presets" role="group" aria-label="Drip-feed preset">
         <button type="button" aria-pressed={pace === "slow"} className={pace === "slow" ? "selected" : ""} onClick={() => setPace("slow")}>Slow and safe</button>
         <button type="button" aria-pressed={pace === "medium"} className={pace === "medium" ? "selected" : ""} onClick={() => setPace("medium")}>Balanced</button>
-        <button type="button" aria-pressed={pace === "custom"} className={pace === "custom" ? "selected" : ""} onClick={() => setPace("custom")}>Choose duration</button>
+        <button type="button" aria-pressed={pace === "fast"} className={pace === "fast" ? "selected" : ""} onClick={() => setPace("fast")}>Fast</button>
       </div>
-      {pace === "custom" && (
+      {(loading || updating) && <p role="status">{loading ? "Calculating schedules…" : "Updating schedule preview…"}</p>}
+      {!loading && (
         <>
-          <label>
-            First to last batch
-            <input
-              type="number"
-              min={1 / timeUnit}
-              step="any"
-              value={custom}
-              onChange={(e) => setCustom(e.target.value)}
-            />
-          </label>
-          <label>
-            Duration unit
-            <select
-              value={timeUnit}
-              onChange={(e) => setTimeUnit(Number(e.target.value))}
-            >
-              <option value="1">Minutes</option>
-              <option value="60">Hours</option>
-              <option value="1440">Days</option>
-            </select>
-          </label>
-        </>
-      )}
-      {loading ? (
-        <p role="status">Calculating schedules…</p>
-      ) : (
-        <>
-          {(["slow", "medium"] as const).map((p) => {
+          {(["slow", "medium", "fast"] as const).map((p) => {
             const option = quotes[p];
             return (
               option && (
                 <p key={p}>
                   <strong>
-                    {p === "slow" ? "Slow" : "Medium"}
+                    {{ slow: "Slow & safe", medium: "Balanced", fast: "Fast" }[p]}
                     {p === recommended
-                      ? pace === "custom"
-                        ? " · closest preset"
-                        : " · recommended"
+                      ? " · recommended"
                       : ""}
                   </strong>{" "}
                   · {duration(option.duration)} · {option.hourly} units/hour ·{" "}
@@ -392,7 +354,7 @@ export function PacedForm({
                       total_units: units,
                       pace,
                       requested_minutes:
-                        pace === "custom" ? customMinutes : null,
+                        null,
                       seed,
                       quantity_variation: quantityVariation,
                       time_variation: timeVariation,
@@ -404,7 +366,7 @@ export function PacedForm({
                     }, f, waived);
                     if (r.error) throw r.error;
                     setBooked(true);
-                    tell(waived ? "Admin campaign scheduled." : "Campaign " + r.data + " is awaiting approval.");
+                    tell(waived ? "Admin schedule created." : "Schedule " + r.data + " is awaiting approval.");
                   } catch (e) {
                     tell((e as Error).message);
                   } finally {
@@ -414,15 +376,15 @@ export function PacedForm({
               >
                 <label>
                   Target URL
-                  <input required name="url" type="url" pattern="https://.*" />
+                  <input required name="url" type="url" pattern="https://.*" placeholder={linkPlaceholder} />
                 </label>
                 <label>
                   First batch (local time)
                   <input required name="start" type="datetime-local" />
                 </label>
                 {waived && <WaiverField />}
-                <button disabled={busy || booked}>
-                  {waived ? "Schedule admin campaign · " + money(0) : "Confirm " + money(q.total) + " schedule"}
+                <button disabled={busy || booked || updating || !!issue}>
+                  {waived ? "Schedule admin order · " + money(0) : "Confirm " + money(q.total) + " schedule"}
                 </button>
               </form>
             </>
@@ -442,7 +404,7 @@ export function PacedForm({
           )}
           {booked && (
             <button onClick={() => newSeed(crypto.randomUUID())}>
-              Start another campaign
+              Start another schedule
             </button>
           )}
         </>

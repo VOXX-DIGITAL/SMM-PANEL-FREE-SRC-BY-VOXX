@@ -52,7 +52,6 @@ begin
 end $$;
 revoke all on function public.voxx_claim_order(uuid) from public,anon,authenticated;
 grant execute on function public.voxx_claim_order(uuid) to service_role;
-
 create function public.voxx_resolve_order(order_id uuid,upstream_id text,confirmed_absent boolean) returns void language plpgsql security definer set search_path='' as $$
 declare o public.voxx_orders; debit public.voxx_ledger; fee public.voxx_ledger;
 begin

@@ -88,6 +88,15 @@
 .landing-categories ul { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; list-style: none; padding: 0; margin: 0; }
 .landing-categories li { display: flex; align-items: center; gap: 9px; min-height: 43px; padding: 9px 12px; border: 1px solid #2c3945; border-radius: 6px; background: #141e28; color: #c3cdd2; font-size: 11px; overflow-wrap: anywhere; }
 .landing-category-dot { width: 6px; height: 6px; flex: 0 0 auto; border-radius: 50%; background: var(--land-accent); }
+.landing-platforms { padding-top: 28px; }
+.landing-platforms ul { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.landing-platforms li { min-height: 52px; font-weight: 650; }
+.landing-overview { display: grid; grid-template-columns: 1.15fr .85fr; align-items: center; gap: 28px; padding: 32px; border: 1px solid var(--land-line); border-radius: 9px; background: linear-gradient(120deg,#151f29,#111a23); scroll-margin-top: 90px; }
+.landing-overview h2 { max-width: 560px; margin: 8px 0 12px; font-size: clamp(22px, 3vw, 32px); line-height: 1.15; letter-spacing: -.04em; }
+.landing-overview p { max-width: 680px; color: #98a7b0; font-size: 12px; line-height: 1.8; }
+.landing-overview ul { display: grid; gap: 13px; margin: 0; padding: 0; list-style: none; color: #bac6cd; font-size: 11px; }
+.landing-overview li { display: flex; align-items: flex-start; gap: 9px; }
+.landing-overview li svg { flex: 0 0 auto; color: var(--land-accent); }
 .landing-workflow, .landing-tools, .landing-faq { padding: 37px 0 44px; border-top: 1px solid var(--land-line); scroll-margin-top: 90px; }
 .landing-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .landing-steps article { min-height: 162px; padding: 17px 18px; border: 1px solid #2d3a45; border-radius: 8px; background: #141e28; }
@@ -152,6 +161,7 @@
   .landing-nav nav { gap: 14px; }
   .landing-hero { grid-template-columns: minmax(0, 1.05fr) minmax(290px, .85fr); gap: 28px; }
   .landing-categories ul { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .landing-platforms ul { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 @media (max-width: 700px) {
   .landing-container { width: calc(100% - 36px); }
@@ -170,6 +180,8 @@
   .landing-section-heading { align-items: start; flex-direction: column; gap: 10px; }
   .landing-categories ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .landing-steps, .landing-tool-grid { grid-template-columns: 1fr; }
+  .landing-overview { grid-template-columns: 1fr; padding: 22px; }
+  .landing-platforms ul { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .landing-steps article, .landing-tool-grid article { min-height: auto; }
   .landing-drip { grid-template-columns: 1fr; gap: 23px; padding: 20px; }
   .landing-reseller, .landing-cta { align-items: start; flex-direction: column; }

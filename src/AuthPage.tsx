@@ -5,8 +5,8 @@ import { db } from "./catalogue";
 export type AuthView = "login" | "register" | "forgot-password" | "reset-password";
 
 const copy: Record<AuthView, { eyebrow: string; title: string; description: string; action: string }> = {
-  login: { eyebrow: "WELCOME BACK", title: "Sign in to VOXX", description: "Pick up where your campaigns left off.", action: "Sign in" },
-  register: { eyebrow: "YOUR VOXX WORKSPACE", title: "Create your account", description: "Explore the service catalogue and manage your campaigns in one place.", action: "Create account" },
+  login: { eyebrow: "WELCOME BACK", title: "Sign in to VOXX", description: "Pick up where your orders left off.", action: "Sign in" },
+  register: { eyebrow: "YOUR VOXX WORKSPACE", title: "Create your account", description: "Explore the service catalogue and manage your orders in one place.", action: "Create account" },
   "forgot-password": { eyebrow: "ACCOUNT RECOVERY", title: "Reset your password", description: "We’ll send a recovery link to your account email.", action: "Send reset link" },
   "reset-password": { eyebrow: "ACCOUNT RECOVERY", title: "Choose a new password", description: "Use a strong password you have not used before.", action: "Update password" },
 };
@@ -69,7 +69,7 @@ export function AuthPage({ view, onSignedIn }: { view: AuthView; onSignedIn: () 
         <a className="auth-brand" href="/" aria-label="VOXX home"><img src="/brand/voxx-wordmark-navy-orange.png" alt="VOXX" /></a>
         <div className="auth-aside-copy">
           <span className="auth-orbit" aria-hidden="true"><Sparkles size={22} /></span>
-          <p className="auth-kicker">A CLEARER CAMPAIGN WORKSPACE</p>
+          <p className="auth-kicker">VOXX SMM WORKSPACE</p>
           <h2>Built to keep your work in view.</h2>
           <p>Browse live services, review each order, and use VOXX’s existing scheduling tools where a service is eligible.</p>
           <div className="auth-aside-note"><LockKeyhole size={17} /><span>Your VOXX account is secured by the existing Supabase sign-in.</span></div>

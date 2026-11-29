@@ -28,7 +28,7 @@ type NavItem = { label: string; href: string; icon: typeof LayoutDashboard };
 function navGroup(item: NavItem, admin: boolean) {
   if (admin) {
     if (["/admin", "/admin/analytics"].includes(item.href)) return "OVERVIEW";
-    if (["/admin/orders", "/admin/new-order", "/admin/campaigns"].includes(item.href)) return "ORDERS & CAMPAIGNS";
+    if (["/admin/orders", "/admin/new-order", "/admin/campaigns"].includes(item.href)) return "ORDERS & SCHEDULES";
     if (["/admin/services", "/admin/providers", "/admin/pricing", "/admin/scheduler", "/admin/sync-history", "/admin/worker"].includes(item.href)) return "CATALOGUE & OPERATIONS";
     if (["/admin/users", "/admin/reseller-keys", "/admin/storefronts"].includes(item.href)) return "ACCOUNTS";
     if (["/admin/transactions", "/admin/payments"].includes(item.href)) return "MONEY";
@@ -49,12 +49,12 @@ function navGroup(item: NavItem, admin: boolean) {
 const customerNav: NavItem[] = [
   { label: "Overview", href: "/dashboard", icon: LayoutDashboard },
   { label: "Service catalogue", href: "/services", icon: PackageSearch },
-  { label: "New campaign", href: "/new-order", icon: ShoppingCart },
+  { label: "New order", href: "/new-order", icon: ShoppingCart },
   { label: "My orders", href: "/orders", icon: Boxes },
   { label: "Mass order", href: "/mass-order", icon: Boxes },
   { label: "Drip Feed", href: "/drip-feed", icon: Activity },
   { label: "Refill", href: "/refill", icon: RotateCcw },
-  { label: "Campaigns", href: "/campaigns", icon: Activity },
+  { label: "Schedules", href: "/campaigns", icon: Activity },
   { label: "Add funds", href: "/add-funds", icon: Wallet },
   { label: "Transactions", href: "/transactions", icon: CreditCard },
   { label: "Affiliates", href: "/affiliates", icon: Users },
@@ -76,7 +76,7 @@ const resellerNav: NavItem[] = [
 const adminNav: NavItem[] = [
   { label: "Overview", href: "/admin", icon: LayoutDashboard },
   { label: "Orders", href: "/admin/orders", icon: ShoppingCart },
-  { label: "New campaign", href: "/admin/new-order", icon: Activity },
+  { label: "New order", href: "/admin/new-order", icon: Activity },
   { label: "Services", href: "/admin/services", icon: PackageSearch },
   { label: "Customers", href: "/admin/users", icon: Users },
   { label: "Providers", href: "/admin/providers", icon: Network },
@@ -92,17 +92,17 @@ const adminNav: NavItem[] = [
   { label: "Website settings", href: "/admin/settings", icon: Settings },
   { label: "Payments", href: "/admin/payments", icon: CreditCard },
   { label: "Support", href: "/admin/tickets", icon: LifeBuoy },
-  { label: "Campaigns", href: "/admin/campaigns", icon: Activity },
+  { label: "Schedules", href: "/admin/campaigns", icon: Activity },
   { label: "Notifications", href: "/admin/notifications", icon: Bell },
   { label: "Audit", href: "/admin/audit", icon: ShieldCheck },
 ];
 
 const routeLabels: Record<string, string> = {
   "/dashboard": "Overview", "/admin": "Overview", "/services": "Service catalogue",
-  "/new-order": "New campaign", "/admin/new-order": "New campaign",
+  "/new-order": "New order", "/admin/new-order": "New order",
   "/orders": "My orders", "/admin/orders": "Orders", "/mass-order": "Mass order",
-  "/drip-feed": "Drip Feed", "/refill": "Refill", "/campaigns": "Campaigns",
-  "/admin/campaigns": "Campaigns", "/add-funds": "Wallet",
+  "/drip-feed": "Drip Feed", "/refill": "Refill", "/campaigns": "Schedules",
+  "/admin/campaigns": "Schedules", "/add-funds": "Wallet",
   "/transactions": "Payments", "/admin/transactions": "Wallet ledger",
   "/tickets": "Support", "/admin/tickets": "Support", "/account": "Account",
   "/admin/account": "Settings", "/notifications": "Notifications",
@@ -157,7 +157,7 @@ function PublicShell({ children, signedIn }: { children: ReactNode; signedIn: bo
       <div className="public-actions"><a className="button-quiet" href={signedIn ? "/dashboard" : "/login"}>{signedIn ? "Workspace" : "Sign in"}</a><a className="button-primary" href={signedIn ? "/dashboard" : "/register"}>{signedIn ? "Open dashboard" : "Create account"}<ArrowRight size={15} /></a></div>
     </header>
     <main className="public-main">{children}</main>
-    <footer className="public-footer"><a href="/" className="public-logo"><img src="/brand/voxx-wordmark-navy-orange.png" alt="VOXX" /></a><span>Social campaign workspace</span><a href={signedIn ? "/tickets" : "/login?next=%2Ftickets"}>Support</a></footer>
+    <footer className="public-footer"><a href="/" className="public-logo"><img src="/brand/voxx-wordmark-navy-orange.png" alt="VOXX" /></a><span>VOXX SMM social growth workspace</span><a href={signedIn ? "/tickets" : "/login?next=%2Ftickets"}>Support</a></footer>
   </div>;
 }
 
@@ -171,7 +171,7 @@ function MissingPage({ signedIn }: { signedIn: boolean }) {
 
 function Overview({ admin, user, welcome, navigate }: { admin: boolean; user: string; welcome: string; navigate: (label: string) => void }) {
   return <div className="workspace-overview">
-    <div className="workspace-overview-top"><section className="hero glass-hero"><div><span className="eyebrow">{admin ? "ADMIN WORKSPACE" : "YOUR VOXX WORKSPACE"}</span><h2>{admin ? "Operations, in one view." : welcome}</h2><p>{admin ? "Review orders and manage the VOXX services already connected to this workspace." : "Browse the live catalogue, choose an eligible service, and follow verified order events."}</p><a className="glass-action" href={admin ? "/admin/orders" : "/new-order"}>{admin ? "Review orders" : "Start a campaign"}<ArrowRight size={15} /></a></div><img className="glass-hero-mark" src="/brand/voxx-mark-navy-orange.png" alt="" /></section><OverviewMetrics user={user} admin={admin} navigate={navigate} /></div>
+    <div className="workspace-overview-top"><section className="hero glass-hero"><div><span className="eyebrow">{admin ? "ADMIN WORKSPACE" : "YOUR VOXX WORKSPACE"}</span><h2>{admin ? "Operations, in one view." : welcome}</h2><p>{admin ? "Review customer orders and manage the VOXX services connected to this workspace." : "Browse the live service catalogue, place orders, and follow verified delivery updates."}</p><a className="glass-action" href={admin ? "/admin/orders" : "/new-order"}>{admin ? "Review orders" : "Place a new order"}<ArrowRight size={15} /></a></div><img className="glass-hero-mark" src="/brand/voxx-mark-navy-orange.png" alt="" /></section><OverviewMetrics user={user} admin={admin} navigate={navigate} /></div>
     <section className="panel"><div className="panel-title"><h3>{admin ? "Latest order activity" : "Your latest orders"}</h3><a href={admin ? "/admin/orders" : "/orders"}>View all <ArrowRight size={14} /></a></div><Orders manage={admin} user={user} /></section>
   </div>;
 }
@@ -180,7 +180,7 @@ export function RedesignedApp() {
   const { session, isAdmin, accountRole, ready, roleReady } = useAccount();
   const [mobile, setMobile] = useState(false);
   const [light, setLight] = useState(() => localStorage.getItem("voxx-theme") === "light");
-  const [welcome, setWelcome] = useState("Campaigns, with a clearer path.");
+  const [welcome, setWelcome] = useState("Your VOXX orders, clearly organized.");
   const path = location.pathname.replace(/\/+$/, "") || "/";
   const adminArea = pathHasRoot(path, "/admin");
   const authRoute = ["/login", "/register", "/forgot-password", "/reset-password"].includes(path);
@@ -208,7 +208,6 @@ export function RedesignedApp() {
       location.replace(`/login?next=${encodeURIComponent(location.pathname + location.search)}`);
       return;
     }
-    if (adminArea && roleReady && !isAdmin) location.replace("/dashboard");
   }, [ready, roleReady, session, isAdmin, authRoute, path, protectedRoute, adminArea]);
 
   const navigation = useMemo(() => {
@@ -226,7 +225,7 @@ export function RedesignedApp() {
   if (path === "/services" && !session) return <PublicShell signedIn={false}><section className="public-services"><span className="public-eyebrow">LIVE VOXX CATALOGUE</span><h1>Find a service</h1><p>Search the current VOXX catalogue. Service availability, limits, and prices come from VOXX.</p><Services /></section></PublicShell>;
   if (!routeKnown) return <MissingPage signedIn={!!session} />;
   if (protectedRoute && (!ready || !session || (adminArea && !roleReady))) return <div className="route-loading"><img src="/brand/voxx-mark-navy-orange.png" alt="" /><span>Opening your secure workspace…</span></div>;
-  if (protectedRoute && adminArea && !isAdmin) return <div className="route-loading"><span>Returning to your customer workspace…</span></div>;
+  if (protectedRoute && adminArea && !isAdmin) return <PublicShell signedIn><section className="public-info-card"><span className="public-eyebrow">ADMIN ACCESS</span><h1>Admin access isn’t enabled for this session.</h1><p>The signed-in account is currently recognized as “{accountRole || "customer"}”. Confirm its role in the VOXX profile, then sign out and back in. If multi-factor authentication is enabled, complete MFA so the session receives the required elevated assurance level.</p><a className="button-primary" href="/dashboard">Return to customer workspace<ArrowRight size={16} /></a></section></PublicShell>;
 
   const destination = detailId ? adminArea ? "Orders" : "My orders" : page;
   const sidebarItems = navigation;
@@ -234,12 +233,12 @@ export function RedesignedApp() {
   const renderPage = () => {
     if (destination === "Overview") return <Overview admin={adminArea} user={session?.user.id ?? ""} welcome={welcome} navigate={go} />;
     if (destination === "Service catalogue") return <Services />;
-    if (destination === "New campaign") return <Services campaign canWaive={isAdmin} />;
+    if (destination === "New order") return <Services campaign canWaive={isAdmin} />;
     if (destination === "Drip Feed") return <Services campaign dripFeed canWaive={isAdmin} />;
     if (destination === "Mass order") return <MassOrder />;
     if (destination === "Refill") return <RefillPage user={session?.user.id ?? ""} />;
     if (destination === "My orders" || destination === "Orders") return <section className="panel"><div className="panel-title"><h2>{detailId ? "Order details" : "Order history"}</h2>{detailId && <a href={adminArea ? "/admin/orders" : "/orders"}>All orders</a>}</div><Orders key={[detailId, session?.user.id, isAdmin].join("-")} detail={detailId || undefined} manage={adminArea} user={session?.user.id} /></section>;
-    if (destination === "Campaigns") return <Campaigns admin={adminArea} user={session?.user.id ?? ""} />;
+    if (destination === "Schedules") return <Campaigns admin={adminArea} user={session?.user.id ?? ""} />;
     if (destination === "Reseller keys") return <PartnerAdmin />;
     if (destination === "Schedule limits" || destination === "Pricing") return <Rules schedule={destination === "Schedule limits"} />;
     if (destination === "Reseller") return <Partner key={session?.user.id} user={session?.user.id ?? ""} />;

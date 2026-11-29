@@ -32,7 +32,6 @@ begin insert into public.voxx_audit(actor,entity,operation,record) values(auth.u
 create trigger audit_order after insert or update on public.voxx_orders for each row when(new.state<>'Submitted') execute function voxx_private.audit_change();
 create trigger audit_profile after update on public.voxx_profiles for each row execute function voxx_private.audit_change();
 create trigger audit_price after update of fixed,visible on voxx_private.services for each row execute function voxx_private.audit_change();
-
 create table public.voxx_tickets(id uuid primary key default gen_random_uuid(),owner_id uuid not null default auth.uid() references auth.users,subject text not null check(length(subject) between 2 and 160),body text not null check(length(body) between 2 and 5000),reply text,state text default 'Open' check(state in ('Open','Closed')),created_at timestamptz default now());
 alter table public.voxx_tickets enable row level security;
 revoke all on public.voxx_tickets from public,anon,authenticated;
@@ -40,7 +39,6 @@ grant select,insert(subject,body),update(reply,state) on public.voxx_tickets to 
 create policy tickets_read on public.voxx_tickets for select to authenticated using(owner_id=auth.uid() or public.voxx_role() in ('admin','super_admin','support'));
 create policy tickets_open on public.voxx_tickets for insert to authenticated with check(owner_id=auth.uid());
 create policy tickets_reply on public.voxx_tickets for update to authenticated using(public.voxx_role() in ('admin','super_admin','support'));
-
 create function public.voxx_manage_role(person uuid,new_role text,parent uuid default null) returns void language plpgsql security definer set search_path='' as $$
 begin
  if public.voxx_role() is distinct from 'super_admin' or person=auth.uid() then raise insufficient_privilege; end if;
@@ -53,7 +51,6 @@ begin
  update public.voxx_profiles set role=new_role,parent_id=parent where id=person;
  if not found then raise exception 'User unavailable'; end if;
 end $$;
-
 create table public.voxx_payments(id text primary key,owner_id uuid not null references auth.users,paise bigint not null check(paise between 100 and 10000000),state text default 'Pending',captured_id text unique,created_at timestamptz default now());
 create table public.voxx_ledger(id bigint generated always as identity primary key,owner_id uuid not null references auth.users,paise bigint not null,reference text not null unique,created_at timestamptz not null default now());
 create table voxx_private.payment_events(id text primary key,created_at timestamptz default now());

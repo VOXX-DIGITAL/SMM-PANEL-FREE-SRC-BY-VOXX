@@ -2,7 +2,10 @@ begin;
 
 -- Existing review orders keep their current workflow.
 alter table public.voxx_orders
-  add column automatic_release boolean not null default false;
+  add column if not exists automatic_release boolean not null default false;
+update public.voxx_orders set automatic_release = false where automatic_release is null;
+alter table public.voxx_orders
+  alter column automatic_release set not null;
 alter table public.voxx_orders
   alter column automatic_release set default true;
 alter table public.voxx_campaigns

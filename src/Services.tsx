@@ -21,6 +21,24 @@ const platforms = [
   ["WhatsApp", /whatsapp/i, "◉", "whatsapp"],
   ["Website traffic", /website traffic|web traffic/i, "↗", "website"],
 ] as const;
+function serviceLinkPlaceholder(service: Service) {
+  const text = `${service.category} ${service.name}`.toLowerCase();
+  if (text.includes("instagram")) {
+    if (/story|stories/.test(text)) return "https://www.instagram.com/stories/username/";
+    if (/reel/.test(text)) return "https://www.instagram.com/reel/your-reel-id/";
+    if (/post|like|comment|save/.test(text)) return "https://www.instagram.com/p/your-post-id/";
+    return "https://www.instagram.com/yourusername/";
+  }
+  if (text.includes("youtube")) return /short/.test(text) ? "https://www.youtube.com/shorts/video-id" : "https://www.youtube.com/watch?v=video-id";
+  if (text.includes("tiktok")) return "https://www.tiktok.com/@username/video/video-id";
+  if (text.includes("facebook")) return "https://www.facebook.com/your-page-or-post";
+  if (text.includes("twitter") || text.includes(" x ")) return "https://x.com/username/status/post-id";
+  if (text.includes("spotify")) return "https://open.spotify.com/track/track-id";
+  if (text.includes("telegram")) return "https://t.me/yourchannel";
+  if (text.includes("soundcloud")) return "https://soundcloud.com/artist/track";
+  if (text.includes("linkedin")) return "https://www.linkedin.com/posts/your-post";
+  return "https://your-public-profile-or-post-link";
+}
 type PlatformName = (typeof platforms)[number][0];
 type PlatformFilter = PlatformName | "Other" | "";
 function servicePlatform(service: Service): PlatformName | "Other" {
@@ -187,7 +205,7 @@ export function Services({
               <small className="eyebrow">
                 {data.source === "mock"
                   ? "MOCK CATALOGUE"
-                  : "SMMXPERT CATALOGUE"}
+                  : "VOXX SMM LIVE CATALOGUE"}
               </small>
               <h2>{manage ? "Manage services" : "Find a service"}</h2>
             </div>
@@ -364,7 +382,7 @@ export function Services({
                               }
                             >
                               <option value="schedule">
-                                Scheduled campaign
+                                Scheduled order
                               </option>
                               <option value="single">Single order</option>
                             </select>
@@ -379,6 +397,7 @@ export function Services({
                             minimum={selected.min}
                             maximum={selected.max}
                             price={selected.price}
+                            linkPlaceholder={serviceLinkPlaceholder(selected)}
                           />
                         ) : (
                           <>
@@ -418,7 +437,7 @@ export function Services({
                             setDraft(true);
                           }}
                         >
-                          Use in campaign
+                          Schedule this order
                         </button>
                       )}
                       {data.source === "live" &&
@@ -433,6 +452,7 @@ export function Services({
                             service={selected.id}
                             units={+quantity}
                             price={selected.price}
+                            linkPlaceholder={serviceLinkPlaceholder(selected)}
                           />
                         </>
                       ) : scheduled ? null : (

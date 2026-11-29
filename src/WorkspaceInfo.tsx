@@ -13,7 +13,7 @@ const pages = {
   },
   Blog: {
     eyebrow: "VOXX JOURNAL", title: "VOXX updates and guides", icon: Newspaper,
-    body: "Product announcements are published in Updates. For help with a campaign or account, open a VOXX support ticket.",
+    body: "Product announcements are published in Updates. For help with an order or account, open a VOXX support ticket.",
     action: "View updates", href: "/updates",
   },
   Tutorials: {

@@ -111,9 +111,9 @@ export function Orders({
       !window.confirm(
         action === "dispatch"
           ? orders.find((o) => o.id === id)?.wallet_waived
-            ? "Submit this admin order to SMMXPERT with a zero wallet charge?"
-            : "Charge the customer wallet and submit this order to SMMXPERT?"
-          : "Send this " + action + " request to SMMXPERT?",
+            ? "Submit this admin order to VOXX SMM with a zero wallet charge?"
+            : "Charge the customer wallet and submit this order to VOXX SMM?"
+          : "Send this " + action + " request to VOXX SMM?",
       )
     )
       return;
@@ -201,11 +201,13 @@ export function OrderForm({
   units,
   price,
   waived,
+  linkPlaceholder = "https://your-public-profile-or-post-link",
 }: {
   service: number;
   units: number;
   price: number;
   waived: boolean;
+  linkPlaceholder?: string;
 }) {
   const [link, setLink] = useState(""),
     [message, setMessage] = useState(""),
@@ -254,11 +256,12 @@ export function OrderForm({
         }}
       >
         <label>
-          Campaign URL
+          Target link
           <input
             type="url"
             required
             pattern="https://.*"
+            placeholder={linkPlaceholder}
             value={link}
             onChange={(e) => {
               setLink(e.target.value);

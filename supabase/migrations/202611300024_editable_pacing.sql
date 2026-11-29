@@ -14,9 +14,9 @@ begin
  select * into strict limits from public.voxx_schedule_rules where service_id=service_number;
  select markup into strict markup_value from voxx_private.settings where source='live';
  select * into strict item from voxx_private.services where source='live' and id=service_number and visible and present and kind='Default';
- if pace is null or pace not in ('slow','medium','custom') or total_units is null or total_units not between 2 and 9007199254740991 or seed is null then raise exception 'Invalid quote request';end if;
+ if pace is null or pace not in ('slow','medium','fast','custom') or total_units is null or total_units not between 2 and 9007199254740991 or seed is null then raise exception 'Invalid quote request';end if;
  batch_low:=greatest(cfg.batch_min,item.minimum,1);batch_high:=least(cfg.batch_max,item.maximum);
- hourly:=case when pace='slow' then cfg.slow_hourly else cfg.medium_hourly end;
+ hourly:=case when pace='slow' then cfg.slow_hourly when pace='fast' then cfg.medium_hourly else floor((cfg.slow_hourly::numeric+cfg.medium_hourly)/2)::int end;
  select count(*),percentile_cont(0.5) within group(order by seen.rate) into sample_count,observed_speed from (
  select o.quantity*3600.0/extract(epoch from e.observed_at-o.dispatched_at) as rate from public.voxx_orders o
  join lateral (select min(ev.observed_at) as observed_at from public.voxx_order_events ev where ev.order_id=o.id and ev.stage='completed' and not ev.legacy) e on true
@@ -48,7 +48,7 @@ begin
   plan:=plan||jsonb_build_array(jsonb_build_object('offset',elapsed,'quantity',batches[i],'amount',amount));
  end loop;
  -- Charge once when the actual schedule exceeds the effective Slow target.
- if pace<>'slow' and span<ceil(total_units::numeric*60/least(cfg.slow_hourly,speed_limit)) then
+ if pace='fast' and span<ceil(total_units::numeric*60/least(cfg.slow_hourly,speed_limit)) then
   fast_fee:=cfg.fast_pace_fee;
  end if;
  fee:=limits.fee_inr+fast_fee;

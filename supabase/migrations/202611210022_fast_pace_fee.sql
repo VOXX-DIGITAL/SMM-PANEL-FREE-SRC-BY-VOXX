@@ -1,7 +1,7 @@
 begin;
 
 alter table public.voxx_pacing
-  add column fast_pace_fee numeric(10,2) not null default 0 check (fast_pace_fee >= 0);
+  add column if not exists fast_pace_fee numeric(10,2) not null default 0 check (fast_pace_fee >= 0);
 alter table public.voxx_pacing alter column hourly_fee set default 0;
 
 -- Allocate the rounded service total across batches.
