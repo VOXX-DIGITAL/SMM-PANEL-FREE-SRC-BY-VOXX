@@ -1,37 +1,13 @@
 import { useEffect, useState } from "react";
+import { bookOrder, WaiverField } from "./booking";
 import { PaceAdmin, PacedForm } from "./Pacing";
 import { ConfirmedProgress } from "./ProgressGraph";
-import { db, money, type Catalogue, type Service } from "./catalogue";
+import { db, money } from "./catalogue";
 export function Rules({ schedule }: { schedule: boolean }) {
   const [rows, setRows] = useState<Record<string, string | number>[]>([]),
     [msg, tell] = useState(""),
     [v, refresh] = useState(0);
   const table = schedule ? "voxx_schedule_rules" : "voxx_rules";
-  const [services, setServices] = useState<Service[]>([]);
-  const [category, setCategory] = useState("");
-  const [selectedIds, setSelectedIds] = useState<number[]>([]);
-  const categories = [...new Set(services.map((service) => service.category))];
-  const matchingServices = services.filter((service) => service.category === category);
-  useEffect(() => {
-    if (!schedule || !db) return;
-    let active = true;
-    db.rpc("voxx_catalogue", { manage: true }).then(({ data, error }) => {
-      if (!active) return;
-      if (error) {
-        tell("Could not load the live catalogue.");
-        return;
-      }
-      const catalogue = data as Catalogue;
-      setServices(
-        catalogue.source === "live"
-          ? catalogue.items.filter((service) => service.type === "Default")
-          : [],
-      );
-    });
-    return () => {
-      active = false;
-    };
-  }, [schedule]);
   useEffect(() => {
     let active = true;
     db?.from(table)
@@ -54,18 +30,9 @@ export function Rules({ schedule }: { schedule: boolean }) {
           e.preventDefault();
           const form = e.currentTarget;
           const data = Object.fromEntries(new FormData(form));
-          if (schedule && selectedIds.length === 0) return;
-          const r = schedule
-            ? await db!.from(table).upsert(selectedIds.map((service_id) => ({ ...data, service_id })))
-            : await db!.from(table).upsert(data);
-          tell(
-            r.error?.message ??
-              (schedule ? `Schedule saved for ${selectedIds.length} services.` : "Rule saved."),
-          );
-          if (!r.error) {
-            form.reset();
-            setSelectedIds([]);
-          }
+          const r = await db!.from(table).upsert(data);
+          tell(r.error?.message ?? "Rule saved.");
+          if (!r.error) form.reset();
           refresh(v + 1);
         }}
       >
@@ -76,47 +43,8 @@ export function Rules({ schedule }: { schedule: boolean }) {
               target are permitted and billed independently. Each run places one
               order.
             </p>
-            <label>
-              Provider category
-              <select
-                value={category}
-                onChange={(e) => {
-                  setCategory(e.target.value);
-                  setSelectedIds([]);
-                }}
-              >
-                <option value="">Choose a category</option>
-                {categories.map((item) => <option key={item}>{item}</option>)}
-              </select>
-            </label>
-            {matchingServices.length > 0 && (
-              <>
-                <label>
-                  Services
-                  <select
-                    multiple
-                    value={selectedIds.map(String)}
-                    onChange={(e) =>
-                      setSelectedIds(
-                        Array.from(e.target.selectedOptions, (option) => Number(option.value)),
-                      )
-                    }
-                  >
-                    {matchingServices.map((service) => (
-                      <option key={service.id} value={service.id}>{service.name}</option>
-                    ))}
-                  </select>
-                </label>
-                <button
-                  type="button"
-                  onClick={() => setSelectedIds(matchingServices.map((service) => service.id))}
-                >
-                  Select all in category
-                </button>
-                <p>Saving replaces the schedule limits for the selected services.</p>
-              </>
-            )}
             {[
+              ["service_id", "Service ID", 1],
               ["min_minutes", "Minimum interval (minutes)", 1],
               ["max_minutes", "Maximum interval (minutes)", 1],
               ["max_runs", "Maximum runs", 1],
@@ -162,7 +90,7 @@ export function Rules({ schedule }: { schedule: boolean }) {
             </label>
           </>
         )}
-        <button disabled={schedule && selectedIds.length === 0}>Save rule</button>
+        <button>Save rule</button>
       </form>
       <p role="status">{msg}</p>
       {rows.map((r) => (
@@ -212,11 +140,13 @@ export function Schedule({
   service,
   minimum,
   maximum,
+  waived,
   price,
 }: {
   service: number;
   minimum: number;
   maximum: number;
+  waived: boolean;
   price: number;
 }) {
   const [mode, setMode] = useState("smart"),
@@ -302,7 +232,7 @@ export function Schedule({
       <>
         {quantityField}
         {selector}
-        <PacedForm service={service} units={units} />
+        <PacedForm waived={waived} service={service} units={units} />
       </>
     );
   const perRun = Math.round((price * units) / 10) / 100;
@@ -323,7 +253,7 @@ export function Schedule({
             const user = (await db!.auth.getSession()).data.session?.user.id;
             if (!user) throw Error("Sign in required");
             const key = JSON.stringify([
-              "campaign",
+              "campaign", waived,
               user,
               service,
               start,
@@ -336,7 +266,7 @@ export function Schedule({
             ]);
             const token = sessionStorage.getItem(key) ?? crypto.randomUUID();
             sessionStorage.setItem(key, token);
-            const r = await db!.rpc("voxx_schedule", {
+            const r = await bookOrder("voxx_schedule", {
               service_number: service,
               target_url: target,
               units,
@@ -346,12 +276,12 @@ export function Schedule({
               minutes,
               runs,
               expected_fee: rule.fee_inr,
-            });
+            }, f, waived);
             if (!r.error) {
               sessionStorage.removeItem(key);
               confirmOrder({ id: r.data, units: units * runs });
             }
-            tell(r.error?.message ?? "Campaign confirmed. Batches start at their scheduled times.");
+            tell(r.error?.message ?? (waived ? "Admin campaign scheduled." : "Campaign sent for approval."));
           } catch (e) {
             tell((e as Error).message);
           } finally {
@@ -393,7 +323,8 @@ export function Schedule({
           {units} units per run · {money(perRun * runs + Number(rule.fee_inr))}{" "}
           including {money(Number(rule.fee_inr))} scheduling fee.
         </p>
-        <button disabled={busy}>Schedule campaign</button>
+        {waived && <WaiverField />}
+        <button disabled={busy}>{waived ? "Schedule admin campaign" : "Request campaign approval"}</button>
         <p>{msg}</p>
       </form>
       {confirmed && (
@@ -407,6 +338,7 @@ export function Schedule({
   );
 }
 type Campaign = {
+  wallet_waived: boolean;
   pacing_quote: {
     duration: number;
     total: number;
@@ -429,7 +361,7 @@ export function Campaigns({ admin, user }: { admin: boolean; user: string }) {
     if (db && user) {
       let q = db
         .from("voxx_campaigns")
-        .select("id,service_id,state,runs,units,start_at,pacing_quote")
+        .select("id,service_id,state,runs,units,start_at,pacing_quote,wallet_waived")
         .order("created_at", { ascending: false })
         .limit(100);
       if (!admin) q = q.eq("owner_id", user);
@@ -452,6 +384,7 @@ export function Campaigns({ admin, user }: { admin: boolean; user: string }) {
       {rows.map((c) => (
         <article key={c.id}>
           <h3>Service #{c.service_id}</h3>
+          {c.wallet_waived && <p>Admin campaign · wallet charge {money(0)}</p>}
           <p>
             {c.state} ·{" "}
             {c.pacing_quote

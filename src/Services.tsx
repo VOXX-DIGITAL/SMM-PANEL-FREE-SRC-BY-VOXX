@@ -3,16 +3,15 @@ import "./catalogue.css";
 import { Schedule } from "./Controls";
 import { operation, OrderForm } from "./Orders";
 import { db, money, preview, type Service, type Catalogue } from "./catalogue";
-import { Loading } from "./UltraGlass";
 
 export function Services({
   manage = false,
   campaign = false,
-  openBundles,
+  canWaive = false,
 }: {
   manage?: boolean;
   campaign?: boolean;
-  openBundles?: () => void;
+  canWaive?: boolean;
 }) {
   const [data, setData] = useState<Catalogue | null>(db ? null : preview);
   const [error, setError] = useState(""),
@@ -26,7 +25,6 @@ export function Services({
     [markup, setMarkup] = useState("");
   const [page, setPage] = useState(0),
     [draft, setDraft] = useState(false);
-  const [pacingService, setPacingService] = useState<number | null>(null);
   useEffect(() => {
     let active = true;
     if (db) {
@@ -80,26 +78,10 @@ export function Services({
   const [delivery, setDelivery] = useState<"single" | "schedule">(
     campaign ? "schedule" : "single",
   );
-  const serviceId = selected?.id;
-  const selectedType = selected?.type;
-  const source = data?.source;
-  const automatic = pacingService !== null && pacingService === serviceId;
-  useEffect(() => {
-    setPacingService(null);
-    if (manage || !db || source !== "live" || selectedType !== "Default" || serviceId === undefined)
-      return;
-    let active = true;
-    db.from("voxx_pacing").select("enabled").eq("service_id", serviceId).maybeSingle()
-      .then(({ data, error }) => {
-        if (active && !error && data?.enabled) {
-          setPacingService(serviceId);
-          setDelivery("schedule");
-        }
-      });
-    return () => { active = false; };
-  }, [manage, source, selectedType, serviceId]);
+  const [internal, setInternal] = useState(false);
+  const waived = canWaive && internal;
   const scheduled =
-    source === "live" && (campaign || draft || automatic) && delivery === "schedule";
+    data?.source === "live" && (campaign || draft) && delivery === "schedule";
   const valid =
     selected &&
     quantity !== "" &&
@@ -110,7 +92,6 @@ export function Services({
     select(s.id);
     setQuantity(String(s.min));
     setDraft(false);
-    if (s.id !== choice) setDelivery(campaign ? "schedule" : "single");
     if (window.matchMedia("(max-width:1050px)").matches)
       requestAnimationFrame(() =>
         document
@@ -139,9 +120,6 @@ export function Services({
             </div>
             <span>{data.items.length} services</span>
           </div>
-          {!manage && openBundles && (
-            <button className="glass-action" type="button" onClick={openBundles}>Browse Smart Bundles</button>
-          )}
           {manage && (
             <form
               className="panel admin-tools"
@@ -197,7 +175,7 @@ export function Services({
                   />
                 </label>
                 <label>
-                  Platform or category
+                  Category
                   <select
                     value={category}
                     onChange={(e) => {
@@ -225,7 +203,7 @@ export function Services({
                 >
                   <div>
                     <small>
-                      {s.category} · #{s.id} · {s.type}
+                      {s.category} · #{s.id}
                       {s.visible === false ? " · Hidden" : ""}
                     </small>
                     <strong>{s.name}</strong>
@@ -290,9 +268,17 @@ export function Services({
                     />
                   ) : (
                     <>
+                      {canWaive && selected.type === "Default" && data.source === "live" && (campaign || draft) && (
+                        <label>Billing
+                          <select aria-label="Billing" value={waived ? "internal" : "wallet"} onChange={(e) => setInternal(e.target.value === "internal")}>
+                            <option value="wallet">Standard wallet order</option>
+                            <option value="internal">Admin order · zero wallet charge</option>
+                          </select>
+                        </label>
+                      )}
                       {selected.type === "Default" &&
                         data.source === "live" &&
-                        (campaign || draft || automatic) && (
+                        (campaign || draft) && (
                           <label>
                             Order type
                             <select
@@ -304,7 +290,7 @@ export function Services({
                               }
                             >
                               <option value="schedule">
-                                {automatic ? "Automatic drip schedule" : "Scheduled campaign"}
+                                Scheduled campaign
                               </option>
                               <option value="single">Single order</option>
                             </select>
@@ -313,7 +299,8 @@ export function Services({
                       {selected.type === "Default" ? (
                         scheduled ? (
                           <Schedule
-                            key={selected.id}
+                            waived={waived}
+                            key={[selected.id, waived].join("-")}
                             service={selected.id}
                             minimum={selected.min}
                             maximum={selected.max}
@@ -334,7 +321,7 @@ export function Services({
                             </label>
                             <p aria-live="polite">
                               {valid
-                                ? "Estimated total " +
+                                ? (waived ? "Retail value " : "Estimated total ") +
                                   money(
                                     Math.round(
                                       (selected.price * +quantity) / 10,
@@ -350,7 +337,7 @@ export function Services({
                           type-specific order requirements.
                         </p>
                       )}
-                      {!campaign && !draft && !automatic && selected.type === "Default" && data.source === "live" && (
+                      {!campaign && !draft && (
                         <button
                           onClick={() => {
                             setDelivery("schedule");
@@ -367,7 +354,8 @@ export function Services({
                       selected.type === "Default" ? (
                         <>
                           <OrderForm
-                            key={[selected.id, quantity].join("-")}
+                            waived={waived}
+                            key={[selected.id, quantity, waived].join("-")}
                             service={selected.id}
                             units={+quantity}
                             price={selected.price}
@@ -393,7 +381,7 @@ export function Services({
           </div>
         </>
       ) : (
-        !error && <Loading label="Loading catalogue" />
+        !error && <p role="status">Loading catalogue…</p>
       )}
     </div>
   );

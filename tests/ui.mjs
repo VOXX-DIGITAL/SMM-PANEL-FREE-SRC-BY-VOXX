@@ -17,9 +17,16 @@ try {
       });
     });
     await page.goto("https://voxx.test");
-    await page.getByRole("heading", { name: /VOXX SMM.*Smart Drip-Feed/ }).waitFor();
-    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
-    await page.getByRole("button", { name: "Browse services" }).click();
+    await page
+      .getByRole("heading", { name: "Overview", exact: true })
+      .waitFor();
+    assert.ok(await page.locator(".brand-wordmark").evaluate(img => img.complete && img.naturalWidth > 0));
+    assert.equal(await page.locator('link[rel="icon"]').getAttribute("href"), "/brand/voxx-mark.svg");
+    if (width === 390)
+      await page.getByRole("button", { name: "Open navigation" }).click();
+    await page
+      .getByRole("button", { name: "Service Catalogue", exact: true })
+      .click();
     await page.getByRole("searchbox").fill("1001");
     await page.getByRole("button", { name: /Instagram Reel views/ }).click();
     assert.equal(

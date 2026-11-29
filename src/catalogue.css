@@ -17,7 +17,7 @@
 .catalog-heading > span,
 .catalog p,
 .service small {
-  color: #b6a9c8;
+  color: #b7c8dc;
   font-size: 0.8rem;
   line-height: 1.55;
 }
@@ -30,7 +30,7 @@
 .catalog label {
   display: block;
   font-size: 0.78rem;
-  color: #c9c0d5;
+  color: #cbd8e8;
 }
 .catalog input:not([type="checkbox"]),
 .catalog select {
@@ -39,15 +39,15 @@
   min-width: 0;
   margin: 7px 0 12px;
   padding: 11px 12px;
-  color: #f4edff;
-  background: #21192f;
-  border: 1px solid #493958;
+  color: #e7f0fa;
+  background: #15273f;
+  border: 1px solid #3a526c;
   border-radius: 8px;
 }
 .catalog button {
-  color: #eee5ff;
-  background: #382349;
-  border: 1px solid #614277;
+  color: #eef4fb;
+  background: #233e5e;
+  border: 1px solid #4b6480;
   border-radius: 8px;
   padding: 9px 13px;
 }
@@ -56,10 +56,10 @@
   cursor: default;
 }
 .catalog button:hover:not(:disabled) {
-  background: #49305d;
+  background: #304e71;
 }
 .catalog :focus-visible {
-  outline: 2px solid #c894ff;
+  outline: 2px solid #ffab70;
   outline-offset: 3px;
 }
 .catalog .service {
@@ -69,8 +69,8 @@
   gap: 12px;
   width: 100%;
   text-align: left;
-  border-color: #382d47;
-  background: #1c1627;
+  border-color: #32465f;
+  background: #14253f;
   margin: 7px 0;
   padding: 13px;
 }
@@ -86,11 +86,11 @@
 .service span {
   text-align: right;
   flex-shrink: 0;
-  color: #dbc1ff;
+  color: #ffb17b;
 }
 .catalog .service[aria-pressed="true"] {
-  border-color: #b67aff;
-  background: #30203e;
+  border-color: #ff934c;
+  background: #25374b;
 }
 .filters {
   align-items: start;
@@ -155,3 +155,10 @@
     align-items: end;
   }
 }
+
+.light .catalog .service { background: #fff; color: #142b49; }
+.light .catalog .service[aria-pressed="true"] { background: #fff1e5; border-color: #a64200; }
+.light .catalog .service span, .light .panel-title button { color: #863800; }
+.light .catalog .service small { color: #475b72; }
+.light td, .light th { color: #354b65; border-color: #cdd7e2; }
+.light .mobile-menu, .light .mobile-close { color: #142b49; }

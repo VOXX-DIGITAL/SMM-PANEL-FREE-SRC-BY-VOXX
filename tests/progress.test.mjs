@@ -12,7 +12,9 @@ test("durable step series, outcome metrics, unchanged polls, RLS and legacy snap
  create function auth.uid() returns uuid language sql stable as $$select current_setting('test.uid',true)::uuid$$;
  grant usage on schema auth to authenticated,anon,service_role;`);
     const migrations = (await readdir("supabase/migrations")).sort();
-    for (const f of migrations.slice(0, -1))
+    const cut = migrations.indexOf("202611210017_progress.sql");
+    assert.ok(cut > 0);
+    for (const f of migrations.slice(0, cut))
       await pg.exec(await readFile("supabase/migrations/" + f, "utf8"));
     const [user, admin, other, campaign, ...ids] = Array.from(
       { length: 10 },
@@ -40,9 +42,8 @@ test("durable step series, outcome metrics, unchanged polls, RLS and legacy snap
       "update voxx_orders set state='Closed',provider_id='9',provider_status='Completed',dispatched_at=now(),updated_at=now() where id=$1",
       [ids[0]],
     );
-    await pg.exec(
-      await readFile("supabase/migrations/" + migrations.at(-1), "utf8"),
-    );
+    for (const f of migrations.slice(cut))
+      await pg.exec(await readFile("supabase/migrations/" + f, "utf8"));
     for (const id of ids.slice(1)) await add(id);
     const read = async (id, as) => {
       await pg.exec("set role authenticated");

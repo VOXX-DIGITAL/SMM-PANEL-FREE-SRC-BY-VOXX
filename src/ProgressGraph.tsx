@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { db } from "./catalogue";
 import { summarize, type History, type Point } from "./progress";
-import { Status } from "./UltraGlass";
 export function ProgressGraph({
   history,
   expanded = false,
@@ -40,13 +39,11 @@ export function ProgressGraph({
     });
   return (
     <section aria-label="Recorded order progress" className="order-progress">
-      <div className="glass-order-heading"><strong>Order progress</strong><Status>{result.status}</Status></div>
-      <dl className="glass-progress-metrics">
-        <div><dt>Requested</dt><dd>{history.requested.toLocaleString()}</dd></div>
-        <div><dt>Submitted</dt><dd>{last.submitted.toLocaleString()}</dd></div>
-        <div><dt>Verified fulfilled</dt><dd>{last.completed.toLocaleString()}</dd></div>
-        <div><dt>Remaining</dt><dd>{Math.max(0, history.requested - last.completed).toLocaleString()}</dd></div>
-      </dl>
+      <p>
+        <strong>{result.status}</strong> · {last.completed.toLocaleString()} /{" "}
+        {history.requested.toLocaleString()} units fulfilled (
+        {pct(result.fulfilledPercent)})
+      </p>
       <svg
         viewBox={"0 0 " + W + " " + H}
         role="img"
@@ -93,11 +90,11 @@ export function ProgressGraph({
           )}
         </g>
         {(["submitted", "accepted", "completed"] as const).map((key, i) => (
-          <g key={key} fill={["#a376ff", "#5bc2ff", "#36c99e"][i]}>
+          <g key={key} fill={["#ff8738", "#5bc2ff", "#36c99e"][i]}>
             <path
               d={path(key)}
               fill="none"
-              stroke={["#a376ff", "#5bc2ff", "#36c99e"][i]}
+              stroke={["#ff8738", "#5bc2ff", "#36c99e"][i]}
               strokeWidth={[5, 3, 2][i]}
               strokeDasharray={i === 1 ? "6 4" : undefined}
             />
@@ -106,12 +103,12 @@ export function ProgressGraph({
         ))}
       </svg>
       <p>
-        <span style={{ color: "#a376ff" }}>●</span> Submitted {last.submitted} ·{" "}
+        <span style={{ color: "#ff8738" }}>●</span> Submitted {last.submitted} ·{" "}
         <span style={{ color: "#5bc2ff" }}>●</span> Accepted {last.accepted} ·{" "}
         <span style={{ color: "#36c99e" }}>●</span> Completed {last.completed}
       </p>
       <p>
-        Last recorded update{" "}
+        Updated{" "}
         <time dateTime={new Date(last.time).toISOString()}>
           {stamp(last.time)}
         </time>
@@ -143,16 +140,6 @@ export function ProgressGraph({
               original orders.
             </p>
           )}
-          <details className="glass-timeline">
-            <summary>Recorded event history ({history.events.length})</summary>
-            {history.events.length ? <ol>{history.events.map((event, index) => (
-              <li key={event.batch + event.time + index}>
-                <Status>{event.status || event.stage}</Status>
-                <time dateTime={event.time}>{stamp(Date.parse(event.time))}</time>
-                <small>{event.submitted} submitted · {event.accepted} accepted · {event.completed} verified fulfilled</small>
-              </li>
-            ))}</ol> : <p>No events recorded yet.</p>}
-          </details>
         </>
       )}
     </section>

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { bookOrder, WaiverField } from "./booking";
 import { ConfirmedProgress } from "./ProgressGraph";
 import { db, money } from "./catalogue";
 type Policy = {
@@ -13,7 +14,7 @@ type Policy = {
   qty_variation: number;
   time_variation: number;
   max_duration: number;
-  fast_pace_fee: number;
+  hourly_fee: number;
 };
 const fields: [
   Exclude<keyof Policy, "enabled" | "service_id" | "provider_capacity">,
@@ -29,7 +30,7 @@ const fields: [
   ["qty_variation", "Batch size variation (%)", 0, 90],
   ["time_variation", "Interval variation (%)", 0, 90],
   ["max_duration", "Longest campaign (minutes)", 1, 525600],
-  ["fast_pace_fee", "Faster pace fee per campaign (INR)", 0, 99999999],
+  ["hourly_fee", "Scheduling price per hour (INR)", 0, 99999999],
 ];
 export function PaceAdmin({ service }: { service: number }) {
   const [config, setConfig] = useState<Policy | null>(null),
@@ -90,8 +91,8 @@ export function PaceAdmin({ service }: { service: number }) {
         >
           <p>
             These limits work alongside the service’s verified interval and run
-            limits. VOXX adds the faster pace fee once when the plan exceeds the
-            the effective Slow rate.
+            limits. The campaign fee is charged once. The hourly fee uses the
+            customer’s selected duration.
           </p>
           <label>
             <input
@@ -120,9 +121,9 @@ export function PaceAdmin({ service }: { service: number }) {
                 name={key}
                 min={min}
                 max={max}
-                step={key === "fast_pace_fee" ? ".01" : "1"}
+                step={key === "hourly_fee" ? ".01" : "1"}
                 defaultValue={
-                  config?.[key] ?? (key === "fast_pace_fee" ? 0 : undefined)
+                  config?.[key] ?? (key === "hourly_fee" ? 0 : undefined)
                 }
               />
             </label>
@@ -143,7 +144,7 @@ type Quote = {
   rate: number;
   subtotal: number;
   baseFee: number;
-  fastFee?: number;
+  hourFee: number;
   samples: number;
   capacity: number | null;
   fee: number;
@@ -160,10 +161,12 @@ function duration(minutes: number) {
 }
 export function PacedForm({
   service,
+  waived,
   units,
 }: {
   service: number;
   units: number;
+  waived: boolean;
 }) {
   const [pace, setPace] = useState<Pace>("slow"),
     [custom, setCustom] = useState("4"),
@@ -223,9 +226,19 @@ export function PacedForm({
     };
   }, [service, units, customMinutes, pace, seed, rev]);
   const q = quotes[pace];
-  const recommended = quotes.slow ? "slow" : quotes.medium ? "medium" : null;
+  const ranked = (["slow", "medium"] as const)
+    .filter((p) => quotes[p])
+    .sort((a, b) => {
+      if (pace !== "custom") return a === "slow" ? -1 : 1;
+      return (
+        Math.abs(quotes[a]!.duration - customMinutes) -
+          Math.abs(quotes[b]!.duration - customMinutes) ||
+        quotes[a]!.total - quotes[b]!.total
+      );
+    });
+  const recommended = ranked[0];
   return (
-    <section className="glass-scheduler" aria-label="Variable campaign pacing">
+    <section aria-label="Variable campaign pacing">
       <h3>Smart schedule</h3>
       <p>
         Choose how long VOXX spreads the order submissions. Times below are
@@ -279,7 +292,11 @@ export function PacedForm({
                 <p key={p}>
                   <strong>
                     {p === "slow" ? "Slow" : "Medium"}
-                    {p === recommended ? " · System recommended" : ""}
+                    {p === recommended
+                      ? pace === "custom"
+                        ? " · closest preset"
+                        : " · recommended"
+                      : ""}
                   </strong>{" "}
                   · {duration(option.duration)} · {option.hourly} units/hour ·{" "}
                   {money(option.total)}
@@ -287,20 +304,6 @@ export function PacedForm({
               )
             );
           })}
-          {recommended && (
-            <div>
-              <p>
-                {recommended === "slow"
-                  ? "Slow is the more conservative preset for this quantity within the service’s limits."
-                  : "Medium is the available preset for this quantity within the service’s limits."}
-              </p>
-              {pace !== recommended && (
-                <button type="button" onClick={() => setPace(recommended)}>
-                  Use recommended pace
-                </button>
-              )}
-            </div>
-          )}
           {issue && <p role="alert">{issue}</p>}
           {q && (
             <>
@@ -313,10 +316,10 @@ export function PacedForm({
               </p>
               <p>
                 Service rate {money(q.rate)} per 1,000 · service subtotal{" "}
-                {money(q.subtotal)}. Scheduling fee {money(q.baseFee)}.
-                {!!q.fastFee && <> Faster pace fee {money(q.fastFee)}.</>}
+                {money(q.subtotal)}. Scheduling {money(q.baseFee)} +{" "}
+                {money(q.hourFee)}/hour = {money(q.fee)}.
               </p>
-              <strong>Total {money(q.total)}</strong>
+              <strong>{waived ? "Wallet charge " + money(0) + " (retail value " + money(q.total) + ")" : "Total " + money(q.total)}</strong>
               <p>
                 {q.capacity
                   ? "Verified provider ceiling: " + q.capacity + " units/hour. "
@@ -353,7 +356,7 @@ export function PacedForm({
                   const f = new FormData(e.currentTarget);
                   setBusy(true);
                   try {
-                    const r = await db!.rpc("voxx_book_paced", {
+                    const r = await bookOrder("voxx_book_paced", {
                       service_number: service,
                       total_units: units,
                       pace,
@@ -365,10 +368,10 @@ export function PacedForm({
                         String(f.get("start")),
                       ).toISOString(),
                       accepted: q,
-                    });
+                    }, f, waived);
                     if (r.error) throw r.error;
                     setBooked(true);
-                    tell("Campaign " + r.data + " confirmed. Batches start at their scheduled times.");
+                    tell(waived ? "Admin campaign scheduled." : "Campaign " + r.data + " is awaiting approval.");
                   } catch (e) {
                     tell((e as Error).message);
                   } finally {
@@ -384,11 +387,17 @@ export function PacedForm({
                   First batch (local time)
                   <input required name="start" type="datetime-local" />
                 </label>
+                {waived && <WaiverField />}
                 <button disabled={busy || booked}>
-                  Confirm {money(q.total)} schedule
+                  {waived ? "Schedule admin campaign · " + money(0) : "Confirm " + money(q.total) + " schedule"}
                 </button>
               </form>
             </>
+          )}
+          {!booked && q && (
+            <button disabled={busy} onClick={() => newSeed(crypto.randomUUID())}>
+              Generate another batch pattern
+            </button>
           )}
           {!booked && (
             <button disabled={busy} onClick={() => reload((v) => v + 1)}>

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { bookOrder, WaiverField } from "./booking";
 import { Reconcile, OrderCredit } from "./Reconcile";
 import {
   ProgressGraph,
@@ -7,7 +8,6 @@ import {
 } from "./ProgressGraph";
 import type { History } from "./progress";
 import { db, money } from "./catalogue";
-import { Loading, Status } from "./UltraGlass";
 export async function operation(action: string, id?: string) {
   const session = await db?.auth.getSession();
   const token = session?.data.session?.access_token;
@@ -30,8 +30,8 @@ type Order = {
   id: string;
   service_name: string;
   total_inr: number;
+  wallet_waived: boolean;
   state: string;
-  automatic_release: boolean;
   provider_status: string | null;
   target: string;
   quantity: number;
@@ -52,7 +52,6 @@ export function Orders({
     [revision, refresh] = useState(0),
     [busy, setBusy] = useState(false);
   const [graphs, setGraphs] = useState<Record<string, History>>({});
-  const [loaded, setLoaded] = useState(false);
   useEffect(() => {
     let active = true;
     let timer: ReturnType<typeof setTimeout>;
@@ -62,7 +61,7 @@ export function Orders({
         let q = db!
           .from("voxx_orders")
           .select(
-            "id,service_name,total_inr,state,provider_status,target,quantity,aftercare,campaign_id,automatic_release",
+            "id,service_name,total_inr,wallet_waived,state,provider_status,target,quantity,aftercare,campaign_id",
           )
           .order("created_at", { ascending: false })
           .limit(detail ? 240 : 100);
@@ -89,10 +88,7 @@ export function Orders({
             "Order history could not refresh. Showing the last available records.",
           );
       } finally {
-        if (active) {
-          setLoaded(true);
-          timer = setTimeout(tick, 10000);
-        }
+        if (active) timer = setTimeout(tick, 10000);
       }
     }
     void tick();
@@ -113,7 +109,9 @@ export function Orders({
       id &&
       !window.confirm(
         action === "dispatch"
-          ? "Charge the customer wallet and submit this order to SMMXPERT?"
+          ? orders.find((o) => o.id === id)?.wallet_waived
+            ? "Submit this admin order to SMMXPERT with a zero wallet charge?"
+            : "Charge the customer wallet and submit this order to SMMXPERT?"
           : "Send this " + action + " request to SMMXPERT?",
       )
     )
@@ -140,11 +138,11 @@ export function Orders({
           Sync provider statuses
         </button>
       )}
-      {!loaded && db && <Loading label="Loading order history" />}
-      {loaded && !orders.length && !message && <p>No orders to display.</p>}
+      {!orders.length && <p>No orders to display.</p>}
       {[...groups].map(([id, items]) => (
         <article className="panel" key={id}>
-          <div className="glass-order-heading"><h3>{items[0].service_name}</h3>{items.length === 1 && <Status>{items[0].provider_status ?? items[0].state}</Status>}</div>
+          <h3>{items[0].service_name}</h3>
+          {items[0].wallet_waived && <p>Admin order · wallet charge {money(0)}</p>}
           {graphs[id] && (
             <ProgressGraph history={graphs[id]} expanded={!!detail} />
           )}
@@ -156,7 +154,8 @@ export function Orders({
           {(detail || items.length === 1 ? items : []).map((o) => (
             <section key={o.id}>
               <p>
-                {o.quantity} units · {money(o.total_inr)} {items.length > 1 && <Status>{o.provider_status ?? (o.automatic_release && o.state === "Awaiting review" ? "Queued" : o.state)}</Status>}
+                {o.quantity} units · {o.wallet_waived ? "Retail value " + money(o.total_inr) : money(o.total_inr)} ·{" "}
+                {o.provider_status ?? o.state}
               </p>
               <small>
                 {o.target} · {o.id}
@@ -179,11 +178,11 @@ export function Orders({
                   <Reconcile id={o.id} refresh={() => refresh((v) => v + 1)} />
                 )}
               {manage &&
-                o.state === "Closed" &&
+                !o.wallet_waived && o.state === "Closed" &&
                 ["partial", "canceled", "cancelled"].includes(
                   (o.provider_status ?? "").toLowerCase(),
                 ) && <OrderCredit id={o.id} />}
-              {manage && !o.automatic_release && o.state === "Awaiting review" && (
+              {manage && o.state === "Awaiting review" && (
                 <button disabled={busy} onClick={() => act("dispatch", o.id)}>
                   Approve provider spend
                 </button>
@@ -199,10 +198,12 @@ export function OrderForm({
   service,
   units,
   price,
+  waived,
 }: {
   service: number;
   units: number;
   price: number;
+  waived: boolean;
 }) {
   const [link, setLink] = useState(""),
     [message, setMessage] = useState(""),
@@ -215,12 +216,13 @@ export function OrderForm({
         onSubmit={async (e) => {
           e.preventDefault();
           if (!db || busy || done) return;
+          const f = new FormData(e.currentTarget);
           setBusy(true);
           try {
             const user = (await db.auth.getSession()).data.session?.user;
             if (!user) throw Error("Sign in before requesting an order.");
             const storageKey = JSON.stringify([
-              "voxx-request",
+              "voxx-request", waived,
               user.id,
               service,
               units,
@@ -230,18 +232,18 @@ export function OrderForm({
             const token =
               sessionStorage.getItem(storageKey) ?? crypto.randomUUID();
             sessionStorage.setItem(storageKey, token);
-            const { data, error } = await db.rpc("voxx_request_order", {
+            const { data, error } = await bookOrder("voxx_request_order", {
               service_number: service,
               target_url: link,
               units,
               token,
               expected_total: Math.round((price * units) / 10) / 100,
-            });
+            }, f, waived);
             if (error) throw error;
             sessionStorage.removeItem(storageKey);
             setDone(true);
             setConfirmed(data);
-            setMessage("Order " + data + " confirmed. Payment is covered by your live wallet.");
+            setMessage(waived ? "Admin order queued for dispatch." : "Order " + data + " is awaiting administrator review.");
           } catch (e) {
             setMessage((e as Error).message);
           } finally {
@@ -263,7 +265,8 @@ export function OrderForm({
             }}
           />
         </label>
-        <button disabled={busy || done}>Place order</button>
+        {waived && <WaiverField />}
+        <button disabled={busy || done}>{waived ? "Queue admin order" : "Request order for review"}</button>
         {done && (
           <button
             type="button"

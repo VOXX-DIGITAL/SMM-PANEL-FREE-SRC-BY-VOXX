@@ -5,21 +5,3 @@ dist/
 !.env.example
 supabase/.temp/
 
-
-# Local secrets
-.env
-.env.*
-!.env.example
-!.env.sample
-*.pem
-*.key
-*.p12
-*.pfx
-
-# Dependencies and generated files
-node_modules/
-dist/
-build/
-.next/
-coverage/
-.venv/

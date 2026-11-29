@@ -1,14 +1,12 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { db, money } from "./catalogue";
-import { RecordTable } from "./RecordTable";
-import { Loading } from "./UltraGlass";
 
 type Row = Record<string, string | number | null>;
 const views: Record<string, [string, string]> = {
   "Website settings": ["voxx_site", "welcome,created_at"],
   "Worker health": ["voxx_worker_health", "name,created_at"],
   Currency: ["voxx_fx", "currency,inr_per_unit,created_at"],
-  Notifications: ["voxx_notices", "id,title,body,created_at"],
+  Notifications: ["voxx_notices", "title,body,created_at"],
   "Sync history": ["voxx_sync_log", "imported,created_at"],
   "My customers": ["voxx_profiles", "id,display_name,role,created_at"],
   Storefronts: ["voxx_stores", "id,name,owner_id,created_at"],
@@ -56,8 +54,7 @@ async function checkout(amount: number) {
     theme: { color: "#8046ef" },
   }).open();
 }
-export function Workspace({ page, user, admin }: { page: string; user: string; admin: boolean }) {
-  const [loaded, setLoaded] = useState(false);
+export function Workspace({ page, user }: { page: string; user: string }) {
   const [mode, setMode] = useState("test");
   const [rows, show] = useState<Row[]>([]),
     [message, tell] = useState(""),
@@ -121,8 +118,6 @@ export function Workspace({ page, user, admin }: { page: string; user: string; a
     load().catch(() => {
       if (active)
         tell("Records unavailable. Check your connection and permissions.");
-    }).finally(() => {
-      if (active) setLoaded(true);
     });
     return () => {
       active = false;
@@ -168,15 +163,11 @@ export function Workspace({ page, user, admin }: { page: string; user: string; a
           .eq("id", true);
         if (r.error) throw r.error;
       }
-      if (page === "Notifications" && admin) {
+      if (page === "Notifications") {
         const r = await db
           .from("voxx_notices")
-          .insert({
-            title: String(data.get("title")).trim(),
-            body: String(data.get("body")).trim(),
-          });
+          .insert({ title: data.get("title"), body: data.get("body") });
         if (r.error) throw r.error;
-        tell("Notification published. Customers can read it in Notifications.");
       }
       if (page === "Customers" && data.has("tier")) {
         const r = await db.rpc("voxx_assign_tier", {
@@ -231,28 +222,26 @@ export function Workspace({ page, user, admin }: { page: string; user: string; a
           <button disabled={busy}>Save headline</button>
         </form>
       )}
-      {page === "Notifications" && admin && ["super_admin", "admin"].includes(role) && (
-        <form className="notification-composer" onSubmit={submit}>
-          <h2>Publish a customer notification</h2>
+      {page === "Notifications" && ["super_admin", "admin"].includes(role) && (
+        <form onSubmit={submit}>
           <label>
             Title
-            <input name="title" maxLength={200} required />
+            <input name="title" required />
           </label>
           <label>
             Message
-            <textarea name="body" rows={10} maxLength={4000} required />
+            <textarea name="body" required />
           </label>
-          <button disabled={busy}>{busy ? "Publishing…" : "Publish to customers"}</button>
+          <button disabled={busy}>Publish notification</button>
         </form>
       )}
       {page === "Wallet" && (
         <>
           <h3>
-            {mode === "test" ? "Test wallet balance" : "Wallet balance"}{" "}
-            {balance === null ? "Unavailable" : money(balance / 100)}
+            {mode === "test" ? "Test wallet" : "Wallet"}{" "}
+            {balance !== null && money(balance / 100)}
           </h3>
-          <p>{mode === "test" ? "Test funds cannot pay for live orders." : "Use wallet funds to pay for orders and campaigns. Deposits appear after Razorpay confirms payment."}</p>
-          <h3>Add funds</h3>
+          {mode === "test" && <p>Test funds cannot pay for live orders.</p>}
           <form onSubmit={submit}>
             <label>
               Deposit amount (INR)
@@ -265,7 +254,7 @@ export function Workspace({ page, user, admin }: { page: string; user: string; a
                 required
               />
             </label>
-            <button disabled={busy}>{mode === "test" ? "Add test funds" : "Add funds with Razorpay"}</button>
+            <button disabled={busy}>Open {mode} checkout</button>
           </form>
         </>
       )}
@@ -323,28 +312,35 @@ export function Workspace({ page, user, admin }: { page: string; user: string; a
           <button disabled={busy}>Save access</button>
         </form>
       )}
-      {page === "Payments" && <p>Payment history shows wallet top-ups made through Razorpay and their status. Use Wallet to add funds and see your balance.</p>}
-      {page === "My customers" && <p>These are accounts linked to your reseller account, such as customers who joined through your storefront.</p>}
       <p role="status">{message}</p>
       <button onClick={() => reload((v) => v + 1)}>Refresh records</button>
-      {!loaded && db && user ? (
-        <Loading label="Loading records" />
-      ) : rows.length === 0 ? (
-        <p>{page === "Support" ? "No support tickets yet. Send a request above if you need help with an order or your account." : page === "Notifications" ? "No announcements yet." : "No records to display."}</p>
-      ) : page === "Notifications" ? (
-        <ul className="notification-feed" aria-label="Published notifications">
-          {rows.map((row) => (
-            <li key={row.id}>
-              <h3>{row.title}</h3>
-              {typeof row.created_at === "string" && (
-                <time dateTime={row.created_at}>{new Date(row.created_at).toLocaleString()}</time>
-              )}
-              <p>{row.body}</p>
-            </li>
-          ))}
-        </ul>
+      {rows.length === 0 ? (
+        <p>No records to display.</p>
       ) : (
-        <RecordTable rows={rows} title={page} />
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                {Object.keys(rows[0]).map((k) => (
+                  <th key={k}>{k.replace(/_/g, " ")}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r, i) => (
+                <tr key={String(r.id ?? i)}>
+                  {Object.entries(r).map(([k, v]) => (
+                    <td key={k}>
+                      {k === "paise"
+                        ? money(Number(v) / 100)
+                        : String(v ?? "—")}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
       {page === "Payments" && (
         <form

@@ -55,6 +55,12 @@ Customer and admin order cards, confirmations and full order detail links read p
 
 Administrators may enter a verified provider capacity ceiling when available. Smart recommendations also consider median observed throughput from up to 32 recently completed batches for that service when at least three verified timing samples exist in the last 30 days. Missing capacity and timing samples leave the service limits in control. Actual provider completion times may differ from the planned submission window.
 
+### Admin orders
+
+Apply migration `202611290018_admin_booking.sql` after the earlier migrations and redeploy the web app. Open **Admin > New Campaign**, select a live service and choose **Admin order** under Billing. Review the retail value and batch plan, enter **VOXX-COMP** and confirm. The database checks the signed-in administrator role. It records the waiver and makes the order eligible for the existing worker without debiting the wallet or scheduling fee. Upstream services still bill the provider account. The worker needs live dispatch enabled to submit orders.
+
+Smart schedules generate a fresh pattern per campaign. **Generate another batch pattern** previews a different seed before confirmation. Admin quantity and time variation percentages must be above zero for variable batches and intervals. Where only one allocation fits the quantity and time limits, that allocation is used. The confirmed plan is stored for dispatch.
+
 ## Razorpay
 
 Start with Razorpay test keys. Configure RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET and a separate RAZORPAY_WEBHOOK_SECRET on Vercel. Configure https://voxx.in/api/payment?webhook=1 for payment.captured, payment.failed and refund.processed in the matching mode. Use your preview URL for staging. Checkout creates an order server-side in paise. Signed captures credit the ledger once. Refunds create reversing entries. Payments → Check gateway payment reconciles the signed-in owner's gateway order if a capture notification was delayed.
