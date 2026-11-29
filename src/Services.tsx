@@ -174,24 +174,10 @@ export function Services({
                     }}
                   />
                 </label>
-                <label>
-                  Category
-                  <select
-                    value={category}
-                    onChange={(e) => {
-                      filter(e.target.value);
-                      setPage(0);
-                      select(null);
-                    }}
-                  >
-                    <option value="">All categories</option>
-                    {Array.from(new Set(data.items.map((s) => s.category)))
-                      .sort()
-                      .map((c) => (
-                        <option key={c}>{c}</option>
-                      ))}
-                  </select>
-                </label>
+                <div className="service-categories" role="group" aria-label="Filter services by category">
+                  <button type="button" className={category === "" ? "selected" : ""} aria-pressed={category === ""} onClick={() => { filter(""); setPage(0); select(null); }}>All</button>
+                  {Array.from(new Set(data.items.map((service) => service.category))).sort().map((name) => <button type="button" key={name} className={category === name ? "selected" : ""} aria-pressed={category === name} onClick={() => { filter(name); setPage(0); select(null); }}>{name}</button>)}
+                </div>
               </div>
               <p aria-live="polite">{list.length} matching services</p>
               {list.slice(page * 24, page * 24 + 24).map((s) => (

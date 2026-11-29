@@ -51,7 +51,7 @@ async function checkout(amount: number) {
     ...order,
     name: "VOXX",
     description: order.mode + " wallet deposit",
-    theme: { color: "#1ed47e" },
+    theme: { color: "#ff6900" },
   }).open();
 }
 export function Workspace({ page, user }: { page: string; user: string }) {

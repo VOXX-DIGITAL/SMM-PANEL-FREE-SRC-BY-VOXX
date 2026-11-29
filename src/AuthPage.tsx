@@ -66,7 +66,7 @@ export function AuthPage({ view, onSignedIn }: { view: AuthView; onSignedIn: () 
   return (
     <main className="auth-page">
       <section className="auth-aside" aria-label="VOXX account benefits">
-        <a className="auth-brand" href="/" aria-label="VOXX home"><img src="/brand/voxx-wordmark.svg" alt="VOXX" /></a>
+        <a className="auth-brand" href="/" aria-label="VOXX home"><img src="/brand/voxx-wordmark-navy-orange.png" alt="VOXX" /></a>
         <div className="auth-aside-copy">
           <span className="auth-orbit" aria-hidden="true"><Sparkles size={22} /></span>
           <p className="auth-kicker">A CLEARER CAMPAIGN WORKSPACE</p>
@@ -78,7 +78,7 @@ export function AuthPage({ view, onSignedIn }: { view: AuthView; onSignedIn: () 
       </section>
 
       <section className="auth-form-side">
-        <div className="auth-mobile-brand"><a className="auth-brand" href="/" aria-label="VOXX home"><img src="/brand/voxx-wordmark.svg" alt="VOXX" /></a></div>
+        <div className="auth-mobile-brand"><a className="auth-brand" href="/" aria-label="VOXX home"><img src="/brand/voxx-wordmark-navy-orange.png" alt="VOXX" /></a></div>
         <div className="auth-card">
           <a className="auth-back" href={view === "login" || view === "register" ? "/" : "/login"}><ArrowLeft size={15} /> {view === "login" || view === "register" ? "Back to home" : "Back to sign in"}</a>
           <p className="auth-kicker">{text.eyebrow}</p>

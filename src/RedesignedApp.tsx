@@ -22,6 +22,24 @@ import "./workspace-layout.css";
 import "./redesign.css";
 
 type NavItem = { label: string; href: string; icon: typeof LayoutDashboard };
+function navGroup(item: NavItem, admin: boolean) {
+  if (admin) {
+    if (["/admin", "/admin/analytics"].includes(item.href)) return "OVERVIEW";
+    if (["/admin/orders", "/admin/new-order", "/admin/campaigns"].includes(item.href)) return "ORDERS & CAMPAIGNS";
+    if (["/admin/services", "/admin/providers", "/admin/pricing", "/admin/scheduler", "/admin/sync-history", "/admin/worker"].includes(item.href)) return "CATALOGUE & OPERATIONS";
+    if (["/admin/users", "/admin/reseller-keys", "/admin/storefronts"].includes(item.href)) return "ACCOUNTS";
+    if (["/admin/transactions", "/admin/payments"].includes(item.href)) return "MONEY";
+    if (["/admin/tickets", "/admin/notifications"].includes(item.href)) return "SUPPORT";
+    return "SETTINGS";
+  }
+  if (item.href === "/dashboard") return "OVERVIEW";
+  if (["/services", "/new-order"].includes(item.href)) return "NEW ORDER";
+  if (["/orders", "/campaigns"].includes(item.href)) return "ORDERS";
+  if (["/add-funds", "/transactions"].includes(item.href)) return "MONEY";
+  if (["/tickets", "/notifications"].includes(item.href)) return "SUPPORT";
+  if (item.href === "/account") return "ACCOUNT";
+  return "RESELLER TOOLS";
+}
 
 const customerNav: NavItem[] = [
   { label: "Overview", href: "/dashboard", icon: LayoutDashboard },
@@ -118,12 +136,12 @@ function safeNextPath() {
 
 function PublicShell({ children, signedIn }: { children: ReactNode; signedIn: boolean }) {
   return <div className="public-shell">
-    <header className="public-header"><a href="/" className="public-logo"><img src="/brand/voxx-wordmark.svg" alt="VOXX" /></a>
+    <header className="public-header"><a href="/" className="public-logo"><img src="/brand/voxx-wordmark-navy-orange.png" alt="VOXX" /></a>
       <nav aria-label="Public navigation"><a href="/services">Services</a><a href="/#how-it-works">How it works</a></nav>
       <div className="public-actions"><a className="button-quiet" href={signedIn ? "/dashboard" : "/login"}>{signedIn ? "Workspace" : "Sign in"}</a><a className="button-primary" href={signedIn ? "/dashboard" : "/register"}>{signedIn ? "Open dashboard" : "Create account"}<ArrowRight size={15} /></a></div>
     </header>
     <main className="public-main">{children}</main>
-    <footer className="public-footer"><a href="/" className="public-logo"><img src="/brand/voxx-wordmark.svg" alt="VOXX" /></a><span>Social campaign workspace</span><a href={signedIn ? "/tickets" : "/login?next=%2Ftickets"}>Support</a></footer>
+    <footer className="public-footer"><a href="/" className="public-logo"><img src="/brand/voxx-wordmark-navy-orange.png" alt="VOXX" /></a><span>Social campaign workspace</span><a href={signedIn ? "/tickets" : "/login?next=%2Ftickets"}>Support</a></footer>
   </div>;
 }
 
@@ -137,7 +155,7 @@ function MissingPage({ signedIn }: { signedIn: boolean }) {
 
 function Overview({ admin, user, welcome, navigate }: { admin: boolean; user: string; welcome: string; navigate: (label: string) => void }) {
   return <div className="workspace-overview">
-    <div className="workspace-overview-top"><section className="hero glass-hero"><div><span className="eyebrow">{admin ? "ADMIN WORKSPACE" : "YOUR VOXX WORKSPACE"}</span><h2>{admin ? "Operations, in one view." : welcome}</h2><p>{admin ? "Review orders and manage the VOXX services already connected to this workspace." : "Browse the live catalogue, choose an eligible service, and follow verified order events."}</p><a className="glass-action" href={admin ? "/admin/orders" : "/new-order"}>{admin ? "Review orders" : "Start a campaign"}<ArrowRight size={15} /></a></div><img className="glass-hero-mark" src="/brand/voxx-mark.svg" alt="" /></section><OverviewMetrics user={user} admin={admin} navigate={navigate} /></div>
+    <div className="workspace-overview-top"><section className="hero glass-hero"><div><span className="eyebrow">{admin ? "ADMIN WORKSPACE" : "YOUR VOXX WORKSPACE"}</span><h2>{admin ? "Operations, in one view." : welcome}</h2><p>{admin ? "Review orders and manage the VOXX services already connected to this workspace." : "Browse the live catalogue, choose an eligible service, and follow verified order events."}</p><a className="glass-action" href={admin ? "/admin/orders" : "/new-order"}>{admin ? "Review orders" : "Start a campaign"}<ArrowRight size={15} /></a></div><img className="glass-hero-mark" src="/brand/voxx-mark-navy-orange.png" alt="" /></section><OverviewMetrics user={user} admin={admin} navigate={navigate} /></div>
     <section className="panel"><div className="panel-title"><h3>{admin ? "Latest order activity" : "Your latest orders"}</h3><a href={admin ? "/admin/orders" : "/orders"}>View all <ArrowRight size={14} /></a></div><Orders manage={admin} user={user} /></section>
   </div>;
 }
@@ -187,7 +205,7 @@ export function RedesignedApp() {
   if (path === "/") return <><Landing browse={() => location.assign("/services")} signIn={() => location.assign("/login")} register={() => location.assign("/register")} support={() => location.assign(session ? "/tickets" : "/login?next=%2Ftickets")} />{new URLSearchParams(location.search).has("store") && <div className="landing-store"><StoreBanner user={session?.user.id ?? ""} /></div>}</>;
   if (path === "/services" && !session) return <PublicShell signedIn={false}><section className="public-services"><span className="public-eyebrow">LIVE VOXX CATALOGUE</span><h1>Find a service</h1><p>Search the current VOXX catalogue. Service availability, limits, and prices come from VOXX.</p><Services /></section></PublicShell>;
   if (!routeKnown) return <MissingPage signedIn={!!session} />;
-  if (protectedRoute && (!ready || !session || (adminArea && !roleReady))) return <div className="route-loading"><img src="/brand/voxx-mark.svg" alt="" /><span>Opening your secure workspace…</span></div>;
+  if (protectedRoute && (!ready || !session || (adminArea && !roleReady))) return <div className="route-loading"><img src="/brand/voxx-mark-navy-orange.png" alt="" /><span>Opening your secure workspace…</span></div>;
   if (protectedRoute && adminArea && !isAdmin) return <div className="route-loading"><span>Returning to your customer workspace…</span></div>;
 
   const destination = detailId ? adminArea ? "Orders" : "My orders" : page;
@@ -215,13 +233,15 @@ export function RedesignedApp() {
   return <div className={`app nexus redesigned-app${light ? " light" : ""}`}>
     {mobile && <button className="glass-backdrop" aria-label="Close navigation" onClick={() => setMobile(false)} />}
     <aside className={`sidebar redesigned-sidebar${mobile ? " open" : ""}`}>
-      <div className="brand redesigned-brand"><a href="/dashboard"><img src="/brand/voxx-wordmark.svg" alt="VOXX" /></a><button className="mobile-close" aria-label="Close navigation" onClick={() => setMobile(false)}><X size={18} /></button></div>
-      <div className="nav-label">{adminArea ? "ADMINISTRATION" : "YOUR WORKSPACE"}</div>
+      <div className="brand redesigned-brand"><a href="/dashboard"><img src="/brand/voxx-wordmark-navy-orange.png" alt="VOXX" /></a><button className="mobile-close" aria-label="Close navigation" onClick={() => setMobile(false)}><X size={18} /></button></div>
       <nav aria-label={adminArea ? "Admin navigation" : "Customer navigation"}>
-        {sidebarItems.map(({ label, href, icon: Icon }) => {
-          const active = path === href || (label === "Orders" && /^\/admin\/orders\//.test(path)) || (label === "My orders" && /^\/orders\//.test(path));
-          return <a key={href} href={href} className={`nav${active ? " active" : ""}`} aria-current={active ? "page" : undefined} title={label}><Icon size={18} /><span>{label}</span></a>;
-        })}
+        {[...new Set(sidebarItems.map((item) => navGroup(item, adminArea)))].map((group) => <div className="workspace-nav-group" key={group}>
+          <div className="nav-label">{group}</div>
+          {sidebarItems.filter((item) => navGroup(item, adminArea) === group).map(({ label, href, icon: Icon }) => {
+            const active = path === href || (label === "Orders" && path.startsWith("/admin/orders/")) || (label === "My orders" && path.startsWith("/orders/"));
+            return <a key={href} href={href} className={`nav${active ? " active" : ""}`} aria-current={active ? "page" : undefined} title={label}><Icon size={18} /><span>{label}</span></a>;
+          })}
+        </div>)}
       </nav>
       <div className="sidebar-bottom redesigned-identity"><span className="user-avatar">{(session?.user.email?.[0] ?? "V").toUpperCase()}</span><div><strong>{session?.user.email ?? "VOXX member"}</strong><small>{adminArea ? "Administrator" : accountRole === "reseller" ? "Reseller workspace" : "Customer workspace"}</small></div></div>
     </aside>

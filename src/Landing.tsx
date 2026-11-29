@@ -69,7 +69,7 @@ export function Landing({ browse, signIn, register, support }: {
     <div className="landing-status"><div className="landing-container"><span><i /> VOXX CAMPAIGN WORKSPACE</span><span>Service catalogue <b>·</b> Smart Drip-Feed <b>·</b> Order tracking</span></div></div>
     <header className="landing-header">
       <div className="landing-container landing-nav">
-        <a className="landing-brand" href="/" aria-label="VOXX home"><img src="/brand/voxx-wordmark.svg" alt="VOXX" width="125" height="34" /></a>
+        <a className="landing-brand" href="/" aria-label="VOXX home"><img src="/brand/voxx-wordmark-navy-orange.png" alt="VOXX" width="132" height="44" /></a>
         <nav aria-label="Main navigation"><button onClick={browse}>Services</button><a href="#how-it-works">How it works</a><a href="#smart-drip">Smart Drip-Feed</a><a href="#faq">FAQ</a></nav>
         <div className="landing-account-actions"><button className="landing-sign-in" onClick={signIn}>Sign in <ArrowUpRight size={15} /></button><button className="landing-register" onClick={register}>Create account <ArrowRight size={15} /></button></div>
       </div>
@@ -141,6 +141,6 @@ export function Landing({ browse, signIn, register, support }: {
       <section className="landing-cta"><div><span className="landing-section-label">READY WHEN YOU ARE</span><h2>Pick up where your campaigns left off.</h2><p>Sign in to open your VOXX workspace or create an account to get started.</p></div><div><button className="landing-primary" onClick={signIn}>Sign in <ArrowRight size={16} /></button><button className="landing-secondary" onClick={register}>Create account</button></div></section>
     </main>
 
-    <footer className="landing-footer landing-container"><a className="landing-footer-brand" href="/" aria-label="VOXX home"><img src="/brand/voxx-wordmark.svg" alt="VOXX" width="100" /></a><span>© {new Date().getFullYear()} VOXX SMM</span><nav aria-label="Footer links"><button onClick={browse}>Service catalogue</button><a href="#smart-drip">Smart Drip-Feed</a><a href="#faq">FAQ</a></nav><button onClick={support}>Support <ArrowUpRight size={14} /></button></footer>
+    <footer className="landing-footer landing-container"><a className="landing-footer-brand" href="/" aria-label="VOXX home"><img src="/brand/voxx-wordmark-navy-orange.png" alt="VOXX" width="100" /></a><span>© {new Date().getFullYear()} VOXX SMM</span><nav aria-label="Footer links"><button onClick={browse}>Service catalogue</button><a href="#smart-drip">Smart Drip-Feed</a><a href="#faq">FAQ</a></nav><button onClick={support}>Support <ArrowUpRight size={14} /></button></footer>
   </div>;
 }

@@ -162,3 +162,9 @@
 .light .catalog .service small { color: #475b72; }
 .light td, .light th { color: #354b65; border-color: #cdd7e2; }
 .light .mobile-menu, .light .mobile-close { color: #142b49; }
+
+.service-categories { display:flex; gap:7px; overflow-x:auto; padding:2px 0 10px; margin:0 0 10px; scrollbar-width:thin; }
+.service-categories button { flex:0 0 auto; border-radius:999px!important; padding:7px 12px!important; color:#c5d2e1!important; background:#102544!important; border-color:#2b4567!important; font-size:.75rem; }
+.service-categories button.selected { color:#081a32!important; background:#ff8a3b!important; border-color:#ff8a3b!important; font-weight:700; }
+.redesigned-app.light .service-categories button { color:#263c59!important; background:#fff!important; border-color:#cbd7e5!important; }
+.redesigned-app.light .service-categories button.selected { color:#081a32!important; background:#ff9b5e!important; border-color:#ff9b5e!important; }
