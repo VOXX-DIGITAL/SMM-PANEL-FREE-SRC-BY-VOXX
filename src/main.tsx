@@ -268,12 +268,13 @@ function App() {
             <Account session={session} />
           ) : page === "Service Catalogue" ||
             page === "New Campaign" ||
+            page === "Drip Feed" ||
             (role === "admin" && ["Services", "Providers"].includes(page)) ? (
             <Services
               key={[page, session?.user.id].join("-")}
               manage={role === "admin" && page !== "New Campaign"}
               canWaive={isAdmin}
-              campaign={page === "New Campaign"}
+              campaign={page === "New Campaign" || page === "Drip Feed"}
             />
           ) : (
             <Workspace
