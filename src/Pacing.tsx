@@ -226,6 +226,11 @@ export function PacedForm({
     };
   }, [service, units, customMinutes, pace, seed, rev]);
   const q = quotes[pace];
+  const curve = q?.batches.map((batch, index) => ({
+    x: 18 + (q.duration ? (batch.offset / q.duration) * 564 : (index / Math.max(1, q.batches.length - 1)) * 564),
+    y: 142 - (q.quantity ? (q.batches.slice(0, index + 1).reduce((sum, item) => sum + item.quantity, 0) / q.quantity) * 124 : 0),
+  })) ?? [];
+  const curvePoints = [{ x: 18, y: 142 }, ...curve].map((point) => `${point.x.toFixed(1)},${point.y.toFixed(1)}`).join(" ");
   const ranked = (["slow", "medium"] as const)
     .filter((p) => quotes[p])
     .sort((a, b) => {
@@ -244,18 +249,11 @@ export function PacedForm({
         Choose how long VOXX spreads the order submissions. Times below are
         measured from the first batch.
       </p>
-      <label>
-        Pace
-        <select
-          aria-label="Pace"
-          value={pace}
-          onChange={(e) => setPace(e.target.value as Pace)}
-        >
-          <option value="slow">Slow</option>
-          <option value="medium">Medium</option>
-          <option value="custom">Choose my duration</option>
-        </select>
-      </label>
+      <div className="pace-presets" role="group" aria-label="Drip-feed preset">
+        <button type="button" aria-pressed={pace === "slow"} className={pace === "slow" ? "selected" : ""} onClick={() => setPace("slow")}>Slow and safe</button>
+        <button type="button" aria-pressed={pace === "medium"} className={pace === "medium" ? "selected" : ""} onClick={() => setPace("medium")}>Balanced</button>
+        <button type="button" aria-pressed={pace === "custom"} className={pace === "custom" ? "selected" : ""} onClick={() => setPace("custom")}>Choose duration</button>
+      </div>
       {pace === "custom" && (
         <>
           <label>
@@ -328,6 +326,17 @@ export function PacedForm({
                   ? "Pacing uses recent verified completion times."
                   : "Pacing uses the configured service limits."}
               </p>
+              <section className="drip-delivery-preview" aria-label="Delivery curve preview">
+                <div className="drip-chart-heading"><div><small>DRIP FEED PREVIEW</small><strong>Planned delivery over time</strong></div><span>{q.batches.length} runs · {duration(q.duration)}</span></div>
+                <svg viewBox="0 0 600 160" role="img" aria-label={`Planned delivery reaches ${q.quantity.toLocaleString()} units over ${duration(q.duration)}.`} preserveAspectRatio="none">
+                  <path d="M18 142 H582 M18 80 H582 M18 18 H582" className="drip-chart-grid" />
+                  <polygon points={`${curvePoints} 582,142`} className="drip-chart-area" />
+                  <polyline points={curvePoints} className="drip-chart-line" />
+                  {curve.length > 0 && <circle cx={curve[curve.length - 1].x} cy={curve[curve.length - 1].y} r="4" className="drip-chart-dot" />}
+                </svg>
+                <div className="drip-chart-axis"><span>START</span><span>{q.quantity.toLocaleString()} planned units</span><span>FINISH</span></div>
+              </section>
+              <div className="drip-run-preview"><strong>Schedule preview</strong><ol>{q.batches.slice(0, 5).map((batch, index) => <li key={`${batch.offset}-${index}`}><span>RUN {String(index + 1).padStart(2, "0")}</span><time>{duration(batch.offset)} from start</time><b>+{batch.quantity.toLocaleString()}</b></li>)}</ol>{q.batches.length > 5 && <small>+ {q.batches.length - 5} more runs in the schedule</small>}</div>
               <details>
                 <summary>View batch times and quantities</summary>
                 <table>

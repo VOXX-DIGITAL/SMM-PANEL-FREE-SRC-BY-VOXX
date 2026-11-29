@@ -4,6 +4,30 @@ import { Schedule } from "./Controls";
 import { operation, OrderForm } from "./Orders";
 import { db, money, preview, type Service, type Catalogue } from "./catalogue";
 
+const platforms = [
+  ["Instagram", /instagram|\binsta\b/i, "◎", "instagram"],
+  ["YouTube", /youtube|\byoutube\b/i, "▶", "youtube"],
+  ["TikTok", /tiktok|\btik tok\b/i, "♪", "tiktok"],
+  ["Facebook", /facebook|\bmeta\b/i, "f", "facebook"],
+  ["Twitter/X", /twitter|\bx\s*\/|\bx\s*\(/i, "𝕏", "twitter"],
+  ["Spotify", /spotify/i, "◉", "spotify"],
+  ["Telegram", /telegram/i, "➤", "telegram"],
+  ["Twitch", /twitch/i, "▣", "twitch"],
+  ["Discord", /discord/i, "◉", "discord"],
+  ["Reddit", /reddit/i, "●", "reddit"],
+  ["SoundCloud", /soundcloud/i, "♫", "soundcloud"],
+  ["LinkedIn", /linkedin/i, "in", "linkedin"],
+  ["Threads", /threads/i, "@", "threads"],
+  ["WhatsApp", /whatsapp/i, "◉", "whatsapp"],
+  ["Website traffic", /website traffic|web traffic/i, "↗", "website"],
+] as const;
+type PlatformName = (typeof platforms)[number][0];
+type PlatformFilter = PlatformName | "Other" | "";
+function servicePlatform(service: Service): PlatformName | "Other" {
+  const text = `${service.category} ${service.name}`;
+  return platforms.find(([, pattern]) => pattern.test(text))?.[0] ?? "Other";
+}
+
 export function Services({
   manage = false,
   campaign = false,
@@ -19,6 +43,7 @@ export function Services({
     [revision, reload] = useState(0);
   const [query, search] = useState(""),
     [category, filter] = useState(""),
+    [platform, setPlatform] = useState<PlatformFilter>(""),
     [choice, select] = useState<number | null>(null);
   const [quantity, setQuantity] = useState(""),
     [busy, setBusy] = useState(false),
@@ -69,11 +94,16 @@ export function Services({
   }
   const list = (data?.items ?? []).filter(
     (s) =>
+      (!platform || servicePlatform(s) === platform) &&
       (!category || s.category === category) &&
       [s.name, s.category, s.type, String(s.id)].some((v) =>
         v.toLowerCase().includes(query.trim().toLowerCase()),
       ),
   );
+  const platformCounts = data ? [
+    ...platforms.map(([name, , mark, className]) => ({ name, mark, className, count: data.items.filter((service) => servicePlatform(service) === name).length })),
+    { name: "Other" as const, mark: "···", className: "other", count: data.items.filter((service) => servicePlatform(service) === "Other").length },
+  ].filter((item) => item.count > 0).sort((a, b) => b.count - a.count) : [];
   const selected = list.find((s) => s.id === choice);
   const [delivery, setDelivery] = useState<"single" | "schedule">(
     campaign ? "schedule" : "single",
@@ -109,6 +139,7 @@ export function Services({
       {notice && <p role="status">{notice}</p>}
       {data ? (
         <>
+          {data.source === "live" && <p className="catalog-data-note">VOXX live catalogue · platform counts and prices use your connected service data.</p>}
           <div className="catalog-heading">
             <div>
               <small className="eyebrow">
@@ -160,6 +191,16 @@ export function Services({
           )}
           <div className="catalog-layout">
             <section className="panel">
+              <div className="platform-filter" role="group" aria-label="Filter services by platform">
+                <button type="button" className={!platform ? "selected" : ""} aria-pressed={!platform} onClick={() => { setPlatform(""); filter(""); setPage(0); select(null); }}>
+                  <span className="platform-mark all">✳</span><span>All</span><b>{data.items.length.toLocaleString()}</b>
+                </button>
+                {platformCounts.map(({ name, mark, className, count }) => {
+                  return <button type="button" key={name} className={platform === name ? "selected" : ""} aria-pressed={platform === name} onClick={() => { setPlatform(platform === name ? "" : name); filter(""); setPage(0); select(null); }}>
+                    <span className={`platform-mark ${className}`}>{mark}</span><span>{name}</span><b>{count.toLocaleString()}</b>
+                  </button>;
+                })}
+              </div>
               <div className="filters">
                 <label>
                   Search services
@@ -176,7 +217,7 @@ export function Services({
                 </label>
                 <div className="service-categories" role="group" aria-label="Filter services by category">
                   <button type="button" className={category === "" ? "selected" : ""} aria-pressed={category === ""} onClick={() => { filter(""); setPage(0); select(null); }}>All</button>
-                  {Array.from(new Set(data.items.map((service) => service.category))).sort().map((name) => <button type="button" key={name} className={category === name ? "selected" : ""} aria-pressed={category === name} onClick={() => { filter(name); setPage(0); select(null); }}>{name}</button>)}
+                  {Array.from(new Set(data.items.filter((service) => !platform || servicePlatform(service) === platform).map((service) => service.category))).sort().map((name) => <button type="button" key={name} className={category === name ? "selected" : ""} aria-pressed={category === name} onClick={() => { filter(category === name ? "" : name); setPage(0); select(null); }}>{name}</button>)}
                 </div>
               </div>
               <p aria-live="polite">{list.length} matching services</p>

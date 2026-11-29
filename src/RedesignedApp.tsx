@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   Activity, ArrowRight, Bell, Boxes, BriefcaseBusiness, ChartNoAxesCombined,
   CircleDollarSign, Code2, CreditCard, FileClock, Gauge, LayoutDashboard, LifeBuoy,
-  Menu, Moon, Network, PackageSearch, Settings, ShieldCheck, ShoppingBag,
+  Menu, Moon, Network, PackageSearch, RotateCcw, Settings, ShieldCheck, ShoppingBag,
   ShoppingCart, Sun, Users, Wallet, X,
 } from "lucide-react";
 import { useAccount, Account } from "./Account";
@@ -16,6 +16,9 @@ import { Partner, StoreBanner } from "./Partner";
 import { PartnerAdmin } from "./PartnerAdmin";
 import { ResellerApiGuide } from "./ResellerApiGuide";
 import { OverviewMetrics } from "./OverviewMetrics";
+import { MassOrder } from "./MassOrder";
+import { RefillPage } from "./RefillPage";
+import { WorkspaceInfo } from "./WorkspaceInfo";
 import { db } from "./catalogue";
 import "./ultra-glass.css";
 import "./workspace-layout.css";
@@ -34,10 +37,12 @@ function navGroup(item: NavItem, admin: boolean) {
   }
   if (item.href === "/dashboard") return "OVERVIEW";
   if (["/services", "/new-order"].includes(item.href)) return "NEW ORDER";
-  if (["/orders", "/campaigns"].includes(item.href)) return "ORDERS";
-  if (["/add-funds", "/transactions"].includes(item.href)) return "MONEY";
-  if (["/tickets", "/notifications"].includes(item.href)) return "SUPPORT";
+  if (["/orders", "/mass-order", "/drip-feed", "/refill", "/campaigns"].includes(item.href)) return "ORDERS";
+  if (["/add-funds", "/transactions", "/affiliates"].includes(item.href)) return "MONEY";
+  if (["/tickets", "/api", "/updates", "/blog"].includes(item.href)) return "SUPPORT";
+  if (["/tutorials", "/faq", "/terms"].includes(item.href)) return "HELP";
   if (item.href === "/account") return "ACCOUNT";
+  if (item.href === "/admin") return "ADMIN CONTROLS";
   return "RESELLER TOOLS";
 }
 
@@ -46,18 +51,26 @@ const customerNav: NavItem[] = [
   { label: "Service catalogue", href: "/services", icon: PackageSearch },
   { label: "New campaign", href: "/new-order", icon: ShoppingCart },
   { label: "My orders", href: "/orders", icon: Boxes },
+  { label: "Mass order", href: "/mass-order", icon: Boxes },
+  { label: "Drip Feed", href: "/drip-feed", icon: Activity },
+  { label: "Refill", href: "/refill", icon: RotateCcw },
   { label: "Campaigns", href: "/campaigns", icon: Activity },
   { label: "Add funds", href: "/add-funds", icon: Wallet },
   { label: "Transactions", href: "/transactions", icon: CreditCard },
+  { label: "Affiliates", href: "/affiliates", icon: Users },
   { label: "Support", href: "/tickets", icon: LifeBuoy },
+  { label: "API", href: "/api", icon: Code2 },
+  { label: "Updates", href: "/updates", icon: Bell },
+  { label: "Blog", href: "/blog", icon: FileClock },
+  { label: "Tutorials", href: "/tutorials", icon: Activity },
+  { label: "FAQ", href: "/faq", icon: LifeBuoy },
+  { label: "Terms", href: "/terms", icon: FileClock },
   { label: "Account", href: "/account", icon: Settings },
-  { label: "Notifications", href: "/notifications", icon: Bell },
 ];
 
 const resellerNav: NavItem[] = [
   { label: "Reseller storefront", href: "/reseller", icon: BriefcaseBusiness },
   { label: "My customers", href: "/customers", icon: Users },
-  { label: "API guide", href: "/api", icon: Code2 },
 ];
 
 const adminNav: NavItem[] = [
@@ -87,13 +100,16 @@ const adminNav: NavItem[] = [
 const routeLabels: Record<string, string> = {
   "/dashboard": "Overview", "/admin": "Overview", "/services": "Service catalogue",
   "/new-order": "New campaign", "/admin/new-order": "New campaign",
-  "/orders": "My orders", "/admin/orders": "Orders", "/campaigns": "Campaigns",
-  "/drip-feed": "Campaigns", "/admin/campaigns": "Campaigns", "/add-funds": "Wallet",
+  "/orders": "My orders", "/admin/orders": "Orders", "/mass-order": "Mass order",
+  "/drip-feed": "Drip Feed", "/refill": "Refill", "/campaigns": "Campaigns",
+  "/admin/campaigns": "Campaigns", "/add-funds": "Wallet",
   "/transactions": "Payments", "/admin/transactions": "Wallet ledger",
   "/tickets": "Support", "/admin/tickets": "Support", "/account": "Account",
   "/admin/account": "Settings", "/notifications": "Notifications",
   "/admin/notifications": "Notifications", "/reseller": "Reseller",
-  "/customers": "My customers", "/api": "API guide", "/admin/users": "Customers",
+  "/customers": "My customers", "/api": "API", "/affiliates": "Affiliates",
+  "/child-panel": "Child Panel", "/updates": "Updates", "/blog": "Blog",
+  "/tutorials": "Tutorials", "/faq": "FAQ", "/terms": "Terms", "/admin/users": "Customers",
   "/admin/services": "Services", "/admin/providers": "Providers",
   "/admin/reseller-keys": "Reseller keys", "/admin/storefronts": "Storefronts",
   "/admin/analytics": "Analytics", "/admin/pricing": "Pricing",
@@ -104,7 +120,7 @@ const routeLabels: Record<string, string> = {
 };
 
 const protectedRoots = [
-  "/dashboard", "/new-order", "/orders", "/campaigns", "/drip-feed", "/add-funds",
+  "/dashboard", "/new-order", "/orders", "/mass-order", "/campaigns", "/drip-feed", "/refill", "/affiliates", "/child-panel", "/updates", "/blog", "/tutorials", "/faq", "/terms", "/add-funds",
   "/transactions", "/tickets", "/account", "/customers", "/reseller", "/api",
   "/notifications", "/admin",
 ];
@@ -197,8 +213,12 @@ export function RedesignedApp() {
 
   const navigation = useMemo(() => {
     const base = adminArea ? adminNav : customerNav;
-    return adminArea ? base : accountRole === "reseller" ? [...base, ...resellerNav] : base;
-  }, [adminArea, accountRole]);
+    return adminArea ? base : [
+      ...base,
+      ...(accountRole === "reseller" ? resellerNav : []),
+      ...(isAdmin ? [{ label: "Admin controls", href: "/admin", icon: ShieldCheck }] : []),
+    ];
+  }, [adminArea, accountRole, isAdmin]);
 
   if (authRoute) return <AuthPage view={authView} onSignedIn={() => location.assign(safeNextPath())} />;
   if (path === "/contact") return <PublicContact signedIn={!!session} />;
@@ -215,15 +235,26 @@ export function RedesignedApp() {
     if (destination === "Overview") return <Overview admin={adminArea} user={session?.user.id ?? ""} welcome={welcome} navigate={go} />;
     if (destination === "Service catalogue") return <Services />;
     if (destination === "New campaign") return <Services campaign canWaive={isAdmin} />;
+    if (destination === "Drip Feed") return <Services campaign canWaive={isAdmin} />;
+    if (destination === "Mass order") return <MassOrder />;
+    if (destination === "Refill") return <RefillPage user={session?.user.id ?? ""} />;
     if (destination === "My orders" || destination === "Orders") return <section className="panel"><div className="panel-title"><h2>{detailId ? "Order details" : "Order history"}</h2>{detailId && <a href={adminArea ? "/admin/orders" : "/orders"}>All orders</a>}</div><Orders key={[detailId, session?.user.id, isAdmin].join("-")} detail={detailId || undefined} manage={adminArea} user={session?.user.id} /></section>;
     if (destination === "Campaigns") return <Campaigns admin={adminArea} user={session?.user.id ?? ""} />;
     if (destination === "Reseller keys") return <PartnerAdmin />;
     if (destination === "Schedule limits" || destination === "Pricing") return <Rules schedule={destination === "Schedule limits"} />;
     if (destination === "Reseller") return <Partner key={session?.user.id} user={session?.user.id ?? ""} />;
     if (destination === "API guide") return <section className="panel reseller-api"><ResellerApiGuide endpoint={`${location.origin}/api/reseller`} /></section>;
+    if (destination === "API") return <section className="panel reseller-api"><ResellerApiGuide endpoint={`${location.origin}/api/reseller`} /></section>;
+    if (destination === "Affiliates") return <WorkspaceInfo page="Affiliates" />;
+    if (destination === "Child Panel") return <Partner key={session?.user.id} user={session?.user.id ?? ""} />;
+    if (destination === "Blog") return <WorkspaceInfo page="Blog" />;
+    if (destination === "Tutorials") return <WorkspaceInfo page="Tutorials" />;
+    if (destination === "FAQ") return <WorkspaceInfo page="FAQ" />;
+    if (destination === "Terms") return <WorkspaceInfo page="Terms" />;
     if (destination === "Account" || destination === "Settings") return <Account session={session} />;
     if (destination === "Services" || destination === "Providers") return <Services manage canWaive={isAdmin} />;
     if (destination === "Transactions") return <Workspace page="Payments" user={session?.user.id ?? ""} />;
+    if (destination === "Updates") return <Workspace page="Notifications" user={session?.user.id ?? ""} />;
     if (destination === "Wallet") return <Workspace page="Wallet" user={session?.user.id ?? ""} />;
     if (destination === "Wallet ledger") return <Workspace page="Wallet ledger" user={session?.user.id ?? ""} />;
     if (destination === "My customers") return <Workspace page="My customers" user={session?.user.id ?? ""} />;
@@ -249,7 +280,7 @@ export function RedesignedApp() {
     <main className="glass-main redesigned-main">
       <header className="redesigned-topbar"><div className="head-left"><button aria-label="Open navigation" className="mobile-menu" onClick={() => setMobile(true)}><Menu size={20} /></button><div><small>VOXX <span>/</span> {adminArea ? "ADMIN" : "WORKSPACE"}</small><h1>{destination === "My orders" && detailId ? "Order details" : destination}</h1></div></div>
         <div className="glass-top-actions"><button className="glass-action theme-action" aria-label={light ? "Switch to dark theme" : "Switch to light theme"} onClick={() => { const next = !light; setLight(next); localStorage.setItem("voxx-theme", next ? "light" : "dark"); }}>{light ? <Moon size={16} /> : <Sun size={16} />}<span>{light ? "Dark" : "Light"}</span></button>
-          {isAdmin && <a className="glass-action" href={adminArea ? "/dashboard" : "/admin"}><ShieldCheck size={16} /><span>{adminArea ? "Customer view" : "Admin dashboard"}</span></a>}
+          {isAdmin && <a className="glass-action" href={adminArea ? "/dashboard" : "/admin"}><ShieldCheck size={16} /><span>{adminArea ? "Customer view" : "Admin controls"}</span></a>}
           <a className="glass-action account-action" href="/account"><Settings size={16} /><span>Account</span></a>
         </div>
       </header>

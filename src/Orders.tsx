@@ -8,6 +8,7 @@ import {
 } from "./ProgressGraph";
 import type { History } from "./progress";
 import { db, money } from "./catalogue";
+import { requestAftercare } from "./aftercare";
 export async function operation(action: string, id?: string) {
   const session = await db?.auth.getSession();
   const token = session?.data.session?.access_token;
@@ -118,7 +119,9 @@ export function Orders({
       return;
     setBusy(true);
     try {
-      await operation(action, id);
+      if (!manage && id && (action === "refill" || action === "cancel"))
+        await requestAftercare(id, action);
+      else await operation(action, id);
       refresh((v) => v + 1);
     } catch (e) {
       setMessage((e as Error).message);
@@ -161,13 +164,12 @@ export function Orders({
                 {o.target} · {o.id}
               </small>
               {o.aftercare && <p>{o.aftercare}</p>}
-              {manage && !o.aftercare && o.state === "Submitted" && (
+              {!o.aftercare && o.state === "Submitted" && (
                 <button disabled={busy} onClick={() => act("cancel", o.id)}>
                   Request cancellation
                 </button>
               )}
-              {manage &&
-                !o.aftercare &&
+              {!o.aftercare &&
                 ["Completed", "Partial"].includes(o.provider_status ?? "") && (
                   <button disabled={busy} onClick={() => act("refill", o.id)}>
                     Request refill

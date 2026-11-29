@@ -168,3 +168,25 @@
 .service-categories button.selected { color:#081a32!important; background:#ff8a3b!important; border-color:#ff8a3b!important; font-weight:700; }
 .redesigned-app.light .service-categories button { color:#263c59!important; background:#fff!important; border-color:#cbd7e5!important; }
 .redesigned-app.light .service-categories button.selected { color:#081a32!important; background:#ff9b5e!important; border-color:#ff9b5e!important; }
+.catalog-data-note { margin: 0 0 10px; font-size: .72rem!important; color: #9eafc5!important; }
+.platform-filter { display:flex; gap:8px; overflow-x:auto; padding:2px 0 11px; margin:0 0 6px; scrollbar-width:thin; }
+.platform-filter button { flex:0 0 auto; min-width:74px; display:grid; justify-items:center; gap:5px; padding:9px 11px!important; border-radius:9px!important; color:#c5d2e1!important; background:#102544!important; border-color:#2b4567!important; font-size:.72rem; }
+.platform-filter button.selected { color:#081a32!important; background:#fff0e6!important; border-color:#ff8a3b!important; box-shadow:inset 0 -2px #ff6900; }
+.platform-filter b { color:inherit; font-size:.68rem; font-variant-numeric:tabular-nums; }
+.platform-mark { width:24px;height:24px;display:grid;place-items:center;border-radius:50%;color:#fff;font-size:15px;font-weight:800;background:#2b4567; }
+.platform-mark.instagram { background:linear-gradient(135deg,#7b2ff7,#f02b77,#ff9e42); }
+.platform-mark.youtube { background:#f00;border-radius:7px;font-size:12px; }
+.platform-mark.tiktok { background:#111;color:#fff;text-shadow:2px 1px #25f4ee,-1px -1px #fe2c55; }
+.platform-mark.facebook,.platform-mark.linkedin { background:#1877f2; }
+.platform-mark.twitter { background:#111; }
+.platform-mark.spotify { background:#1db954; }
+.platform-mark.telegram { background:#229ed9; }
+.platform-mark.twitch { background:#9146ff;border-radius:7px; }
+.platform-mark.discord { background:#5865f2;border-radius:8px; }
+.platform-mark.reddit { background:#ff4500; }
+.platform-mark.soundcloud { background:#ff5500;border-radius:7px; }
+.platform-mark.threads { background:#161616; }
+.platform-mark.whatsapp { background:#25d366; }
+.platform-mark.website { background:#66758b; }
+.redesigned-app.light .platform-filter button { color:#263c59!important;background:#fff!important;border-color:#cbd7e5!important; }
+.redesigned-app.light .platform-filter button.selected { color:#081a32!important;background:#fff0e6!important;border-color:#ff8a3b!important; }

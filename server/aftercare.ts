@@ -1,6 +1,6 @@
 import { database } from "./operations.ts";
 import { Provider } from "./provider.ts";
-export async function aftercare(id: string, action: "cancel" | "refill") {
+export async function aftercareClaimed(id: string, action: "cancel" | "refill", upstream: string) {
   if (
     process.env.SMMXPERT_LIVE_ENABLED !== "true" ||
     process.env.VOXX_ORDER_DISPATCH !== "true"
@@ -8,22 +8,17 @@ export async function aftercare(id: string, action: "cancel" | "refill") {
     throw Error("Provider unavailable");
   const db = database(),
     provider = new Provider(process.env.SMMXPERT_API_KEY!);
-  const claimed = await db.rpc("voxx_claim_aftercare", {
-    order_id: id,
-    kind: action,
-  });
-  if (claimed.error || !claimed.data) throw Error("Ineligible order");
   const update: Record<string, string> = {};
   try {
     if (action === "cancel") {
-      const result = await provider.cancel([claimed.data]);
+      const result = await provider.cancel([upstream]);
       const entry = Array.isArray(result)
-        ? result.find((r) => String(r.order) === claimed.data)
+        ? result.find((r) => String(r.order) === upstream)
         : null;
       if (entry?.cancel !== 1) throw Error();
       update.aftercare = "Cancellation submitted";
     } else {
-      const result = await provider.refill(claimed.data);
+      const result = await provider.refill(upstream);
       if (!/^[1-9]\d*$/.test(String(result.refill))) throw Error();
       update.refill_id = String(result.refill);
       update.aftercare = "Refill pending";
@@ -39,6 +34,17 @@ export async function aftercare(id: string, action: "cancel" | "refill") {
     .single();
   if (r.error) throw Error("Update failed");
   return { status: update.aftercare };
+}
+export async function aftercare(id: string, action: "cancel" | "refill") {
+  if (
+    process.env.SMMXPERT_LIVE_ENABLED !== "true" ||
+    process.env.VOXX_ORDER_DISPATCH !== "true"
+  )
+    throw Error("Provider unavailable");
+  const db = database();
+  const claimed = await db.rpc("voxx_claim_aftercare", { order_id: id, kind: action });
+  if (claimed.error || !claimed.data) throw Error("Ineligible order");
+  return aftercareClaimed(id, action, claimed.data);
 }
 export async function pollRefills() {
   if (process.env.SMMXPERT_LIVE_ENABLED !== "true") return;
