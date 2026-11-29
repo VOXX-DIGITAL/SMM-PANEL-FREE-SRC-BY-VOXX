@@ -22,7 +22,10 @@ import { Orders } from "./Orders";
 import { db } from "./catalogue";
 import { Services } from "./Services";
 import { Account, useAccount } from "./Account";
+<<<<<<< HEAD
 import { RedesignedApp } from "./RedesignedApp";
+=======
+>>>>>>> origin/main
 type Role = "customer" | "admin";
 const customer = [
   ["Overview", LayoutDashboard],
@@ -290,6 +293,10 @@ function App() {
 }
 createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
+<<<<<<< HEAD
     <RedesignedApp />
+=======
+    <App />
+>>>>>>> origin/main
   </React.StrictMode>,
 );

@@ -148,7 +148,11 @@ export function Orders({
           )}
           {!detail && (
             <p>
+<<<<<<< HEAD
               <a href={(manage ? "/admin/orders/" : "/orders/") + id}>Full order details</a>
+=======
+              <a href={"?order=" + id}>Full order details</a>
+>>>>>>> origin/main
             </p>
           )}
           {(detail || items.length === 1 ? items : []).map((o) => (
