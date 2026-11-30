@@ -181,7 +181,15 @@ export function RedesignedApp() {
   const [mobile, setMobile] = useState(false);
   const [light, setLight] = useState(() => localStorage.getItem("voxx-theme") === "light");
   const [welcome, setWelcome] = useState("Your VOXX orders, clearly organized.");
-  const path = location.pathname.replace(/\/+$/, "") || "/";
+  const [route, setRoute] = useState(() => `${location.pathname}${location.search}`);
+  const path = route.split(/[?#]/, 1)[0].replace(/\/+$/, "") || "/";
+  const navigateTo = (href: string, replace = false) => {
+    if (replace) history.replaceState(null, "", href);
+    else if (href !== `${location.pathname}${location.search}`) history.pushState(null, "", href);
+    setRoute(`${location.pathname}${location.search}`);
+    setMobile(false);
+    window.scrollTo({ top: 0, behavior: "auto" });
+  };
   const adminArea = pathHasRoot(path, "/admin");
   const authRoute = ["/login", "/register", "/forgot-password", "/reset-password"].includes(path);
   const authView = (path.slice(1) || "login") as AuthView;
@@ -192,6 +200,12 @@ export function RedesignedApp() {
   const routeKnown = publicRoute || authRoute || !!page;
 
   useEffect(() => {
+    const onPopState = () => { setRoute(`${location.pathname}${location.search}`); setMobile(false); };
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, []);
+
+  useEffect(() => {
     db?.from("voxx_site").select("welcome").single().then(({ data }) => {
       if (data?.welcome) setWelcome(data.welcome);
     });
@@ -200,12 +214,12 @@ export function RedesignedApp() {
   useEffect(() => {
     if (!ready) return;
     if (authRoute && session && path !== "/reset-password") {
-      location.replace(safeNextPath());
+      navigateTo(safeNextPath(), true);
       return;
     }
     if (!protectedRoute) return;
     if (!session) {
-      location.replace(`/login?next=${encodeURIComponent(location.pathname + location.search)}`);
+      navigateTo(`/login?next=${encodeURIComponent(location.pathname + location.search)}`, true);
       return;
     }
   }, [ready, roleReady, session, isAdmin, authRoute, path, protectedRoute, adminArea]);
@@ -219,9 +233,9 @@ export function RedesignedApp() {
     ];
   }, [adminArea, accountRole, isAdmin]);
 
-  if (authRoute) return <AuthPage view={authView} onSignedIn={() => location.assign(safeNextPath())} />;
+  if (authRoute) return <AuthPage view={authView} onSignedIn={() => navigateTo(safeNextPath(), true)} />;
   if (path === "/contact") return <PublicContact signedIn={!!session} />;
-  if (path === "/") return <><Landing browse={() => location.assign("/services")} signIn={() => location.assign("/login")} register={() => location.assign("/register")} support={() => location.assign(session ? "/tickets" : "/login?next=%2Ftickets")} />{new URLSearchParams(location.search).has("store") && <div className="landing-store"><StoreBanner user={session?.user.id ?? ""} /></div>}</>;
+  if (path === "/") return <><Landing browse={(platform, serviceId) => { const params = new URLSearchParams(); if (platform) params.set("platform", platform); if (serviceId) params.set("service", String(serviceId)); const query = params.toString(); navigateTo(query ? `/services?${query}` : "/services"); }} signIn={() => navigateTo("/login")} register={() => navigateTo("/register")} support={() => navigateTo(session ? "/tickets" : "/login?next=%2Ftickets")} forgotPassword={() => navigateTo("/forgot-password")} onSignedIn={() => navigateTo("/dashboard")} />{new URLSearchParams(location.search).has("store") && <div className="landing-store"><StoreBanner user={session?.user.id ?? ""} /></div>}</>;
   if (path === "/services" && !session) return <PublicShell signedIn={false}><section className="public-services"><span className="public-eyebrow">LIVE VOXX CATALOGUE</span><h1>Find a service</h1><p>Search the current VOXX catalogue. Service availability, limits, and prices come from VOXX.</p><Services /></section></PublicShell>;
   if (!routeKnown) return <MissingPage signedIn={!!session} />;
   if (protectedRoute && (!ready || !session || (adminArea && !roleReady))) return <div className="route-loading"><img src="/brand/voxx-mark-navy-orange.png" alt="" /><span>Opening your secure workspace…</span></div>;
@@ -229,7 +243,7 @@ export function RedesignedApp() {
 
   const destination = detailId ? adminArea ? "Orders" : "My orders" : page;
   const sidebarItems = navigation;
-  const go = (label: string) => location.assign(pathForPage(label, adminArea));
+  const go = (label: string) => navigateTo(pathForPage(label, adminArea));
   const renderPage = () => {
     if (destination === "Overview") return <Overview admin={adminArea} user={session?.user.id ?? ""} welcome={welcome} navigate={go} />;
     if (destination === "Service catalogue") return <Services />;
@@ -263,13 +277,13 @@ export function RedesignedApp() {
   return <div className={`app nexus redesigned-app${light ? " light" : ""}`}>
     {mobile && <button className="glass-backdrop" aria-label="Close navigation" onClick={() => setMobile(false)} />}
     <aside className={`sidebar redesigned-sidebar${mobile ? " open" : ""}`}>
-      <div className="brand redesigned-brand"><a href="/dashboard"><img src="/brand/voxx-wordmark-navy-orange.png" alt="VOXX" /></a><button className="mobile-close" aria-label="Close navigation" onClick={() => setMobile(false)}><X size={18} /></button></div>
+      <div className="brand redesigned-brand"><a href="/dashboard" onClick={(event) => { event.preventDefault(); navigateTo("/dashboard"); }}><img src="/brand/voxx-wordmark-navy-orange.png" alt="VOXX" /></a><button className="mobile-close" aria-label="Close navigation" onClick={() => setMobile(false)}><X size={18} /></button></div>
       <nav aria-label={adminArea ? "Admin navigation" : "Customer navigation"}>
         {[...new Set(sidebarItems.map((item) => navGroup(item, adminArea)))].map((group) => <div className="workspace-nav-group" key={group}>
           <div className="nav-label">{group}</div>
           {sidebarItems.filter((item) => navGroup(item, adminArea) === group).map(({ label, href, icon: Icon }) => {
             const active = path === href || (label === "Orders" && path.startsWith("/admin/orders/")) || (label === "My orders" && path.startsWith("/orders/"));
-            return <a key={href} href={href} className={`nav${active ? " active" : ""}`} aria-current={active ? "page" : undefined} title={label}><Icon size={18} /><span>{label}</span></a>;
+            return <a key={href} href={href} onClick={(event) => { event.preventDefault(); navigateTo(href); }} className={`nav${active ? " active" : ""}`} aria-current={active ? "page" : undefined} title={label}><Icon size={18} /><span>{label}</span></a>;
           })}
         </div>)}
       </nav>
@@ -279,8 +293,8 @@ export function RedesignedApp() {
     <main className="glass-main redesigned-main">
       <header className="redesigned-topbar"><div className="head-left"><button aria-label="Open navigation" className="mobile-menu" onClick={() => setMobile(true)}><Menu size={20} /></button><div><small>VOXX <span>/</span> {adminArea ? "ADMIN" : "WORKSPACE"}</small><h1>{destination === "My orders" && detailId ? "Order details" : destination}</h1></div></div>
         <div className="glass-top-actions"><button className="glass-action theme-action" aria-label={light ? "Switch to dark theme" : "Switch to light theme"} onClick={() => { const next = !light; setLight(next); localStorage.setItem("voxx-theme", next ? "light" : "dark"); }}>{light ? <Moon size={16} /> : <Sun size={16} />}<span>{light ? "Dark" : "Light"}</span></button>
-          {isAdmin && <a className="glass-action" href={adminArea ? "/dashboard" : "/admin"}><ShieldCheck size={16} /><span>{adminArea ? "Customer view" : "Admin controls"}</span></a>}
-          <a className="glass-action account-action" href="/account"><Settings size={16} /><span>Account</span></a>
+          {isAdmin && <a className="glass-action" href={adminArea ? "/dashboard" : "/admin"} onClick={(event) => { event.preventDefault(); navigateTo(adminArea ? "/dashboard" : "/admin"); }}><ShieldCheck size={16} /><span>{adminArea ? "Customer view" : "Admin controls"}</span></a>}
+          <a className="glass-action account-action" href="/account" onClick={(event) => { event.preventDefault(); navigateTo("/account"); }}><Settings size={16} /><span>Account</span></a>
         </div>
       </header>
       <div className="content redesigned-content">

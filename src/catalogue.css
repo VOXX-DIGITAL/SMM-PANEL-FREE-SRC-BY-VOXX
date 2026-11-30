@@ -167,6 +167,7 @@
 .platform-filter button.selected { color:#081a32!important; background:#fff0e6!important; border-color:#ff8a3b!important; box-shadow:inset 0 -2px #ff6900; }
 .platform-filter b { color:inherit; font-size:.68rem; font-variant-numeric:tabular-nums; }
 .platform-mark { width:24px;height:24px;display:grid;place-items:center;border-radius:50%;color:#fff;font-size:15px;font-weight:800;background:#2b4567; }
+.platform-mark .platform-logo { width:15px;height:15px; }
 .platform-mark.instagram { background:linear-gradient(135deg,#7b2ff7,#f02b77,#ff9e42); }
 .platform-mark.youtube { background:#f00;border-radius:7px;font-size:12px; }
 .platform-mark.tiktok { background:#111;color:#fff;text-shadow:2px 1px #25f4ee,-1px -1px #fe2c55; }

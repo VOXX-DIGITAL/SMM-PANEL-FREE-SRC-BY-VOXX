@@ -177,6 +177,7 @@ export function PacedForm({
   const [pace, setPace] = useState<Pace>("slow"),
     [quantityVariation, setQuantityVariation] = useState<number | null>(null),
     [timeVariation, setTimeVariation] = useState<number | null>(null),
+    [startAt, setStartAt] = useState(""),
     [seed, newSeed] = useState(() => crypto.randomUUID());
   const [quotes, setQuotes] = useState<Partial<Record<Pace, Quote>>>({}),
     [status, tell] = useState(""),
@@ -229,10 +230,18 @@ export function PacedForm({
     };
   }, [service, units, pace, seed, rev, quantityVariation, timeVariation]);
   const q = quotes[pace];
-  const curve = q?.batches.map((batch, index) => ({
-    x: 18 + (q.duration ? (batch.offset / q.duration) * 564 : (index / Math.max(1, q.batches.length - 1)) * 564),
-    y: 142 - (q.quantity ? (q.batches.slice(0, index + 1).reduce((sum, item) => sum + item.quantity, 0) / q.quantity) * 124 : 0),
-  })) ?? [];
+  let cumulative = 0;
+  const curve = q?.batches.map((batch, index) => {
+    cumulative += batch.quantity;
+    return {
+      x: 18 + (q.duration ? (batch.offset / q.duration) * 564 : (index / Math.max(1, q.batches.length - 1)) * 564),
+      y: 142 - (q.quantity ? (cumulative / q.quantity) * 124 : 0),
+      offset: batch.offset,
+      uplift: batch.quantity,
+      upliftPercent: q.quantity ? (batch.quantity / q.quantity) * 100 : 0,
+      total: cumulative,
+    };
+  }) ?? [];
   const curvePoints = [{ x: 18, y: 142 }, ...curve].map((point) => `${point.x.toFixed(1)},${point.y.toFixed(1)}`).join(" ");
   const ranked = (["slow", "medium", "fast"] as const)
     .filter((p) => quotes[p])
@@ -316,9 +325,10 @@ export function PacedForm({
                   <path d="M18 142 H582 M18 80 H582 M18 18 H582" className="drip-chart-grid" />
                   <polygon points={`${curvePoints} 582,142`} className="drip-chart-area" />
                   <polyline points={curvePoints} className="drip-chart-line" />
-                  {curve.length > 0 && <circle cx={curve[curve.length - 1].x} cy={curve[curve.length - 1].y} r="4" className="drip-chart-dot" />}
+                  {curve.map((point, index) => <g key={`${point.offset}-${index}`}><line className="drip-chart-marker" x1={point.x} y1={point.y} x2={point.x} y2="142" /><circle cx={point.x} cy={point.y} r="4" className="drip-chart-dot"><title>{startAt && !Number.isNaN(new Date(startAt).getTime()) ? new Date(new Date(startAt).getTime() + point.offset * 60000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : duration(point.offset)} · +{point.uplift.toLocaleString()} units (+{point.upliftPercent.toFixed(1)}%) · {point.total.toLocaleString()} cumulative</title></circle></g>)}
                 </svg>
                 <div className="drip-chart-axis"><span>START</span><span>{q.quantity.toLocaleString()} planned units</span><span>FINISH</span></div>
+                <div className="drip-chart-timeline" aria-label="Batch timestamps and quantity increases">{curve.filter((_, index) => index === 0 || index === curve.length - 1 || index % Math.max(1, Math.ceil(curve.length / 4)) === 0).map((point, index) => <span key={`${point.offset}-${index}`}><time>{startAt && !Number.isNaN(new Date(startAt).getTime()) ? new Date(new Date(startAt).getTime() + point.offset * 60000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : `+${duration(point.offset)}`}</time><b>+{point.uplift.toLocaleString()} <small>+{point.upliftPercent.toFixed(1)}%</small></b></span>)}</div>
               </section>
               <div className="drip-run-preview"><strong>Schedule preview</strong><ol>{q.batches.slice(0, 5).map((batch, index) => <li key={`${batch.offset}-${index}`}><span>RUN {String(index + 1).padStart(2, "0")}</span><time>{duration(batch.offset)} from start</time><b>+{batch.quantity.toLocaleString()}</b></li>)}</ol>{q.batches.length > 5 && <small>+ {q.batches.length - 5} more runs in the schedule</small>}</div>
               <details>
@@ -380,7 +390,7 @@ export function PacedForm({
                 </label>
                 <label>
                   First batch (local time)
-                  <input required name="start" type="datetime-local" />
+                  <input required name="start" type="datetime-local" value={startAt} onChange={(e) => setStartAt(e.target.value)} />
                 </label>
                 {waived && <WaiverField />}
                 <button disabled={busy || booked || updating || !!issue}>

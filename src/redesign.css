@@ -689,7 +689,13 @@ a { color: inherit; }
 .drip-chart-area { fill:#ff69001a; }
 .drip-chart-line { fill:none;stroke:#ff6900;stroke-width:3;stroke-linecap:round;stroke-linejoin:round; }
 .drip-chart-dot { fill:#ff6900;stroke:#fff;stroke-width:2; }
+.drip-chart-marker { stroke:#ff943e70;stroke-width:1;stroke-dasharray:2 5; }
 .drip-chart-axis { padding-top:4px; }
+.drip-chart-timeline { display:flex;justify-content:space-between;gap:7px;margin-top:9px;overflow-x:auto;padding:7px 0 2px;border-top:1px solid #ff8a3a20; }
+.drip-chart-timeline > span { display:grid;gap:4px;min-width:max-content;color:var(--voxx-muted);font-size:.65rem; }
+.drip-chart-timeline time { color:#9db5d3;font-variant-numeric:tabular-nums; }
+.drip-chart-timeline b { color:#ffae70;font-size:.7rem; }
+.drip-chart-timeline small { color:#82dcae;font-size:.6rem;font-weight:600; }
 .drip-run-preview > strong { display:block;margin-bottom:9px; }
 .drip-run-preview ol { display:grid;gap:6px;margin:0;padding:0;list-style:none; }
 .drip-run-preview li { display:grid;grid-template-columns:72px 1fr auto;gap:9px;padding:8px 0;border-top:1px solid var(--voxx-border);font-size:.75rem; }

@@ -3,6 +3,7 @@ import "./catalogue.css";
 import { Schedule } from "./Controls";
 import { operation, OrderForm } from "./Orders";
 import { db, money, preview, type Service, type Catalogue } from "./catalogue";
+import { PlatformLogo } from "./PlatformLogo";
 
 const platforms = [
   ["Instagram", /instagram|\binsta\b/i, "◎", "instagram"],
@@ -63,7 +64,10 @@ export function Services({
     [revision, reload] = useState(0);
   const [query, search] = useState(""),
     [category, filter] = useState(""),
-    [platform, setPlatform] = useState<PlatformFilter>(""),
+    [platform, setPlatform] = useState<PlatformFilter>(() => {
+      const requested = new URLSearchParams(location.search).get("platform")?.toLowerCase();
+      return platforms.find(([, , , slug]) => slug === requested)?.[0] ?? "";
+    }),
     [choice, select] = useState<number | null>(null);
   const [quantity, setQuantity] = useState(""),
     [busy, setBusy] = useState(false),
@@ -88,7 +92,10 @@ export function Services({
         const result = data as Catalogue;
         setData(result);
         setMarkup(String(result.markup ?? ""));
-        select(null);
+        const requestedId = Number(new URLSearchParams(location.search).get("service"));
+        const requestedService = result.items.find((service) => service.id === requestedId);
+        select(requestedService?.id ?? null);
+        setQuantity(requestedService ? String(requestedService.min) : "");
         setPage(0);
       });
     }
@@ -161,8 +168,8 @@ export function Services({
       ),
   );
   const platformCounts = data ? [
-    ...platforms.map(([name, , mark, className]) => ({ name, mark, className, count: eligibleItems.filter((service) => servicePlatform(service) === name).length })),
-    { name: "Other" as const, mark: "···", className: "other", count: eligibleItems.filter((service) => servicePlatform(service) === "Other").length },
+    ...platforms.map(([name, , , className]) => ({ name, className, count: eligibleItems.filter((service) => servicePlatform(service) === name).length })),
+    { name: "Other" as const, className: "other", count: eligibleItems.filter((service) => servicePlatform(service) === "Other").length },
   ].filter((item) => item.count > 0).sort((a, b) => b.count - a.count) : [];
   const selected = list.find((s) => s.id === choice);
   const [delivery, setDelivery] = useState<"single" | "schedule">(
@@ -255,9 +262,9 @@ export function Services({
                 <button type="button" className={!platform ? "selected" : ""} aria-pressed={!platform} onClick={() => { setPlatform(""); filter(""); setPage(0); select(null); }}>
                   <span className="platform-mark all">✳</span><span>All</span><b>{eligibleItems.length.toLocaleString()}</b>
                 </button>
-                {platformCounts.map(({ name, mark, className, count }) => {
+                {platformCounts.map(({ name, className, count }) => {
                   return <button type="button" key={name} className={platform === name ? "selected" : ""} aria-pressed={platform === name} onClick={() => { setPlatform(platform === name ? "" : name); filter(""); setPage(0); select(null); }}>
-                    <span className={`platform-mark ${className}`}>{mark}</span><span>{name}</span><b>{count.toLocaleString()}</b>
+                    <span className={`platform-mark ${className}`}><PlatformLogo name={className} /></span><span>{name}</span><b>{count.toLocaleString()}</b>
                   </button>;
                 })}
               </div>
