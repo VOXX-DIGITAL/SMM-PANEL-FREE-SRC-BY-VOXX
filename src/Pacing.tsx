@@ -177,7 +177,6 @@ export function PacedForm({
   const [pace, setPace] = useState<Pace>("slow"),
     [quantityVariation, setQuantityVariation] = useState<number | null>(null),
     [timeVariation, setTimeVariation] = useState<number | null>(null),
-    [startAt, setStartAt] = useState(""),
     [seed, newSeed] = useState(() => crypto.randomUUID());
   const [quotes, setQuotes] = useState<Partial<Record<Pace, Quote>>>({}),
     [status, tell] = useState(""),
@@ -250,7 +249,7 @@ export function PacedForm({
     });
   const recommended = ranked[0];
   return (
-    <section aria-label="Variable order pacing">
+    <section className="paced-form" aria-label="Variable order pacing">
       <h3>Smart schedule</h3>
       <p>
         Choose how long VOXX spreads the order submissions. Times below are
@@ -325,10 +324,10 @@ export function PacedForm({
                   <path d="M18 142 H582 M18 80 H582 M18 18 H582" className="drip-chart-grid" />
                   <polygon points={`${curvePoints} 582,142`} className="drip-chart-area" />
                   <polyline points={curvePoints} className="drip-chart-line" />
-                  {curve.map((point, index) => <g key={`${point.offset}-${index}`}><line className="drip-chart-marker" x1={point.x} y1={point.y} x2={point.x} y2="142" /><circle cx={point.x} cy={point.y} r="4" className="drip-chart-dot"><title>{startAt && !Number.isNaN(new Date(startAt).getTime()) ? new Date(new Date(startAt).getTime() + point.offset * 60000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : duration(point.offset)} · +{point.uplift.toLocaleString()} units (+{point.upliftPercent.toFixed(1)}%) · {point.total.toLocaleString()} cumulative</title></circle></g>)}
+                  {curve.map((point, index) => <g key={`${point.offset}-${index}`}><line className="drip-chart-marker" x1={point.x} y1={point.y} x2={point.x} y2="142" /><circle cx={point.x} cy={point.y} r="4" className="drip-chart-dot"><title>{duration(point.offset)} from order placement · +{point.uplift.toLocaleString()} units (+{point.upliftPercent.toFixed(1)}%) · {point.total.toLocaleString()} cumulative</title></circle></g>)}
                 </svg>
                 <div className="drip-chart-axis"><span>START</span><span>{q.quantity.toLocaleString()} planned units</span><span>FINISH</span></div>
-                <div className="drip-chart-timeline" aria-label="Batch timestamps and quantity increases">{curve.filter((_, index) => index === 0 || index === curve.length - 1 || index % Math.max(1, Math.ceil(curve.length / 4)) === 0).map((point, index) => <span key={`${point.offset}-${index}`}><time>{startAt && !Number.isNaN(new Date(startAt).getTime()) ? new Date(new Date(startAt).getTime() + point.offset * 60000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : `+${duration(point.offset)}`}</time><b>+{point.uplift.toLocaleString()} <small>+{point.upliftPercent.toFixed(1)}%</small></b></span>)}</div>
+                <div className="drip-chart-timeline" aria-label="Batch times and quantity increases from order placement">{curve.filter((_, index) => index === 0 || index === curve.length - 1 || index % Math.max(1, Math.ceil(curve.length / 4)) === 0).map((point, index) => <span key={`${point.offset}-${index}`}><time>{point.offset === 0 ? "Order placed" : `+${duration(point.offset)}`}</time><b>+{point.uplift.toLocaleString()} <small>+{point.upliftPercent.toFixed(1)}%</small></b></span>)}</div>
               </section>
               <div className="drip-run-preview"><strong>Schedule preview</strong><ol>{q.batches.slice(0, 5).map((batch, index) => <li key={`${batch.offset}-${index}`}><span>RUN {String(index + 1).padStart(2, "0")}</span><time>{duration(batch.offset)} from start</time><b>+{batch.quantity.toLocaleString()}</b></li>)}</ol>{q.batches.length > 5 && <small>+ {q.batches.length - 5} more runs in the schedule</small>}</div>
               <details>
@@ -369,9 +368,7 @@ export function PacedForm({
                       quantity_variation: quantityVariation,
                       time_variation: timeVariation,
                       target_url: String(f.get("url")),
-                      start_time: new Date(
-                        String(f.get("start")),
-                      ).toISOString(),
+                      start_time: new Date(Date.now() + 60_000).toISOString(),
                       accepted: q,
                     }, f, waived);
                     if (r.error) throw r.error;
@@ -388,34 +385,33 @@ export function PacedForm({
                   Target URL
                   <input required name="url" type="url" pattern="https://.*" placeholder={linkPlaceholder} />
                 </label>
-                <label>
-                  First batch (local time)
-                  <input required name="start" type="datetime-local" value={startAt} onChange={(e) => setStartAt(e.target.value)} />
-                </label>
+                <p className="drip-start-note">VOXX starts the schedule automatically when you place the order. No date or start time is needed.</p>
                 {waived && <WaiverField />}
-                <button disabled={busy || booked || updating || !!issue}>
+                <div className="drip-actions"><button disabled={busy || booked || updating || !!issue}>
                   {waived ? "Schedule admin order · " + money(0) : "Confirm " + money(q.total) + " schedule"}
-                </button>
+                </button></div>
               </form>
             </>
           )}
           {!booked && q && (
+            <div className="drip-actions">
             <button disabled={busy} onClick={() => newSeed(crypto.randomUUID())}>
               Generate another batch pattern
             </button>
-          )}
-          {!booked && (
             <button disabled={busy} onClick={() => reload((v) => v + 1)}>
               Refresh quote
             </button>
+            </div>
           )}
           {booked && (
             <ConfirmedProgress key={seed} id={seed} requested={units} />
           )}
           {booked && (
+            <div className="drip-actions">
             <button onClick={() => newSeed(crypto.randomUUID())}>
               Start another schedule
             </button>
+            </div>
           )}
         </>
       )}

@@ -645,6 +645,48 @@ a { color: inherit; }
 .redesigned-app.light .hero.glass-hero { background:radial-gradient(ellipse at 87% 0%,#ff69003d,transparent 48%),linear-gradient(125deg,#102b50,#07172e 75%); }
 .redesigned-app.light .catalog .service[aria-pressed=true] { background:#fff0e6;border-color:#ff9b5e; }
 .redesigned-app .redesigned-brand img,.redesigned-app .glass-hero-mark,.route-loading img { background:#fff;border-radius:8px;padding:4px; }
+.redesigned-app .redesigned-brand img,.redesigned-app .glass-hero-mark { background:transparent;border-radius:0;padding:0; }
+.route-loading img { background:transparent;border-radius:0;padding:0;filter:drop-shadow(0 0 18px #ff833c45); }
+.redesigned-app .redesigned-brand .sidebar-wordmark { width:166px;filter:drop-shadow(0 3px 12px #ff762b35); }
+.redesigned-app .redesigned-brand .sidebar-mark { display:none;width:42px;height:42px;object-fit:contain; }
+.redesigned-app .glass-hero-mark { filter:drop-shadow(0 0 24px #ff833c45); }
+.redesigned-app .sidebar { position:relative;z-index:2;transition:width .24s ease,padding .24s ease; }
+.redesigned-app .redesigned-topbar,.redesigned-app .redesigned-content { position:relative;z-index:1; }
+.redesigned-app .glass-sidebar-toggle { min-width:36px;padding:7px!important; }
+.redesigned-app.sidebar-collapsed .sidebar { width:76px;padding-inline:10px; }
+.redesigned-app.sidebar-collapsed .redesigned-brand { justify-content:center;padding-inline:0; }
+.redesigned-app.sidebar-collapsed .redesigned-brand a { justify-content:center; }
+.redesigned-app.sidebar-collapsed .redesigned-brand .sidebar-wordmark { display:none; }
+.redesigned-app.sidebar-collapsed .redesigned-brand .sidebar-mark { display:block; }
+.redesigned-app.sidebar-collapsed .workspace-nav-group .nav-label,
+.redesigned-app.sidebar-collapsed .workspace-nav-group .nav span,
+.redesigned-app.sidebar-collapsed .redesigned-identity > div { position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap; }
+.redesigned-app.sidebar-collapsed .workspace-nav-group .nav { justify-content:center;padding-inline:6px; }
+.redesigned-app.sidebar-collapsed .redesigned-identity { justify-content:center;padding-inline:0; }
+.redesigned-app .workspace-particles { position:fixed;z-index:0;inset:0;width:100vw;height:100vh;pointer-events:none;opacity:.72; }
+.redesigned-app .sidebar,.redesigned-app .redesigned-main { background-color:transparent; }
+.redesigned-app.light .sidebar { background-color:#f5f8fadd; }
+.redesigned-app .paced-form .drip-actions { display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:12px 0 4px; }
+.redesigned-app .paced-form .drip-actions > button { margin:0;min-height:42px;padding:10px 16px;border-radius:9px;font-weight:700; }
+.redesigned-app .paced-form .drip-start-note { margin:3px 0 10px;color:var(--voxx-muted);font-size:.8rem; }
+.redesigned-app .paced-form details { margin:14px 0;padding:0 12px;border:1px solid var(--voxx-border);border-radius:10px;background:color-mix(in srgb,var(--voxx-surface) 88%,transparent); }
+.redesigned-app .paced-form details summary { padding:12px 0;color:var(--voxx-ink);font-weight:650; }
+.redesigned-app .paced-form details[open] summary { border-bottom:1px solid var(--voxx-border); }
+.redesigned-app .paced-form details table { width:100%;margin:8px 0 12px; }
+.redesigned-app .paced-form .drip-chart-timeline > span:first-child time { color:var(--voxx-accent);font-weight:700; }
+.redesigned-app .paced-form :is(button,input,summary):focus-visible { outline:2px solid #ff9b5d;outline-offset:3px; }
+@media (max-width:760px) {
+  .redesigned-app .glass-sidebar-toggle { display:none; }
+  .redesigned-app.sidebar-collapsed .sidebar { width:min(278px,86vw);padding:22px 14px 18px; }
+  .redesigned-app.sidebar-collapsed .redesigned-brand { justify-content:flex-start;padding:4px 10px 25px; }
+  .redesigned-app.sidebar-collapsed .redesigned-brand .sidebar-wordmark { display:block;width:156px; }
+  .redesigned-app.sidebar-collapsed .redesigned-brand .sidebar-mark { display:none; }
+  .redesigned-app.sidebar-collapsed .workspace-nav-group .nav-label,
+  .redesigned-app.sidebar-collapsed .workspace-nav-group .nav span,
+  .redesigned-app.sidebar-collapsed .redesigned-identity > div { position:static;width:auto;height:auto;overflow:visible;clip-path:none;white-space:normal; }
+  .redesigned-app.sidebar-collapsed .workspace-nav-group .nav { justify-content:flex-start;padding-inline:12px; }
+  .redesigned-app.sidebar-collapsed .redesigned-identity { justify-content:flex-start;padding-inline:6px; }
+}
 .workspace-page-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; margin-bottom:18px; }
 .workspace-page-heading h2 { margin:5px 0 7px; letter-spacing:-.035em; }
 .workspace-page-heading p { margin:0; color:var(--voxx-muted); }

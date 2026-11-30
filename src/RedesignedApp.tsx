@@ -2,12 +2,12 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   Activity, ArrowRight, Bell, Boxes, BriefcaseBusiness, ChartNoAxesCombined,
   CircleDollarSign, Code2, CreditCard, FileClock, Gauge, LayoutDashboard, LifeBuoy,
-  Menu, Moon, Network, PackageSearch, RotateCcw, Settings, ShieldCheck, ShoppingBag,
+  Menu, Moon, Network, PackageSearch, PanelLeftClose, PanelLeftOpen, RotateCcw, Settings, ShieldCheck, ShoppingBag,
   ShoppingCart, Sun, Users, Wallet, X,
 } from "lucide-react";
 import { useAccount, Account } from "./Account";
 import { AuthPage, type AuthView } from "./AuthPage";
-import { Landing } from "./Landing";
+import { Landing, ParticleField } from "./Landing";
 import { Services } from "./Services";
 import { Orders } from "./Orders";
 import { Campaigns, Rules } from "./Controls";
@@ -171,7 +171,7 @@ function MissingPage({ signedIn }: { signedIn: boolean }) {
 
 function Overview({ admin, user, welcome, navigate }: { admin: boolean; user: string; welcome: string; navigate: (label: string) => void }) {
   return <div className="workspace-overview">
-    <div className="workspace-overview-top"><section className="hero glass-hero"><div><span className="eyebrow">{admin ? "ADMIN WORKSPACE" : "YOUR VOXX WORKSPACE"}</span><h2>{admin ? "Operations, in one view." : welcome}</h2><p>{admin ? "Review customer orders and manage the VOXX services connected to this workspace." : "Browse the live service catalogue, place orders, and follow verified delivery updates."}</p><a className="glass-action" href={admin ? "/admin/orders" : "/new-order"}>{admin ? "Review orders" : "Place a new order"}<ArrowRight size={15} /></a></div><img className="glass-hero-mark" src="/brand/voxx-mark-navy-orange.png" alt="" /></section><OverviewMetrics user={user} admin={admin} navigate={navigate} /></div>
+    <div className="workspace-overview-top"><section className="hero glass-hero"><div><span className="eyebrow">{admin ? "ADMIN WORKSPACE" : "YOUR VOXX WORKSPACE"}</span><h2>{admin ? "Operations, in one view." : welcome}</h2><p>{admin ? "Review customer orders and manage the VOXX services connected to this workspace." : "Browse the live service catalogue, place orders, and follow verified delivery updates."}</p><a className="glass-action" href={admin ? "/admin/orders" : "/new-order"}>{admin ? "Review orders" : "Place a new order"}<ArrowRight size={15} /></a></div><img className="glass-hero-mark" src="/brand/voxx-mark-light-orange.png" alt="" /></section><OverviewMetrics user={user} admin={admin} navigate={navigate} /></div>
     <section className="panel"><div className="panel-title"><h3>{admin ? "Latest order activity" : "Your latest orders"}</h3><a href={admin ? "/admin/orders" : "/orders"}>View all <ArrowRight size={14} /></a></div><Orders manage={admin} user={user} /></section>
   </div>;
 }
@@ -179,6 +179,7 @@ function Overview({ admin, user, welcome, navigate }: { admin: boolean; user: st
 export function RedesignedApp() {
   const { session, isAdmin, accountRole, ready, roleReady } = useAccount();
   const [mobile, setMobile] = useState(false);
+  const [collapsed, setCollapsed] = useState(() => localStorage.getItem("voxx-sidebar-collapsed") === "true");
   const [light, setLight] = useState(() => localStorage.getItem("voxx-theme") === "light");
   const [welcome, setWelcome] = useState("Your VOXX orders, clearly organized.");
   const [route, setRoute] = useState(() => `${location.pathname}${location.search}`);
@@ -238,7 +239,7 @@ export function RedesignedApp() {
   if (path === "/") return <><Landing browse={(platform, serviceId) => { const params = new URLSearchParams(); if (platform) params.set("platform", platform); if (serviceId) params.set("service", String(serviceId)); const query = params.toString(); navigateTo(query ? `/services?${query}` : "/services"); }} signIn={() => navigateTo("/login")} register={() => navigateTo("/register")} support={() => navigateTo(session ? "/tickets" : "/login?next=%2Ftickets")} forgotPassword={() => navigateTo("/forgot-password")} onSignedIn={() => navigateTo("/dashboard")} />{new URLSearchParams(location.search).has("store") && <div className="landing-store"><StoreBanner user={session?.user.id ?? ""} /></div>}</>;
   if (path === "/services" && !session) return <PublicShell signedIn={false}><section className="public-services"><span className="public-eyebrow">LIVE VOXX CATALOGUE</span><h1>Find a service</h1><p>Search the current VOXX catalogue. Service availability, limits, and prices come from VOXX.</p><Services /></section></PublicShell>;
   if (!routeKnown) return <MissingPage signedIn={!!session} />;
-  if (protectedRoute && (!ready || !session || (adminArea && !roleReady))) return <div className="route-loading"><img src="/brand/voxx-mark-navy-orange.png" alt="" /><span>Opening your secure workspace…</span></div>;
+  if (protectedRoute && (!ready || !session || (adminArea && !roleReady))) return <div className="route-loading"><img src="/brand/voxx-mark-light-orange.png" alt="" /><span>Opening your secure workspace…</span></div>;
   if (protectedRoute && adminArea && !isAdmin) return <PublicShell signedIn><section className="public-info-card"><span className="public-eyebrow">ADMIN ACCESS</span><h1>Admin access isn’t enabled for this session.</h1><p>The signed-in account is currently recognized as “{accountRole || "customer"}”. Confirm its role in the VOXX profile, then sign out and back in. If multi-factor authentication is enabled, complete MFA so the session receives the required elevated assurance level.</p><a className="button-primary" href="/dashboard">Return to customer workspace<ArrowRight size={16} /></a></section></PublicShell>;
 
   const destination = detailId ? adminArea ? "Orders" : "My orders" : page;
@@ -274,10 +275,11 @@ export function RedesignedApp() {
     return <Workspace page={destination} user={session?.user.id ?? ""} />;
   };
 
-  return <div className={`app nexus redesigned-app${light ? " light" : ""}`}>
+  return <div className={`app nexus redesigned-app${light ? " light" : ""}${collapsed ? " sidebar-collapsed" : ""}`}>
+    <ParticleField className="workspace-particles" />
     {mobile && <button className="glass-backdrop" aria-label="Close navigation" onClick={() => setMobile(false)} />}
     <aside className={`sidebar redesigned-sidebar${mobile ? " open" : ""}`}>
-      <div className="brand redesigned-brand"><a href="/dashboard" onClick={(event) => { event.preventDefault(); navigateTo("/dashboard"); }}><img src="/brand/voxx-wordmark-navy-orange.png" alt="VOXX" /></a><button className="mobile-close" aria-label="Close navigation" onClick={() => setMobile(false)}><X size={18} /></button></div>
+      <div className="brand redesigned-brand"><a href="/dashboard" onClick={(event) => { event.preventDefault(); navigateTo("/dashboard"); }}><img className="sidebar-wordmark" src={light ? "/brand/voxx-wordmark-navy-orange.png" : "/brand/voxx-wordmark-light-orange.png"} alt="VOXX" /><img className="sidebar-mark" src={light ? "/brand/voxx-mark-navy-orange.png" : "/brand/voxx-mark-light-orange.png"} alt="" /></a><button className="mobile-close" aria-label="Close navigation" onClick={() => setMobile(false)}><X size={18} /></button></div>
       <nav aria-label={adminArea ? "Admin navigation" : "Customer navigation"}>
         {[...new Set(sidebarItems.map((item) => navGroup(item, adminArea)))].map((group) => <div className="workspace-nav-group" key={group}>
           <div className="nav-label">{group}</div>
@@ -291,7 +293,7 @@ export function RedesignedApp() {
     </aside>
 
     <main className="glass-main redesigned-main">
-      <header className="redesigned-topbar"><div className="head-left"><button aria-label="Open navigation" className="mobile-menu" onClick={() => setMobile(true)}><Menu size={20} /></button><div><small>VOXX <span>/</span> {adminArea ? "ADMIN" : "WORKSPACE"}</small><h1>{destination === "My orders" && detailId ? "Order details" : destination}</h1></div></div>
+      <header className="redesigned-topbar"><div className="head-left"><button aria-label="Open navigation" className="mobile-menu" onClick={() => setMobile(true)}><Menu size={20} /></button><button className="glass-sidebar-toggle glass-action" aria-label={collapsed ? "Expand navigation" : "Collapse navigation"} title={collapsed ? "Expand navigation" : "Collapse navigation"} aria-expanded={!collapsed} onClick={() => { const next = !collapsed; setCollapsed(next); localStorage.setItem("voxx-sidebar-collapsed", String(next)); }}>{collapsed ? <PanelLeftOpen size={17} /> : <PanelLeftClose size={17} />}</button><div><small>VOXX <span>/</span> {adminArea ? "ADMIN" : "WORKSPACE"}</small><h1>{destination === "My orders" && detailId ? "Order details" : destination}</h1></div></div>
         <div className="glass-top-actions"><button className="glass-action theme-action" aria-label={light ? "Switch to dark theme" : "Switch to light theme"} onClick={() => { const next = !light; setLight(next); localStorage.setItem("voxx-theme", next ? "light" : "dark"); }}>{light ? <Moon size={16} /> : <Sun size={16} />}<span>{light ? "Dark" : "Light"}</span></button>
           {isAdmin && <a className="glass-action" href={adminArea ? "/dashboard" : "/admin"} onClick={(event) => { event.preventDefault(); navigateTo(adminArea ? "/dashboard" : "/admin"); }}><ShieldCheck size={16} /><span>{adminArea ? "Customer view" : "Admin controls"}</span></a>}
           <a className="glass-action account-action" href="/account" onClick={(event) => { event.preventDefault(); navigateTo("/account"); }}><Settings size={16} /><span>Account</span></a>

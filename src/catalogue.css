@@ -184,3 +184,8 @@
 .platform-mark.website { background:#66758b; }
 .redesigned-app.light .platform-filter button { color:#263c59!important;background:#fff!important;border-color:#cbd7e5!important; }
 .redesigned-app.light .platform-filter button.selected { color:#081a32!important;background:#fff0e6!important;border-color:#ff8a3b!important; }
+
+/* Show each platform's real mark cleanly instead of a character inside a logo-colored dot. */
+.redesigned-app .platform-mark { width:32px;height:32px;flex:0 0 32px;border:1px solid #dce5ef;border-radius:9px;color:#fff;background:#edf3fa!important;box-shadow:0 2px 6px #02091622; }
+.redesigned-app .platform-mark .platform-logo { display:block;width:20px;height:20px;filter:drop-shadow(0 1px 0 #fff8); }
+.redesigned-app .platform-filter button { gap:8px;padding:7px 10px!important; }

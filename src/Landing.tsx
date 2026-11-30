@@ -45,7 +45,7 @@ function platformFor(service: Service) {
   return platformList.find((platform) => platform.match.test(text))?.name ?? "Other";
 }
 
-function ParticleField() {
+export function ParticleField({ className = "" }: { className?: string }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -53,7 +53,7 @@ function ParticleField() {
     if (!canvas || !context) return;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let width = 0, height = 0, frame = 0;
-    let dots: { x: number; y: number; vx: number; vy: number; size: number; alpha: number }[] = [];
+    let dots: { x: number; y: number; vx: number; vy: number; size: number; alpha: number; trail: number }[] = [];
     const resize = () => {
       const ratio = Math.min(window.devicePixelRatio || 1, 1.5);
       width = window.innerWidth;
@@ -63,37 +63,40 @@ function ParticleField() {
       canvas.style.width = `${width}px`;
       canvas.style.height = `${height}px`;
       context.setTransform(ratio, 0, 0, ratio, 0, 0);
-      dots = Array.from({ length: Math.min(52, Math.floor(width / 24)) }, () => ({
+      dots = Array.from({ length: Math.min(104, Math.floor(width / 12)) }, () => ({
         x: Math.random() * width,
         y: Math.random() * height,
-        vx: (Math.random() - 0.5) * 0.18,
-        vy: (Math.random() - 0.5) * 0.16,
+        vx: (Math.random() - 0.5) * 2.2,
+        vy: (Math.random() - 0.5) * 1.8,
         size: Math.random() * 1.8 + 0.5,
-        alpha: Math.random() * 0.32 + 0.1,
+        alpha: Math.random() * 0.38 + 0.24,
+        trail: Math.random() * 34 + 22,
       }));
     };
     const draw = () => {
       context.clearRect(0, 0, width, height);
-      dots.forEach((dot, i) => {
+      dots.forEach((dot) => {
         if (!reduced) {
           dot.x = (dot.x + dot.vx + width) % width;
           dot.y = (dot.y + dot.vy + height) % height;
         }
+        const speed = Math.hypot(dot.vx, dot.vy) || 1;
+        const tailX = dot.x - (dot.vx / speed) * dot.trail;
+        const tailY = dot.y - (dot.vy / speed) * dot.trail;
+        const trail = context.createLinearGradient(tailX, tailY, dot.x, dot.y);
+        trail.addColorStop(0, "rgba(255, 126, 48, 0)");
+        trail.addColorStop(1, `rgba(255, 177, 111, ${dot.alpha})`);
+        context.beginPath();
+        context.strokeStyle = trail;
+        context.lineWidth = Math.max(0.8, dot.size * 0.8);
+        context.lineCap = "round";
+        context.moveTo(tailX, tailY);
+        context.lineTo(dot.x, dot.y);
+        context.stroke();
         context.beginPath();
         context.fillStyle = `rgba(255, 133, 55, ${dot.alpha})`;
         context.arc(dot.x, dot.y, dot.size, 0, Math.PI * 2);
         context.fill();
-        for (let j = i + 1; j < dots.length; j++) {
-          const other = dots[j];
-          const distance = Math.hypot(dot.x - other.x, dot.y - other.y);
-          if (distance < 105) {
-            context.beginPath();
-            context.strokeStyle = `rgba(93, 152, 202, ${(1 - distance / 105) * 0.09})`;
-            context.moveTo(dot.x, dot.y);
-            context.lineTo(other.x, other.y);
-            context.stroke();
-          }
-        }
       });
       if (!reduced) frame = requestAnimationFrame(draw);
     };
@@ -105,7 +108,7 @@ function ParticleField() {
       window.removeEventListener("resize", resize);
     };
   }, []);
-  return <canvas ref={canvasRef} className="landing-particles" aria-hidden="true" />;
+  return <canvas ref={canvasRef} className={`landing-particles ${className}`} aria-hidden="true" />;
 }
 
 const carouselSlides = [
@@ -209,7 +212,7 @@ export function Landing({ browse, signIn, register, support, forgotPassword, onS
     <ParticleField />
     <div className="landing-status"><div className="landing-container"><span><i /> VOXX SMM WORKSPACE</span><span>{catalogue.source === "live" ? "LIVE SERVICE CATALOGUE" : "SOCIAL ORDER WORKSPACE"}<b>·</b> SMART DRIP FEED<b>·</b> TRACKED ORDERS</span></div></div>
     <header className="landing-header"><div className="landing-container landing-nav">
-      <a className="landing-brand" href="/" aria-label="VOXX home"><img src="/brand/voxx-wordmark-navy-orange.png" alt="VOXX" width="150" height="50" /></a>
+    <a className="landing-brand" href="/" aria-label="VOXX home"><img src="/brand/voxx-wordmark-light-orange.png" alt="VOXX" width="150" height="50" /></a>
       <nav aria-label="Main navigation"><button onClick={() => browse()}>Services</button><a href="#platform-catalog">Platforms</a><a href="#service-details">Service details</a><a href="#smart-drip">Drip Feed</a><a href="#faq">FAQ</a></nav>
       <div className="landing-account-actions"><button className="landing-sign-in" onClick={signIn}>Sign in <ArrowUpRight size={15} /></button><button className="landing-register" onClick={register}>Create account <ArrowRight size={15} /></button></div>
     </div></header>
@@ -290,6 +293,6 @@ export function Landing({ browse, signIn, register, support, forgotPassword, onS
       <section className="landing-cta"><div><span className="landing-section-label">READY WHEN YOU ARE</span><h2>Start with the services you need.</h2><p>Sign in to continue to your VOXX SMM workspace or create an account to get started.</p></div><div><button className="landing-primary" onClick={signIn}>Sign in <ArrowRight size={16} /></button><button className="landing-secondary" onClick={register}>Create account</button></div></section>
     </main>
 
-    <footer className="landing-footer landing-container"><a className="landing-footer-brand" href="/" aria-label="VOXX home"><img src="/brand/voxx-wordmark-navy-orange.png" alt="VOXX SMM" width="110" /></a><span>© {new Date().getFullYear()} VOXX SMM</span><nav aria-label="Footer links"><button onClick={() => browse()}>Service catalogue</button><a href="#platform-catalog">Platforms</a><a href="#smart-drip">Drip Feed</a><a href="#faq">FAQ</a></nav><button onClick={support}>Support <ArrowUpRight size={14} /></button></footer>
+    <footer className="landing-footer landing-container"><a className="landing-footer-brand" href="/" aria-label="VOXX home"><img src="/brand/voxx-wordmark-light-orange.png" alt="VOXX SMM" width="110" /></a><span>© {new Date().getFullYear()} VOXX SMM</span><nav aria-label="Footer links"><button onClick={() => browse()}>Service catalogue</button><a href="#platform-catalog">Platforms</a><a href="#smart-drip">Drip Feed</a><a href="#faq">FAQ</a></nav><button onClick={support}>Support <ArrowUpRight size={14} /></button></footer>
   </div>;
 }
