@@ -71,7 +71,8 @@ function CampaignTimeline({ orders }: { orders: Order[] }) {
   });
   const line = [{ x: 52, y: 142 }, ...points].map((point) => `${point.x.toFixed(1)},${point.y.toFixed(1)}`).join(" ");
   const area = `${line} 572,142`;
-  const submitted = sorted.filter((order) => order.state !== "Awaiting review").length;
+  const submitted = sorted.filter((order) => ["Submitted", "Closed"].includes(order.state)).length;
+  const unresolved = sorted.filter((order) => order.state === "Needs reconciliation").length;
   return <section className="campaign-delivery-timeline" aria-label="Campaign dispatch schedule and progress">
     <div className="campaign-timeline-heading"><div><small>DRIP FEED DELIVERY PLAN</small><h4>Dispatch schedule &amp; progress</h4></div><span>{sorted.length} separate orders · {total.toLocaleString()} total units</span></div>
     {points.length > 1 && <div className="campaign-timeline-chart">
@@ -89,13 +90,13 @@ function CampaignTimeline({ orders }: { orders: Order[] }) {
       </svg>
       <div className="campaign-timeline-axis"><span>FIRST · {sorted[0]?.due_at ? new Date(sorted[0].due_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "—"}</span><span>LAST · {sorted.at(-1)?.due_at ? new Date(sorted.at(-1)!.due_at!).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "—"}</span></div>
     </div>}
-    <div className="campaign-timeline-summary"><span><small>First dispatch</small><b>{dispatchTime(sorted[0]?.due_at ?? null)}</b></span><span><small>Last planned dispatch</small><b>{dispatchTime(sorted.at(-1)?.due_at ?? null)}</b></span><span><small>Progress</small><b>{submitted} / {sorted.length} submitted</b></span></div>
+    <div className="campaign-timeline-summary"><span><small>First dispatch</small><b>{dispatchTime(sorted[0]?.due_at ?? null)}</b></span><span><small>Last planned dispatch</small><b>{dispatchTime(sorted.at(-1)?.due_at ?? null)}</b></span><span><small>Confirmed provider submissions</small><b>{submitted} / {sorted.length}{unresolved ? ` · ${unresolved} needs reconciliation` : " submitted"}</b></span></div>
     <ol className="campaign-timeline-list">{points.map((point) => <li key={point.order.id}>
       <span className={`campaign-timeline-state${point.order.state === "Awaiting review" ? " is-waiting" : " is-sent"}`} />
       <div><strong>Order {String(point.index + 1).padStart(2, "0")}</strong><small>{dispatchTime(point.order.due_at)}</small></div>
       <b>{point.order.quantity.toLocaleString()} units</b><span>{visibleOrderStatus(point.order)}</span>
     </li>)}</ol>
-    <p className="campaign-timeline-note">The graph shows planned cumulative units by scheduled dispatch time. Submitted and completed delivery progress appears as the provider reports updates.</p>
+    <p className="campaign-timeline-note">{unresolved ? `Later dispatches are paused until ${unresolved} provider result${unresolved === 1 ? " is" : "s are"} reconciled. Check the provider order history before resolving.` : "The graph shows planned cumulative units by scheduled dispatch time. Submitted and completed delivery progress appears as the provider reports updates."}</p>
   </section>;
 }
 export function Orders({
