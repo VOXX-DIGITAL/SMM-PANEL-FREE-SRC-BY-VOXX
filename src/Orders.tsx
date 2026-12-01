@@ -216,7 +216,7 @@ export function OrderForm({
   const [confirmed, setConfirmed] = useState("");
   return (
     <>
-      <form
+      <form id="order-entry"
         onSubmit={async (e) => {
           e.preventDefault();
           if (!db || busy || done) return;

@@ -447,7 +447,7 @@ export function PacedForm({
                   }
                 }}
               >
-                <label>
+                <label id="order-entry">
                   Target URL
                   <input required name="url" type="url" pattern="https://.*" placeholder={linkPlaceholder} />
                 </label>
