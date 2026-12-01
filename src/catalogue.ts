@@ -6,6 +6,7 @@ export const db = url && key ? createClient(url, key) : null;
 export interface Service {
   id: number;
   name: string;
+  description?: string;
   category: string;
   type: string;
   min: number;

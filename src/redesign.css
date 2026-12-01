@@ -1297,3 +1297,33 @@ a { color: inherit; }
   .redesigned-app .redesigned-content button:not(.nav):not(.service),
   .redesigned-app .redesigned-content .service { transition:none; }
 }
+
+/* Service details stay in the catalogue; checkout is kept on New order. */
+.redesigned-app .catalog .detail { display:grid; gap:15px; }
+.redesigned-app .service-detail-brand { display:flex; align-items:center; gap:14px; min-width:0; }
+.redesigned-app .service-detail-brand > div { min-width:0; }
+.redesigned-app .service-detail-brand small { color:#ffab70; font-size:.7rem; font-weight:800; letter-spacing:.11em; }
+.redesigned-app .service-detail-brand h3 { margin:5px 0 0; overflow-wrap:anywhere; font-size:clamp(1.08rem,1.8vw,1.4rem); line-height:1.35; }
+.redesigned-app .service-platform-emblem { flex:0 0 auto; }
+.redesigned-app .service-about { padding:15px; border:1px solid #7796b348; border-radius:14px; background:linear-gradient(140deg,#ffffff0c,#091a31a6); }
+.redesigned-app .service-about h4 { margin:0 0 7px; color:#ffab70; font-size:.92rem; }
+.redesigned-app .service-about p { margin:0; color:#bdcadd; font-size:.88rem; line-height:1.65; }
+.redesigned-app .service-spec-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; margin:0; }
+.redesigned-app .service-spec-grid > div { min-width:0; padding:12px; border:1px solid #7693b33d; border-radius:12px; background:linear-gradient(145deg,#183453bb,#0a1d34d9); }
+.redesigned-app .service-spec-grid dt { color:#aebfd2; font-size:.73rem; }
+.redesigned-app .service-spec-grid dd { margin:4px 0 0; color:#f4f7fc; font-size:.9rem; font-weight:750; overflow-wrap:anywhere; }
+.redesigned-app .service-order-link { width:100%; min-height:50px!important; justify-content:center; font-size:.96rem!important; }
+.redesigned-app .catalog .service-copy { display:grid; gap:3px; }
+.redesigned-app .catalog .service-copy small { margin:0; }
+.redesigned-app .catalog .detail > .eyebrow { color:#ff9b58; font-size:.72rem; font-weight:800; letter-spacing:.14em; }
+.redesigned-app .catalog .detail > form { margin-top:3px; }
+.redesigned-app.light .service-about { border-color:#cad8e6; background:linear-gradient(140deg,#fff,#f1f6fb); }
+.redesigned-app.light .service-about h4,.redesigned-app.light .service-detail-brand small { color:#a84d0e; }
+.redesigned-app.light .service-about p { color:#4f657d; }
+.redesigned-app.light .service-spec-grid > div { border-color:#cad7e4; background:linear-gradient(145deg,#fff,#edf3f9); }
+.redesigned-app.light .service-spec-grid dt { color:#5a7087; }
+.redesigned-app.light .service-spec-grid dd { color:#1a3049; }
+@media (max-width:620px) {
+  .redesigned-app .service-detail-brand { align-items:flex-start; }
+  .redesigned-app .service-spec-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}

@@ -56,11 +56,15 @@ export function Services({
   campaign = false,
   dripFeed = false,
   canWaive = false,
+  browseOnly = false,
+  onOrder,
 }: {
   manage?: boolean;
   campaign?: boolean;
   dripFeed?: boolean;
   canWaive?: boolean;
+  browseOnly?: boolean;
+  onOrder?: (serviceId: number) => void;
 }) {
   const [data, setData] = useState<Catalogue | null>(db ? null : preview);
   const [error, setError] = useState(""),
@@ -176,8 +180,20 @@ export function Services({
     { name: "Other" as const, className: "other", count: eligibleItems.filter((service) => servicePlatform(service) === "Other").length },
   ].filter((item) => item.count > 0).sort((a, b) => b.count - a.count) : [];
   const selected = list.find((s) => s.id === choice);
+  useEffect(() => {
+    if (!list.length) {
+      if (choice !== null) select(null);
+      return;
+    }
+    if (!selected) {
+      const first = list[0];
+      select(first.id);
+      setQuantity(String(first.min));
+      setDraft(false);
+    }
+  }, [list, choice, selected]);
   const [delivery, setDelivery] = useState<"single" | "schedule">(
-    campaign ? "schedule" : "single",
+    dripFeed ? "schedule" : "single",
   );
   const [internal, setInternal] = useState(false);
   const waived = canWaive && internal;
@@ -297,17 +313,7 @@ export function Services({
               {dripFeed && scheduledIds === null && <p role="status">Loading scheduled services…</p>}
               {scheduleError && <p role="alert">{scheduleError}</p>}
               <p aria-live="polite">{list.length} matching {dripFeed ? "scheduled services" : "services"}</p>
-              {campaign && !dripFeed ? (
-                <label className="service-picker">Service
-                  <select value={selected?.id ?? ""} onChange={(event) => {
-                    const service = list.find((item) => item.id === Number(event.target.value));
-                    if (service) pick(service);
-                  }}>
-                    <option value="" disabled>Select a service</option>
-                    {list.map((item) => <option key={item.id} value={item.id}>#{item.id} · {item.name} · {money(item.price)}</option>)}
-                  </select>
-                </label>
-              ) : list.slice(page * 24, page * 24 + 24).map((s) => (
+              {list.slice(page * 24, page * 24 + 24).map((s) => (
                 <button
                   className={`service platform-service platform-service-${servicePlatformSlug(s)}`}
                   aria-pressed={s.id === choice}
@@ -331,7 +337,7 @@ export function Services({
                 </button>
               ))}
               {!list.length && scheduledIds !== null && <p>{dripFeed ? "No services are currently enabled for scheduled Drip Feed." : "Try another name or category."}</p>}
-              {(!campaign || dripFeed) && list.length > 24 && (
+              {list.length > 24 && (
                 <div className="pager">
                   <button disabled={!page} onClick={() => setPage(page - 1)}>
                     Previous
@@ -347,22 +353,19 @@ export function Services({
               )}
             </section>
             <section id="service-details" className="panel detail">
-              <small className="eyebrow">SERVICE DETAILS</small>
+              <small className="eyebrow">{browseOnly ? "ABOUT THIS SERVICE" : "SERVICE DETAILS"}</small>
               {selected ? (
                 <>
-                  <h3>{selected.name}</h3>
-                  <p>Rate <strong>{money(selected.price)}</strong>{selected.type === "Default" ? " per 1,000" : " listed rate"}</p>
-                  <p>
-                    {selected.type} · #{selected.id}
-                  </p>
-                  <p>
-                    Quantity range {selected.min.toLocaleString()} –{" "}
-                    {selected.max.toLocaleString()}
-                  </p>
-                  <p>
-                    Refill {selected.refill ? "available" : "unavailable"} ·
-                    Cancellation {selected.cancel ? "available" : "unavailable"}
-                  </p>
+                  <div className="service-detail-brand"><span className={`service-platform-emblem platform-mark ${servicePlatformSlug(selected)}`} aria-hidden="true"><PlatformLogo name={servicePlatformSlug(selected)} /></span><div><small>{servicePlatform(selected)} · SERVICE #{selected.id}</small><h3>{selected.name}</h3></div></div>
+                  <section className="service-about"><h4>About this service</h4><p>{selected.description?.trim() || `Provider catalogue listing for ${selected.category}. VOXX shows the service name and the live specifications supplied by the connected catalogue; check that this listing matches the profile or content link you intend to use.`}</p></section>
+                  <dl className="service-spec-grid">
+                    <div><dt>Platform</dt><dd>{servicePlatform(selected)}</dd></div>
+                    <div><dt>Service type</dt><dd>{selected.type}</dd></div>
+                    <div><dt>Rate</dt><dd>{money(selected.price)}{selected.type === "Default" ? " / 1,000" : " / listed service"}</dd></div>
+                    <div><dt>Quantity range</dt><dd>{selected.min.toLocaleString()} – {selected.max.toLocaleString()}</dd></div>
+                    <div><dt>Refill</dt><dd>{selected.refill ? "Available" : "Not available"}</dd></div>
+                    <div><dt>Cancellation</dt><dd>{selected.cancel ? "Available" : "Not available"}</dd></div>
+                  </dl>
                   {manage ? (
                     <Editor
                       key={selected.id}
@@ -381,6 +384,8 @@ export function Services({
                         )
                       }
                     />
+                  ) : browseOnly ? (
+                    <button className="service-order-link" type="button" onClick={() => onOrder?.(selected.id)}>Order this service</button>
                   ) : (
                     <>
                       {canWaive && selected.type === "Default" && data.source === "live" && (campaign || draft) && (

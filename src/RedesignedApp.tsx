@@ -247,7 +247,7 @@ export function RedesignedApp() {
   if (authRoute) return <AuthPage view={authView} onSignedIn={() => navigateTo(safeNextPath(), true)} />;
   if (path === "/contact") return <PublicContact signedIn={!!session} />;
   if (path === "/") return <><Landing browse={(platform, serviceId) => { const params = new URLSearchParams(); if (platform) params.set("platform", platform); if (serviceId) params.set("service", String(serviceId)); const query = params.toString(); navigateTo(query ? `/services?${query}` : "/services"); }} signIn={() => navigateTo("/login")} register={() => navigateTo("/register")} support={() => navigateTo(session ? "/tickets" : "/login?next=%2Ftickets")} forgotPassword={() => navigateTo("/forgot-password")} onSignedIn={() => navigateTo("/dashboard")} />{new URLSearchParams(location.search).has("store") && <div className="landing-store"><StoreBanner user={session?.user.id ?? ""} /></div>}</>;
-  if (path === "/services" && !session) return <PublicShell signedIn={false}><section className="public-services"><span className="public-eyebrow">LIVE VOXX CATALOGUE</span><h1>Find a service</h1><p>Search the current VOXX catalogue. Service availability, limits, and prices come from VOXX.</p><Services /></section></PublicShell>;
+  if (path === "/services" && !session) return <PublicShell signedIn={false}><section className="public-services"><span className="public-eyebrow">LIVE VOXX CATALOGUE</span><h1>Find a service</h1><p>Search the current VOXX catalogue. Service availability, limits, and prices come from VOXX.</p><Services browseOnly onOrder={(serviceId) => navigateTo(`/new-order?service=${serviceId}`)} /></section></PublicShell>;
   if (!routeKnown) return <MissingPage signedIn={!!session} />;
   if (protectedRoute && (!ready || !session || (adminArea && !roleReady))) return <div className="route-loading"><img src="/brand/voxx-mark-light-orange.png" alt="" /><span>Opening your secure workspace…</span></div>;
   if (protectedRoute && adminArea && !isAdmin) return <PublicShell signedIn><section className="public-info-card"><span className="public-eyebrow">ADMIN ACCESS</span><h1>Admin access isn’t enabled for this session.</h1><p>The signed-in account is currently recognized as “{accountRole || "customer"}”. Confirm its role in the VOXX profile, then sign out and back in. If multi-factor authentication is enabled, complete MFA so the session receives the required elevated assurance level.</p><a className="button-primary" href="/dashboard">Return to customer workspace<ArrowRight size={16} /></a></section></PublicShell>;
@@ -258,8 +258,8 @@ export function RedesignedApp() {
   const go = (label: string) => navigateTo(pathForPage(label, adminArea));
   const renderPage = () => {
     if (destination === "Overview") return <Overview admin={adminArea} user={session?.user.id ?? ""} welcome={welcome} navigate={go} />;
-    if (destination === "Service catalogue") return <Services />;
-    if (destination === "New order") return <Services campaign canWaive={isAdmin} />;
+    if (destination === "Service catalogue") return <Services key={`catalogue-${session?.user.id}`} browseOnly onOrder={(serviceId) => navigateTo(`/new-order?service=${serviceId}`)} />;
+    if (destination === "New order") return <Services key={`new-order-${session?.user.id}`} campaign canWaive={isAdmin} />;
     if (destination === "Drip Feed") return <Services campaign dripFeed canWaive={isAdmin} />;
     if (destination === "Mass order") return <MassOrder />;
     if (destination === "Refill") return <RefillPage user={session?.user.id ?? ""} />;
