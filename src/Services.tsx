@@ -383,7 +383,7 @@ export function Services({
                         <label>Billing
                           <select aria-label="Billing" value={waived ? "internal" : "wallet"} onChange={(e) => setInternal(e.target.value === "internal")}>
                             <option value="wallet">Standard wallet order</option>
-                            <option value="internal">Admin order · zero wallet charge</option>
+                            <option value="internal">Admin order · skip VOXX wallet</option>
                           </select>
                         </label>
                       )}

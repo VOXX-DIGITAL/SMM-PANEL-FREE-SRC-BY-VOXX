@@ -287,7 +287,9 @@ export function Schedule({
             } else if (r.data) {
               sessionStorage.removeItem(key);
               confirmOrder({ id: r.data, units: units * runs });
-              tell("Schedule sent for approval.");
+              tell(waived
+                ? "Admin schedule submitted. VOXX wallet charge skipped; connected provider balance may be used."
+                : "Schedule sent for approval.");
             } else {
               throw Error("Schedule response was empty.");
             }
@@ -334,7 +336,7 @@ export function Schedule({
         </p>
         <BalanceAfter charge={waived ? 0 : perRun * runs + Number(rule.fee_inr)} />
         {waived && <WaiverField />}
-        <button disabled={busy}>{waived ? "Preview admin sandbox schedule" : "Request schedule approval"}</button>
+        <button disabled={busy}>{waived ? "Submit admin schedule · skip wallet" : "Request schedule approval"}</button>
         <p>{msg}</p>
       </form>
       {confirmed && (

@@ -251,7 +251,9 @@ export function OrderForm({
             } else {
               if (!data) throw Error("Order response was empty.");
               setConfirmed(data);
-              setMessage("Order " + data + " is awaiting administrator review.");
+              setMessage(waived
+                ? "Admin order " + data + " submitted. VOXX wallet charge skipped; connected provider balance may be used."
+                : "Order " + data + " is awaiting administrator review.");
             }
           } catch (e) {
             setMessage((e as Error).message);
@@ -276,7 +278,7 @@ export function OrderForm({
           />
         </label>
         {waived && <WaiverField />}
-        <button disabled={busy || done}>{waived ? "Preview admin sandbox" : "Request order for review"}</button>
+        <button disabled={busy || done}>{waived ? "Submit admin order · skip wallet" : "Request order for review"}</button>
         {done && (
           <button
             type="button"
