@@ -1701,6 +1701,71 @@ a { color: inherit; }
 .campaign-delivery-timeline { margin:14px 0 18px; padding:clamp(13px,2vw,20px); border:1px solid #365577; border-radius:14px; background:linear-gradient(145deg,#102845,#091a32 72%); }
 .redesigned-app .order-progress-title { margin:0 0 8px; color:#f5f8fc; font-size:.86rem; }
 .redesigned-app.light .order-progress-title { color:#172d47; }
+.order-progress { overflow:hidden; }
+.order-progress-header { display:flex; justify-content:space-between; align-items:center; gap:14px; margin-bottom:12px; }
+.order-progress-header > div { display:grid; gap:4px; }
+.order-progress-kicker { color:#ff9b56; font-size:.61rem; font-weight:850; letter-spacing:.13em; }
+.order-progress-header .order-progress-title { margin:0; font-size:1rem; }
+.order-progress-live-pill { display:inline-flex; align-items:center; gap:7px; padding:6px 10px; border:1px solid #36c99e55; border-radius:999px; background:#36c99e12; color:#63ddb5; font-size:.7rem; font-weight:750; text-transform:capitalize; }
+.order-progress-live-pill i { width:7px; height:7px; border-radius:50%; background:#36c99e; box-shadow:0 0 0 4px #36c99e20; animation:order-progress-live 1.8s ease-in-out infinite; }
+.order-progress-metrics { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; margin:0 0 12px; }
+.order-progress-metrics > span { display:grid; gap:4px; min-width:0; padding:9px 11px; border:1px solid #36557780; border-radius:10px; background:#071a302e; }
+.order-progress-metrics small,.order-progress-inspector-grid small { color:#91a8c1; font-size:.63rem; }
+.order-progress-metrics b { overflow-wrap:anywhere; color:#f5f8fc; font-size:.78rem; }
+.order-progress-metrics em { color:#9fb2c8; font-size:.68rem; font-style:normal; font-weight:550; }
+.order-progress-chart { padding:8px 10px 4px; border:1px solid #36557780; border-radius:12px; background:radial-gradient(ellipse at 50% 100%,#14385b80,transparent 74%),#071a3066; }
+.order-progress-chart svg { display:block; width:100%; height:clamp(190px,29vw,310px); overflow:visible; }
+.order-progress-grid { stroke:#69809a42; stroke-width:1; stroke-dasharray:2 7; }
+.order-progress-axis { fill:#91a8c1; font-size:10px; }
+.order-progress-series { fill:none; stroke-linecap:round; stroke-linejoin:round; stroke-width:3.4; transition:d .55s cubic-bezier(.2,.7,.2,1); filter:drop-shadow(0 2px 5px currentColor); }
+.order-progress-submitted { stroke:#ff8738; }
+.order-progress-accepted { stroke:#5bc2ff; stroke-dasharray:7 6; }
+.order-progress-completed { stroke:#36c99e; stroke-width:3; }
+.order-progress-event-marker { cursor:pointer; outline:none; }
+.order-progress-hit-area { fill:transparent; }
+.order-progress-event-dot { stroke:#f4f8ff; stroke-width:2; transition:r .18s ease,filter .18s ease; }
+.order-progress-event-marker:hover .order-progress-event-dot,.order-progress-event-marker:focus-visible .order-progress-event-dot,.order-progress-event-marker[aria-pressed="true"] .order-progress-event-dot { r:7px; stroke-width:3; filter:drop-shadow(0 0 7px currentColor); }
+.order-progress-event-dot.is-completed { fill:#36c99e; }
+.order-progress-event-dot.is-processing { fill:#ffd34e; }
+.order-progress-event-dot.is-cancelled { fill:#ff5c67; }
+.order-progress-event-dot.is-uncertain { fill:#b78aff; }
+.order-progress-event-dot.is-scheduled { fill:#ff8738; }
+.order-progress-current-dot { animation:order-progress-pulse 2.2s ease-in-out infinite; }
+.order-progress-current-dot.is-submitted { fill:#ff8738; }
+.order-progress-current-dot.is-accepted { fill:#5bc2ff; }
+.order-progress-current-dot.is-completed { fill:#36c99e; }
+.order-progress-legend { display:flex; flex-wrap:wrap; align-items:center; gap:7px; margin:9px 2px 12px; }
+.order-progress-legend span { padding:5px 8px; border:1px solid #36557780; border-radius:999px; color:#bdccdc; font-size:.66rem; }
+.order-progress-legend .is-submitted { border-color:#ff87384d; color:#ffad78; }
+.order-progress-legend .is-accepted { border-color:#5bc2ff4d; color:#8bd6ff; }
+.order-progress-legend .is-completed { border-color:#36c99e4d; color:#75dfbd; }
+.order-progress-legend .is-scale { margin-left:auto; color:#8fa4ba; }
+.order-progress-inspector { padding:12px 14px; border:1px solid #365577; border-left:3px solid #ffd34e; border-radius:11px; background:linear-gradient(110deg,#112b48,#0b1b30); }
+.order-progress-inspector.is-completed { border-left-color:#36c99e; }
+.order-progress-inspector.is-cancelled { border-left-color:#ff5c67; }
+.order-progress-inspector.is-uncertain { border-left-color:#b78aff; }
+.order-progress-inspector.is-scheduled { border-left-color:#ff8738; }
+.order-progress-inspector-title { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:10px; }
+.order-progress-inspector-title > div { display:grid; gap:3px; }
+.order-progress-inspector-title small { color:#91a8c1; font-size:.61rem; font-weight:800; letter-spacing:.1em; }
+.order-progress-inspector-title strong { color:#f5f8fc; font-size:.82rem; }
+.order-progress-inspector-title button { min-height:30px!important; padding:5px 9px!important; border-radius:8px!important; font-size:.68rem!important; }
+.order-progress-inspector-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(145px,1fr)); gap:9px; }
+.order-progress-inspector-grid > span { display:grid; gap:4px; min-width:0; }
+.order-progress-inspector-grid b,.order-progress-inspector-grid a { color:#d8e3f0; font-size:.73rem; line-height:1.4; overflow-wrap:anywhere; }
+.order-progress-inspector-grid a { color:#ffb278; }
+.redesigned-app.light .order-progress-live-pill { color:#16764c; }
+.redesigned-app.light .order-progress-metrics > span,.redesigned-app.light .order-progress-chart { border-color:#d2deea; background:#f6f9fc; }
+.redesigned-app.light .order-progress-metrics b { color:#172d47; }
+.redesigned-app.light .order-progress-metrics em,.redesigned-app.light .order-progress-metrics small,.redesigned-app.light .order-progress-inspector-grid small { color:#50657d; }
+.redesigned-app.light .order-progress-chart { background:radial-gradient(ellipse at 50% 100%,#dcebe8 0,transparent 75%),#f8fafc; }
+.redesigned-app.light .order-progress-grid { stroke:#8196ab42; }
+.redesigned-app.light .order-progress-axis { fill:#50657d; }
+.redesigned-app.light .order-progress-inspector { border-color:#d2deea; border-left-color:#d19a30; background:linear-gradient(110deg,#fff,#f4f8fb); }
+.redesigned-app.light .order-progress-inspector.is-completed { border-left-color:#16956e; }
+.redesigned-app.light .order-progress-inspector.is-cancelled { border-left-color:#df3f52; }
+.redesigned-app.light .order-progress-inspector-title strong,.redesigned-app.light .order-progress-inspector-grid b { color:#172d47; }
+@keyframes order-progress-live { 50% { opacity:.5; box-shadow:0 0 0 7px #36c99e0d; } }
 .redesigned-app .redesigned-content button:focus-visible { outline:2px solid #ff9a54; outline-offset:3px; }
 .redesigned-app .redesigned-content button:disabled { cursor:not-allowed; opacity:.58; }
 .campaign-timeline-heading { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; }
@@ -1806,9 +1871,7 @@ a { color: inherit; }
 .redesigned-app.light .campaign-selected-order > span b { color:#172d47; }
 .redesigned-app.light .campaign-selected-order > p { color:#304862; }
 .order-progress-live-summary { display:flex; flex-wrap:wrap; gap:4px; align-items:center; }
-.order-progress-series { stroke-dasharray:1200; stroke-dashoffset:1200; animation:order-progress-draw 1.1s cubic-bezier(.2,.7,.25,1) forwards; transition:d 600ms ease; }
 .order-progress-current-dot { animation:order-progress-pulse 2.2s ease-in-out infinite; }
-@keyframes order-progress-draw { to { stroke-dashoffset:0; } }
 @keyframes order-progress-pulse { 0%,100% { opacity:.8; r:3px; } 50% { opacity:1; r:5px; } }
 .campaign-timeline-line { stroke-dasharray:900; stroke-dashoffset:900; animation:campaign-line-draw 1.2s ease-out forwards; }
 @keyframes campaign-line-draw { to { stroke-dashoffset:0; } }
@@ -1821,7 +1884,10 @@ a { color: inherit; }
 .redesigned-app.light .drip-dispatch-policy strong { color:#a74b0e; }
 .redesigned-app.light .drip-dispatch-policy span { color:#50657d; }
 @media(prefers-reduced-motion:reduce) { .campaign-timeline-dot,.order-progress-series,.order-progress-current-dot,.campaign-timeline-line { transition:none; animation:none; stroke-dashoffset:0; } }
+@media(prefers-reduced-motion:reduce) { .order-progress-live-pill i { animation:none; } }
 @media(max-width:640px) {
+  .order-progress-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .order-progress-legend .is-scale { margin-left:0; }
   .campaign-timeline-heading { flex-direction:column; }
   .campaign-timeline-summary { grid-template-columns:1fr; }
   .campaign-timeline-list li { grid-template-columns:10px minmax(0,1fr) auto; gap:8px; }

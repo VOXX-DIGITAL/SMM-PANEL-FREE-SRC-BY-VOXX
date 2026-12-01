@@ -1,22 +1,63 @@
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { db } from "./catalogue";
-import { summarize, type History, type Point } from "./progress";
+import { summarize, type History, type Observation, type Point } from "./progress";
+
+type BatchDetail = {
+  id: string;
+  quantity: number;
+  service_name?: string;
+  target?: string;
+};
+
+function curvePath(points: { x: number; y: number }[]) {
+  if (!points.length) return "";
+  if (points.length === 1) return `M${points[0].x} ${points[0].y}`;
+  let path = `M${points[0].x} ${points[0].y}`;
+  for (let i = 0; i < points.length - 1; i++) {
+    const previous = points[Math.max(0, i - 1)];
+    const start = points[i];
+    const end = points[i + 1];
+    const next = points[Math.min(points.length - 1, i + 2)];
+    const dx = end.x - start.x;
+    const beforeSpan = Math.max(1, end.x - previous.x);
+    const afterSpan = Math.max(1, next.x - start.x);
+    const low = Math.min(start.y, end.y);
+    const high = Math.max(start.y, end.y);
+    const c1y = Math.max(low, Math.min(high, start.y + ((end.y - previous.y) * dx) / (beforeSpan * 3)));
+    const c2y = Math.max(low, Math.min(high, end.y - ((next.y - start.y) * dx) / (afterSpan * 3)));
+    path += ` C${start.x + dx / 3} ${c1y}, ${end.x - dx / 3} ${c2y}, ${end.x} ${end.y}`;
+  }
+  return path;
+}
+
+function eventTone(event: Observation) {
+  if (event.stage === "completed") return "completed";
+  if (event.stage === "cancelled" || event.stage === "failed") return "cancelled";
+  if (event.stage === "accepted" || event.stage === "partial") return "processing";
+  if (event.stage === "uncertain" || event.stage === "submitting") return "uncertain";
+  return "scheduled";
+}
+
 export function ProgressGraph({
   history,
   expanded = false,
+  batchDetails = [],
 }: {
   history: History;
   expanded?: boolean;
+  batchDetails?: BatchDetail[];
 }) {
+  const graphId = useId().replace(/:/g, "");
+  const [selectedEventKey, setSelectedEventKey] = useState<string | null>(null);
   const result = summarize(history),
     { points, last, counts } = result;
-  const W = expanded ? 760 : 480,
-    H = expanded ? 226 : 144,
-    pad = 48,
-    right = W - 12,
-    bottom = H - 28,
-    top = 16;
-  const observedTop = Math.max(last.submitted, last.accepted, last.completed, 1);
+  const W = expanded ? 900 : 600,
+    H = expanded ? 300 : 214,
+    pad = 62,
+    right = W - 18,
+    bottom = H - 38,
+    top = 24;
+  const observedTop = Math.max(1, ...points.flatMap((point) => [point.submitted, point.accepted, point.completed]));
   const scaleTop = Math.max(1, Math.min(history.requested, Math.ceil(observedTop * 1.18)));
   const t0 = points[0].time,
     span = last.time - t0;
@@ -24,12 +65,20 @@ export function ProgressGraph({
     pad + (span ? ((p.time - t0) / span) * (right - pad) : 0);
   const y = (quantity: number) =>
     bottom - (Math.min(quantity, scaleTop) / scaleTop) * (bottom - top);
-  const path = (key: "submitted" | "accepted" | "completed") =>
-    points
-      .map((p, i) =>
-        i ? "H" + x(p) + "V" + y(p[key]) : "M" + x(p) + " " + y(p[key]),
-      )
-      .join(" ");
+  const path = (key: "submitted" | "accepted" | "completed") => curvePath(points.map((point) => ({ x: x(point), y: y(point[key]) })));
+  const completedArea = `${path("completed")} L${x(last)} ${bottom} L${x(points[0])} ${bottom} Z`;
+  const detailById = new Map(batchDetails.map((detail) => [detail.id, detail]));
+  const eventPoints = history.events.map((event, index) => ({
+    event,
+    point: points[index + 1] ?? last,
+    key: `${event.batch}:${event.time}:${event.stage}`,
+  }));
+  const latestByBatch = new Map<string, (typeof eventPoints)[number]>();
+  eventPoints.forEach((eventPoint) => latestByBatch.set(eventPoint.event.batch, eventPoint));
+  const markers = [...latestByBatch.values()];
+  const activeEvent = selectedEventKey
+    ? eventPoints.find((eventPoint) => eventPoint.key === selectedEventKey) ?? eventPoints.at(-1)
+    : eventPoints.at(-1);
   const pct = (n: number | null) => (n === null ? "—" : n.toFixed(1) + "%");
   const stamp = (t: number) =>
     new Date(t).toLocaleString(undefined, {
@@ -37,86 +86,60 @@ export function ProgressGraph({
       day: "numeric",
       hour: "2-digit",
       minute: "2-digit",
-      second: "2-digit",
     });
+  const batchLabel = (event: Observation) => {
+    const index = batchDetails.findIndex((detail) => detail.id === event.batch);
+    return index >= 0 ? `Batch ${String(index + 1).padStart(2, "0")}` : `Batch ${event.batch.slice(0, 8)}`;
+  };
+  const markerValue = (event: Observation, point: Point) =>
+    event.stage === "completed" || event.stage === "partial" ? point.completed : event.accepted > 0 ? point.accepted : point.submitted;
   return (
     <section aria-label="Recorded order progress" className="order-progress">
-      <h4 className="order-progress-title">Verified provider progress</h4>
-      <p className="order-progress-live-summary">
-        <strong>{result.status}</strong> · {last.completed.toLocaleString()} /{" "}
-        {history.requested.toLocaleString()} units fulfilled (
-        {pct(result.fulfilledPercent)}) · Visible scale 0–{scaleTop.toLocaleString()}
-      </p>
-      <svg
-        viewBox={"0 0 " + W + " " + H}
-        role="img"
-        aria-label={
-          "Quantity by actual event time. Submitted " +
-          last.submitted +
-          ", accepted " +
-          last.accepted +
-          ", completed " +
-          last.completed
-        }
-        style={{
-          width: "100%",
-          display: "block",
-          maxHeight: expanded ? 280 : 164,
-        }}
-      >
-        <path
-          d={`M${pad} ${top}V${bottom}H${right}`}
-          stroke="currentColor"
-          fill="none"
-          opacity=".4"
-        />
-        <path
-          d={`M${pad} ${top}H${right}`}
-          stroke="currentColor"
-          strokeDasharray="2 5"
-          opacity=".3"
-        />
-        <g fill="currentColor" fontSize="10">
-          <text x={pad - 5} y={top + 4} textAnchor="end">
-            {scaleTop.toLocaleString()}
-          </text>
-          <text x={pad - 5} y={bottom} textAnchor="end">
-            0
-          </text>
-          <text x={pad} y={H - 6}>
-            {stamp(t0)}
-          </text>
-          {span > 0 && (
-            <text x={right} y={H - 6} textAnchor="end">
-              {stamp(last.time)}
-            </text>
-          )}
-        </g>
-        {(["submitted", "accepted", "completed"] as const).map((key, i) => (
-          <g key={key} fill={["#ff8738", "#5bc2ff", "#36c99e"][i]}>
-            <path
-              className={`order-progress-series order-progress-${key}`}
-              d={path(key)}
-              fill="none"
-              stroke={["#ff8738", "#5bc2ff", "#36c99e"][i]}
-              strokeWidth={[5, 3, 2][i]}
-              strokeDasharray={i === 1 ? "6 4" : undefined}
-            />
-            <circle className="order-progress-current-dot" cx={x(last)} cy={y(last[key])} r={4 - i * 0.65} />
-          </g>
-        ))}
-      </svg>
-      <p>
-        <span style={{ color: "#ff8738" }}>●</span> Submitted {last.submitted} ·{" "}
-        <span style={{ color: "#5bc2ff" }}>●</span> Accepted {last.accepted} ·{" "}
-        <span style={{ color: "#36c99e" }}>●</span> Completed {last.completed}
-      </p>
-      <p>
-        Updated{" "}
-        <time dateTime={new Date(last.time).toISOString()}>
-          {stamp(last.time)}
-        </time>
-      </p>
+      <header className="order-progress-header">
+        <div><span className="order-progress-kicker">LIVE ORDER ACTIVITY</span><h4 className="order-progress-title">Verified provider progress</h4></div>
+        <span className="order-progress-live-pill"><i />{result.status}</span>
+      </header>
+      <div className="order-progress-metrics">
+        <span><small>Completed</small><b>{last.completed.toLocaleString()} <em>/ {history.requested.toLocaleString()}</em></b></span>
+        <span><small>Fulfilled</small><b>{pct(result.fulfilledPercent)}</b></span>
+        <span><small>Provider accepted</small><b>{last.accepted.toLocaleString()}</b></span>
+        <span><small>Last update</small><b>{stamp(last.time)}</b></span>
+      </div>
+      <div className="order-progress-chart">
+        <svg viewBox={`0 0 ${W} ${H}`} role="group" aria-label="Smooth provider progress curve. Select a colored point for batch details." preserveAspectRatio="none">
+          <defs><linearGradient id={`progress-fill-${graphId}`} x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor="#36c99e" stopOpacity=".24"/><stop offset="100%" stopColor="#36c99e" stopOpacity="0"/></linearGradient></defs>
+          {[top, top + (bottom - top) / 2, bottom].map((gridY, index) => <g key={index}><line x1={pad} y1={gridY} x2={right} y2={gridY} className="order-progress-grid"/><text x={pad - 9} y={gridY + 4} textAnchor="end" className="order-progress-axis">{index === 0 ? scaleTop.toLocaleString() : index === 1 ? Math.round(scaleTop / 2).toLocaleString() : "0"}</text></g>)}
+          <text x={pad} y={H - 8} className="order-progress-axis">{stamp(t0)}</text>
+          {span > 0 && <text x={right} y={H - 8} textAnchor="end" className="order-progress-axis">{stamp(last.time)}</text>}
+          <path d={completedArea} fill={`url(#progress-fill-${graphId})`} />
+          {(["submitted", "accepted", "completed"] as const).map((key) => <path key={key} className={`order-progress-series order-progress-${key}`} d={path(key)} />)}
+          {markers.map(({ event, point, key }) => {
+            const value = markerValue(event, point);
+            return <g key={key} className="order-progress-event-marker" role="button" tabIndex={0} aria-label={`${batchLabel(event)}, ${event.status}, ${event.completed.toLocaleString()} completed units`} aria-pressed={activeEvent?.key === key} onClick={() => setSelectedEventKey(key)} onKeyDown={(keyboardEvent) => { if (keyboardEvent.key === "Enter" || keyboardEvent.key === " ") { keyboardEvent.preventDefault(); setSelectedEventKey(key); } }}>
+              <circle cx={x(point)} cy={y(value)} r="11" className="order-progress-hit-area" />
+              <circle cx={x(point)} cy={y(value)} r={activeEvent?.key === key ? "6.5" : "4.5"} className={`order-progress-event-dot is-${eventTone(event)}`} />
+              <title>{`${batchLabel(event)} · ${event.status} · ${stamp(point.time)}`}</title>
+            </g>;
+          })}
+          {(["submitted", "accepted", "completed"] as const).map((key) => <circle key={key} className={`order-progress-current-dot is-${key}`} cx={x(last)} cy={y(last[key])} r="4" />)}
+        </svg>
+      </div>
+      <div className="order-progress-legend"><span className="is-submitted">Submitted {last.submitted.toLocaleString()}</span><span className="is-accepted">Accepted {last.accepted.toLocaleString()}</span><span className="is-completed">Completed {last.completed.toLocaleString()}</span><span className="is-scale">Scale 0–{scaleTop.toLocaleString()}</span></div>
+      {activeEvent && (() => {
+        const detail = detailById.get(activeEvent.event.batch);
+        return <section className={`order-progress-inspector is-${eventTone(activeEvent.event)}`} aria-live="polite" aria-label="Selected progress point details">
+          <div className="order-progress-inspector-title"><div><small>{selectedEventKey ? "SELECTED UPDATE" : "LATEST UPDATE"}</small><strong>{batchLabel(activeEvent.event)} · {activeEvent.event.status}</strong></div>
+            {selectedEventKey && <button type="button" onClick={() => setSelectedEventKey(null)}>Follow latest</button>}</div>
+          <div className="order-progress-inspector-grid">
+            {detail?.service_name && <span><small>Service</small><b>{detail.service_name}</b></span>}
+            <span><small>Batch quantity</small><b>{detail ? `${detail.quantity.toLocaleString()} units` : "Not available"}</b></span>
+            <span><small>Updated at</small><b>{stamp(Date.parse(activeEvent.event.time))}</b></span>
+            <span><small>Submitted · accepted · completed</small><b>{activeEvent.event.submitted.toLocaleString()} · {activeEvent.event.accepted.toLocaleString()} · {activeEvent.event.completed.toLocaleString()}</b></span>
+            {detail?.target && <span><small>Target</small><a href={detail.target} target="_blank" rel="noreferrer">Open target</a></span>}
+            {activeEvent.event.legacy && <span><small>Record</small><b>Imported from earlier order history</b></span>}
+          </div>
+        </section>;
+      })()}
       {expanded && (
         <>
           <p>
@@ -131,7 +154,7 @@ export function ProgressGraph({
             {counts.partial} · Failed {counts.failed} · Cancelled{" "}
             {counts.cancelled} · Uncertain {counts.uncertain}
           </p>
-          <small>
+            <small className="order-progress-footnote">
             Acceptance uses submissions with a known outcome. Confirmed
             completion uses accepted batches with a final outcome. A provider
             order ID verifies submission and acceptance together. Verified
