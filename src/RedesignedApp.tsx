@@ -181,7 +181,7 @@ function Overview({ admin, user, welcome, navigate }: { admin: boolean; user: st
   return <div className="workspace-overview">
     <div className="workspace-overview-top"><section className="hero glass-hero"><div><span className="eyebrow">{admin ? "ADMIN WORKSPACE" : "YOUR VOXX SMM WORKSPACE"}</span><h2>{admin ? "Operations, in one view." : welcome}</h2><p>{admin ? "Review customer orders and manage the VOXX services connected to this workspace." : "Browse the live service catalogue, place orders, and follow verified delivery updates."}</p><a className="glass-action" href={admin ? "/admin/orders" : "/new-order"}>{admin ? "Review orders" : "Place a new order"}<ArrowRight size={15} /></a></div><img className="glass-hero-mark" src="/brand/voxx-mark-light-orange.png" alt="" /></section><OverviewMetrics user={user} admin={admin} navigate={navigate} /></div>
     <FeatureBanner browse={() => navigate("Service catalogue")} />
-    <section className="panel"><div className="panel-title"><h3>{admin ? "Latest order activity" : "Your latest orders"}</h3><a href={admin ? "/admin/orders" : "/orders"}>View all <ArrowRight size={14} /></a></div><Orders manage={admin} user={user} /></section>
+    <section className="panel"><div className="panel-title"><h3>{admin ? "Latest order activity" : "Your latest orders"}</h3><a href={admin ? "/admin/orders" : "/orders"}>View all <ArrowRight size={14} /></a></div><Orders manage={admin} user={user} compact /></section>
   </div>;
 }
 

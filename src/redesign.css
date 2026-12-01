@@ -1854,6 +1854,11 @@ a { color: inherit; }
 .redesigned-app.light .campaign-timeline-totals small,.redesigned-app.light .campaign-order-details > p { color:#50657d; }
 .redesigned-app.light .campaign-reconcile { background:#f2ebff; }
 .redesigned-app.light .campaign-reconcile > p { color:#594779; }
+.order-history-more { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; margin:16px 0; padding:13px 15px; border:1px solid #365577; border-radius:11px; background:#0b1d33; }
+.order-history-more > span,.order-history-more > small { color:#aebdd0; font-size:.76rem; }
+.order-history-more > button { min-height:40px; }
+.redesigned-app.light .order-history-more { border-color:#d2deea; background:#f6f9fc; }
+.redesigned-app.light .order-history-more > span,.redesigned-app.light .order-history-more > small { color:#50657d; }
 .campaign-timeline-point { cursor:pointer; outline:none; }
 .campaign-timeline-point:focus-visible .campaign-timeline-dot { stroke:#fff; stroke-width:3; r:8px; }
 .campaign-timeline-point[aria-pressed="true"] .campaign-timeline-dot { stroke:#fff; stroke-width:3; filter:drop-shadow(0 0 7px currentColor); }

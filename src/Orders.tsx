@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { bookOrder, WaiverField } from "./booking";
 import { Reconcile, OrderCredit } from "./Reconcile";
 import {
@@ -44,7 +44,10 @@ type Order = {
   gap_minutes: number | null;
   dispatched_at: string | null;
   updated_at: string;
+  created_at: string;
 };
+const ORDER_HISTORY_PAGE_SIZE = 1000;
+const ORDER_HISTORY_MAX = 10000;
 function hasActiveSameLinkOrder(order: Order, campaignOrders: Order[]) {
   const terminal = ["completed", "partial", "canceled", "cancelled", "failed"];
   return campaignOrders.some((candidate) =>
@@ -186,16 +189,21 @@ export function Orders({
   manage,
   user,
   detail,
+  compact = false,
 }: {
   manage: boolean;
   user?: string;
   detail?: string;
+  compact?: boolean;
 }) {
   const [orders, setOrders] = useState<Order[]>([]),
     [message, setMessage] = useState(""),
     [revision, refresh] = useState(0),
     [busy, setBusy] = useState(false);
   const [graphs, setGraphs] = useState<Record<string, History>>({});
+  const [hasMoreHistory, setHasMoreHistory] = useState(false);
+  const [loadingHistory, setLoadingHistory] = useState(false);
+  const historyInitialized = useRef(false);
   useEffect(() => {
     let active = true;
     let timer: ReturnType<typeof setTimeout>;
@@ -205,10 +213,11 @@ export function Orders({
         let q = db!
           .from("voxx_orders")
           .select(
-            "id,service_name,total_inr,wallet_waived,state,provider_status,target,quantity,aftercare,campaign_id,due_at,gap_minutes,dispatched_at,updated_at",
+            "id,service_name,total_inr,wallet_waived,state,provider_status,target,quantity,aftercare,campaign_id,due_at,gap_minutes,dispatched_at,updated_at,created_at",
           )
           .order("created_at", { ascending: false })
-          .limit(detail ? 240 : 100);
+          .order("id", { ascending: false })
+          .limit(detail ? 240 : compact ? 10 : ORDER_HISTORY_PAGE_SIZE);
         if (detail) {
           if (!/^[a-f0-9-]{36}$/i.test(detail)) throw Error("Invalid order ID");
           q = q.or("id.eq." + detail + ",campaign_id.eq." + detail);
@@ -227,10 +236,18 @@ export function Orders({
         const ids = [
           ...new Set(rows.map((o) => detail ?? o.campaign_id ?? o.id)),
         ];
-        const histories = await readProgress(ids);
+        const histories = await readProgress(ids.slice(0, 100));
         if (active) {
-          setOrders(ordersWithCampaignState);
-          setGraphs(histories);
+          setOrders((current) => {
+            if (detail) return ordersWithCampaignState;
+            const refreshedIds = new Set(ordersWithCampaignState.map((order) => order.id));
+            return [...ordersWithCampaignState, ...current.filter((order) => !refreshedIds.has(order.id))].slice(0, ORDER_HISTORY_MAX);
+          });
+          if (!detail && !compact && !historyInitialized.current) {
+            setHasMoreHistory(rows.length === ORDER_HISTORY_PAGE_SIZE);
+            historyInitialized.current = true;
+          }
+          setGraphs((current) => ({ ...current, ...histories }));
           setMessage("");
         }
       } catch {
@@ -247,7 +264,7 @@ export function Orders({
       active = false;
       clearTimeout(timer);
     };
-  }, [user, manage, detail, revision]);
+  }, [user, manage, detail, compact, revision]);
   const groups = new Map<string, Order[]>();
   for (const order of orders) {
     const id = detail ?? order.campaign_id ?? order.id;
@@ -277,6 +294,44 @@ export function Orders({
       setMessage((e as Error).message);
     } finally {
       setBusy(false);
+    }
+  }
+  async function loadOlderHistory() {
+    if (!db || loadingHistory || detail || compact || orders.length >= ORDER_HISTORY_MAX) return;
+    const cursor = orders.at(-1);
+    if (!cursor) return;
+    setLoadingHistory(true);
+    try {
+      const pageSize = Math.min(ORDER_HISTORY_PAGE_SIZE, ORDER_HISTORY_MAX - orders.length);
+      let query = db.from("voxx_orders")
+        .select("id,service_name,total_inr,wallet_waived,state,provider_status,target,quantity,aftercare,campaign_id,due_at,gap_minutes,dispatched_at,updated_at,created_at")
+        .or(`created_at.lt.${cursor.created_at},and(created_at.eq.${cursor.created_at},id.lt.${cursor.id})`)
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: false })
+        .limit(pageSize);
+      if (!manage) query = query.eq("owner_id", user);
+      const response = await query;
+      if (response.error) throw response.error;
+      const rows = response.data ?? [];
+      const campaignIds = [...new Set(rows.map((order) => order.campaign_id).filter((id): id is string => !!id))];
+      let campaigns: Record<string, { state: string; minutes: number }> = {};
+      if (campaignIds.length) {
+        const result = await db.from("voxx_campaigns").select("id,state,minutes").in("id", campaignIds);
+        if (!result.error) campaigns = Object.fromEntries((result.data ?? []).map((campaign) => [campaign.id, { state: campaign.state, minutes: campaign.minutes }]));
+      }
+      const loaded = rows.map((order) => ({ ...order, campaign_state: order.campaign_id ? campaigns[order.campaign_id]?.state ?? null : null, campaign_minutes: order.campaign_id ? campaigns[order.campaign_id]?.minutes ?? null : null }));
+      const ids = [...new Set(loaded.map((order) => order.campaign_id ?? order.id))];
+      const histories = await readProgress(ids.slice(0, 100));
+      setOrders((current) => {
+        const known = new Set(current.map((order) => order.id));
+        return [...current, ...loaded.filter((order) => !known.has(order.id))].slice(0, ORDER_HISTORY_MAX);
+      });
+      setGraphs((current) => ({ ...current, ...histories }));
+      setHasMoreHistory(rows.length === pageSize && orders.length + rows.length < ORDER_HISTORY_MAX);
+    } catch {
+      setMessage("Older order history could not load. Your existing orders are still saved; try again.");
+    } finally {
+      setLoadingHistory(false);
     }
   }
   if (!user) return <p>Sign in to view your orders.</p>;
@@ -348,6 +403,7 @@ export function Orders({
           ))}
         </article>
       ))}
+      {!detail && !compact && orders.length > 0 && <div className="order-history-more"><span>Showing {orders.length.toLocaleString()} {manage ? "orders" : "of your orders"}. Order records remain saved in your account.</span>{hasMoreHistory && orders.length < ORDER_HISTORY_MAX && <button type="button" disabled={loadingHistory} onClick={() => void loadOlderHistory()}>{loadingHistory ? "Loading older orders…" : `Load older orders · up to ${Math.min(ORDER_HISTORY_PAGE_SIZE, ORDER_HISTORY_MAX - orders.length).toLocaleString()}`}</button>}{orders.length >= ORDER_HISTORY_MAX && <small>Reached the 10,000 order history view limit.</small>}</div>}
     </div>
   );
 }
