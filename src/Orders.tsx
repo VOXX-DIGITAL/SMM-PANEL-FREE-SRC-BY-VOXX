@@ -238,7 +238,10 @@ export function Orders({
                 )}
               {manage &&
                 ["Submitting", "Needs reconciliation"].includes(o.state) && (
-                  <Reconcile id={o.id} refresh={() => refresh((v) => v + 1)} />
+                  <>
+                    {o.campaign_id && <p role="alert">Drip Feed has paused later orders until this provider result is checked. Search provider order history for this service, target, quantity and send time. Enter its provider order ID if found; mark it absent only after confirming no provider order exists.</p>}
+                    <Reconcile id={o.id} refresh={() => refresh((v) => v + 1)} />
+                  </>
                 )}
               {manage &&
                 !o.wallet_waived && o.state === "Closed" &&
