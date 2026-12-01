@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { db } from "./catalogue";
-import { readWalletSummary } from "./OverviewMetrics";
+import { readWalletSummary } from "./WalletDisplay";
 
 export function AccountProfile({ session, role, wallet }: {
   session: Session;

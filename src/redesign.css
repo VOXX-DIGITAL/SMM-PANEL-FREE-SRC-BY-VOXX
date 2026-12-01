@@ -788,3 +788,50 @@ a { color: inherit; }
 .workspace-account-menu nav { display: grid; position: absolute; right: 0; top: calc(100% + 6px); width: max-content; padding: .5rem; background: var(--glass-surface, #13223a); border: 1px solid var(--glass-border); border-radius: .75rem; }
 .workspace-account-menu nav a { padding: .5rem .75rem; color: inherit; }
 .redesigned-app .redesigned-topbar:has(.workspace-account-menu[open]) { z-index: 5; }
+
+/* Shared VOXX action palette and type across public and workspace screens. */
+:is(.redesigned-app, .landing, .auth-page, .public-shell) {
+  font-family: "Segoe UI Variable Text", "Segoe UI", Inter, system-ui, sans-serif;
+}
+:is(.redesigned-app, .landing, .auth-page, .public-shell) :is(button, input, textarea, select) {
+  font-family: inherit;
+}
+:is(.redesigned-app, .landing, .auth-page, .public-shell) :is(button, a[class*="button"]) {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.redesigned-app .sidebar .nav { text-decoration: none; line-height: 1.4; }
+.redesigned-app .workspace-section-icon { flex: 0 0 auto; color: #ed7025; }
+.redesigned-app .head-left h1 { overflow-wrap: anywhere; line-height: 1.2; }
+.redesigned-app .head-left > div { min-width: 0; }
+.redesigned-app .user-avatar, .redesigned-app .hero .glass-action,
+.redesigned-app.light .catalog button:not(.service):not([aria-pressed]),
+.redesigned-app.light .form-panel > button, .auth-page .auth-submit,
+.public-shell .button-primary {
+  background: linear-gradient(115deg, #ff984f, #ff7929);
+  color: #15243b;
+  border-color: transparent;
+  box-shadow: none;
+}
+.redesigned-app.light .catalog [aria-pressed="true"] { background: #ffeadb; color: #532a13; border-color: #dd752f; }
+.redesigned-app.light .catalog [aria-pressed="false"] { background: #fff; color: #20334a; border-color: #c9d5df; }
+.redesigned-app.light .sidebar .nav { color: #364b61; }
+.redesigned-app.light .sidebar .nav.active { background: #fff0e4; color: #793509; }
+.redesigned-app.light .redesigned-footer a { color: #874014; }
+.redesigned-app.light .form-panel :is(input:not([type="checkbox"]), select, textarea) {
+  background: #fbfcfe; color: #152942; border-color: #bdcbd9;
+}
+.redesigned-app.light .form-panel label { color: #32455a; }
+.redesigned-app .glass-top-actions { align-items: center; }
+.redesigned-app .glass-top-actions > * { flex-shrink: 0; }
+.redesigned-app .glass-top-actions :is(.glass-action, summary) { min-height: 38px; }
+.redesigned-app button:disabled { cursor: not-allowed; opacity: .65; }
+@media (max-width: 760px) {
+  .redesigned-app .redesigned-topbar { display: grid; grid-template-columns: minmax(0, 1fr); gap: .5rem; }
+  .redesigned-app .glass-top-actions { display: flex; flex-wrap: wrap; justify-content: flex-start; }
+}
+
+:is(.redesigned-app, .landing, .auth-page, .public-shell) :is(h1, h2, h3, h4) { font-family: inherit; }
+.redesigned-app.light .glass-action:hover { border-color: #d47a37; background: #fff2e8; }
+.redesigned-app .workspace-wallet { overflow-wrap: anywhere; }
+.redesigned-app .workspace-particles { opacity: .95; }

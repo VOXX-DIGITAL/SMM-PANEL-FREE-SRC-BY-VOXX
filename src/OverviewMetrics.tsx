@@ -1,22 +1,13 @@
 import { useEffect, useState } from "react";
 import { ArrowUpRight, CalendarDays, Layers, Wallet } from "lucide-react";
 import { db, money } from "./catalogue";
+import { useWalletDisplay } from "./WalletDisplay";
 import { Loading } from "./UltraGlass";
-
-export async function readWalletSummary(client: NonNullable<typeof db>) {
-  const response = await fetch("/api/payment");
-  if (!response.ok) return null;
-  const { mode } = await response.json();
-  if (mode !== "test" && mode !== "live") return null;
-  const { data, error } = await client.rpc("voxx_balance", { wallet_mode: mode });
-  return error || data == null ? null : { paise: Number(data), value: money(Number(data) / 100), mode };
-}
 
 type Metrics = {
   orders: number | null;
   campaigns: number | null;
-  wallet: string | null;
-  walletMode: string;
+
 };
 
 export function OverviewMetrics({ user, admin, navigate }: {
@@ -24,6 +15,7 @@ export function OverviewMetrics({ user, admin, navigate }: {
   admin: boolean;
   navigate: (page: string) => void;
 }) {
+  const { wallet } = useWalletDisplay();
   const [metrics, setMetrics] = useState<Metrics | null>(null);
   useEffect(() => {
     const client = db;
@@ -34,15 +26,14 @@ export function OverviewMetrics({ user, admin, navigate }: {
     Promise.allSettled([
       admin ? orders : orders.eq("owner_id", user),
       admin ? campaigns : campaigns.eq("owner_id", user),
-      admin ? Promise.resolve(null) : readWalletSummary(client),
-    ]).then(([orderResult, campaignResult, balanceResult]) => {
+
+    ]).then(([orderResult, campaignResult]) => {
       if (!active) return;
-      const balance = balanceResult.status === "fulfilled" ? balanceResult.value : null;
+
       setMetrics({
         orders: orderResult.status === "fulfilled" && !orderResult.value.error ? orderResult.value.count : null,
         campaigns: campaignResult.status === "fulfilled" && !campaignResult.value.error ? campaignResult.value.count : null,
-        wallet: balance?.value ?? null,
-        walletMode: balance?.mode ?? "",
+
       });
     });
     return () => { active = false; };
@@ -51,7 +42,7 @@ export function OverviewMetrics({ user, admin, navigate }: {
   const cards = [
     { label: "Order records", value: metrics?.orders?.toLocaleString(), icon: Layers, page: admin ? "Orders" : "My Orders" },
     { label: "Active schedules", value: metrics?.campaigns?.toLocaleString(), icon: CalendarDays, page: "Schedules" },
-    ...(!admin ? [{ label: metrics?.walletMode === "test" ? "Test wallet balance" : "Wallet balance", value: metrics?.wallet, icon: Wallet, page: "Wallet" }] : []),
+    ...(!admin ? [{ label: wallet?.mode === "test" ? "Test wallet balance" : "Wallet balance", value: wallet?.value, icon: Wallet, page: "Wallet" }] : []),
   ];
 
   return (

@@ -3,7 +3,7 @@ import {
   Activity, ArrowRight, Bell, Boxes, BriefcaseBusiness, ChartNoAxesCombined,
   CircleDollarSign, Code2, CreditCard, FileClock, Gauge, LayoutDashboard, LifeBuoy,
   Menu, Moon, Network, PackageSearch, PanelLeftClose, PanelLeftOpen, RotateCcw, Settings, ShieldCheck, ShoppingBag,
-  ShoppingCart, Sun, Users, Wallet, X,
+  BookOpen, CalendarClock, Droplets, FileStack, Layers, ListOrdered, Orbit, Sparkles, BookMarked, ShoppingCart, Sun, Users, Wallet, X,
 } from "lucide-react";
 import { useAccount, Account } from "./Account";
 import { AuthPage, type AuthView } from "./AuthPage";
@@ -52,18 +52,18 @@ const customerNav: NavItem[] = [
   { label: "Service catalogue", href: "/services", icon: PackageSearch },
   { label: "New order", href: "/new-order", icon: ShoppingCart },
   { label: "My orders", href: "/orders", icon: Boxes },
-  { label: "Mass order", href: "/mass-order", icon: Boxes },
-  { label: "Drip Feed", href: "/drip-feed", icon: Activity },
+  { label: "Mass order", href: "/mass-order", icon: FileStack },
+  { label: "Drip Feed", href: "/drip-feed", icon: Droplets },
   { label: "Refill", href: "/refill", icon: RotateCcw },
-  { label: "Schedules", href: "/campaigns", icon: Activity },
+  { label: "Schedules", href: "/campaigns", icon: CalendarClock },
   { label: "Add funds", href: "/add-funds", icon: Wallet },
   { label: "Transactions", href: "/transactions", icon: CreditCard },
   { label: "Affiliates", href: "/affiliates", icon: Users },
   { label: "Support", href: "/tickets", icon: LifeBuoy },
   { label: "API", href: "/api", icon: Code2 },
   { label: "Updates", href: "/updates", icon: Bell },
-  { label: "Blog", href: "/blog", icon: FileClock },
-  { label: "Tutorials", href: "/tutorials", icon: Activity },
+  { label: "Blog", href: "/blog", icon: BookMarked },
+  { label: "Tutorials", href: "/tutorials", icon: BookOpen },
   { label: "FAQ", href: "/faq", icon: LifeBuoy },
   { label: "Terms", href: "/terms", icon: FileClock },
   { label: "Account", href: "/account", icon: Settings },
@@ -77,7 +77,7 @@ const resellerNav: NavItem[] = [
 const adminNav: NavItem[] = [
   { label: "Overview", href: "/admin", icon: LayoutDashboard },
   { label: "Orders", href: "/admin/orders", icon: ShoppingCart },
-  { label: "New order", href: "/admin/new-order", icon: Activity },
+  { label: "New order", href: "/admin/new-order", icon: ShoppingCart },
   { label: "Services", href: "/admin/services", icon: PackageSearch },
   { label: "Customers", href: "/admin/users", icon: Users },
   { label: "Providers", href: "/admin/providers", icon: Network },
@@ -93,7 +93,7 @@ const adminNav: NavItem[] = [
   { label: "Website settings", href: "/admin/settings", icon: Settings },
   { label: "Payments", href: "/admin/payments", icon: CreditCard },
   { label: "Support", href: "/admin/tickets", icon: LifeBuoy },
-  { label: "Schedules", href: "/admin/campaigns", icon: Activity },
+  { label: "Schedules", href: "/admin/campaigns", icon: CalendarClock },
   { label: "Notifications", href: "/admin/notifications", icon: Bell },
   { label: "Audit", href: "/admin/audit", icon: ShieldCheck },
 ];
@@ -249,6 +249,7 @@ export function RedesignedApp() {
   if (protectedRoute && adminArea && !isAdmin) return <PublicShell signedIn><section className="public-info-card"><span className="public-eyebrow">ADMIN ACCESS</span><h1>Admin access isn’t enabled for this session.</h1><p>The signed-in account is currently recognized as “{accountRole || "customer"}”. Confirm its role in the VOXX profile, then sign out and back in. If multi-factor authentication is enabled, complete MFA so the session receives the required elevated assurance level.</p><a className="button-primary" href="/dashboard">Return to customer workspace<ArrowRight size={16} /></a></section></PublicShell>;
 
   const destination = detailId ? adminArea ? "Orders" : "My orders" : page;
+  const SectionIcon = detailId ? ListOrdered : navigation.find((item) => item.href === path)?.icon ?? Layers;
   const sidebarItems = navigation;
   const go = (label: string) => navigateTo(pathForPage(label, adminArea));
   const renderPage = () => {
@@ -282,7 +283,7 @@ export function RedesignedApp() {
   };
 
   return <WalletDisplayProvider key={session?.user.id} route={path}><div className={`app nexus redesigned-app${light ? " light" : ""}${collapsed ? " sidebar-collapsed" : ""}`}>
-    {space && <ParticleField className="workspace-particles" />}
+    {space && <ParticleField stars className="workspace-particles" />}
     {mobile && <button className="glass-backdrop" aria-label="Close navigation" onClick={() => setMobile(false)} />}
     <aside className={`sidebar redesigned-sidebar${mobile ? " open" : ""}`}>
       <div className="brand redesigned-brand"><a href="/dashboard" onClick={(event) => { event.preventDefault(); navigateTo("/dashboard"); }}><img className="sidebar-wordmark" src={light ? "/brand/voxx-wordmark-navy-orange.png" : "/brand/voxx-wordmark-light-orange.png"} alt="VOXX" /><img className="sidebar-mark" src={light ? "/brand/voxx-mark-navy-orange.png" : "/brand/voxx-mark-light-orange.png"} alt="" /></a><button className="mobile-close" aria-label="Close navigation" onClick={() => setMobile(false)}><X size={18} /></button></div>
@@ -300,11 +301,11 @@ export function RedesignedApp() {
     </aside>
 
     <main className="glass-main redesigned-main">
-      <header className="redesigned-topbar"><div className="head-left"><button aria-label="Open navigation" className="mobile-menu" onClick={() => setMobile(true)}><Menu size={20} /></button><button className="glass-sidebar-toggle glass-action" aria-label={collapsed ? "Expand navigation" : "Collapse navigation"} title={collapsed ? "Expand navigation" : "Collapse navigation"} aria-expanded={!collapsed} onClick={() => { const next = !collapsed; setCollapsed(next); localStorage.setItem("voxx-sidebar-collapsed", String(next)); }}>{collapsed ? <PanelLeftOpen size={17} /> : <PanelLeftClose size={17} />}</button><div><small>VOXX SMM <span>/</span> {adminArea ? "ADMIN" : "WORKSPACE"}</small><h1>{destination === "My orders" && detailId ? "Order details" : destination}</h1></div></div>
+      <header className="redesigned-topbar"><div className="head-left"><button aria-label="Open navigation" className="mobile-menu" onClick={() => setMobile(true)}><Menu size={20} /></button><button className="glass-sidebar-toggle glass-action" aria-label={collapsed ? "Expand navigation" : "Collapse navigation"} title={collapsed ? "Expand navigation" : "Collapse navigation"} aria-expanded={!collapsed} onClick={() => { const next = !collapsed; setCollapsed(next); localStorage.setItem("voxx-sidebar-collapsed", String(next)); }}>{collapsed ? <PanelLeftOpen size={17} /> : <PanelLeftClose size={17} />}</button><SectionIcon className="workspace-section-icon" size={23} aria-hidden="true" /><div><small>VOXX SMM <span>/</span> {adminArea ? "ADMIN" : "WORKSPACE"}</small><h1>{destination === "My orders" && detailId ? "Order details" : destination}</h1></div></div>
         <div className="glass-top-actions">
           <a href="/add-funds" className="glass-action" aria-label="Open wallet"><Wallet size={16} /><span><WalletLabel /></span></a>
           <a href={adminArea ? "/admin/notifications" : "/updates"} className="glass-action" aria-label="Workspace updates"><Bell size={16} /></a>
-          <button className="glass-action" aria-label="Space background" title="Space background" aria-pressed={space} onClick={() => { setSpace(!space); localStorage.setItem("voxx-space", space ? "off" : "on"); }}><Activity size={16} /></button>
+          <button className="glass-action" aria-label="Particle background" title={space ? "Turn particles off" : "Turn particles on"} aria-pressed={space} onClick={() => { setSpace(!space); localStorage.setItem("voxx-space", space ? "off" : "on"); }}>{space ? <Orbit size={17} /> : <Sparkles size={17} />}</button>
           <button className="glass-action theme-action" aria-label={light ? "Switch to dark theme" : "Switch to light theme"} onClick={() => { const next = !light; setLight(next); localStorage.setItem("voxx-theme", next ? "light" : "dark"); }}>{light ? <Moon size={16} /> : <Sun size={16} />}<span>{light ? "Dark" : "Light"}</span></button>
           {isAdmin && <a className="glass-action" href={adminArea ? "/dashboard" : "/admin"} onClick={(event) => { event.preventDefault(); navigateTo(adminArea ? "/dashboard" : "/admin"); }}><ShieldCheck size={16} /><span>{adminArea ? "Customer view" : "Admin controls"}</span></a>}
           <details className="workspace-account-menu" key={path}>

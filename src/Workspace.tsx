@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { useWalletDisplay } from "./WalletDisplay";
 import { db, money } from "./catalogue";
 
 type Row = Record<string, string | number | null>;
@@ -55,11 +56,12 @@ async function checkout(amount: number) {
   }).open();
 }
 export function Workspace({ page, user }: { page: string; user: string }) {
-  const [mode, setMode] = useState("test");
+  const { wallet, loading, refresh } = useWalletDisplay();
+  const mode = wallet?.mode;
   const [rows, show] = useState<Row[]>([]),
     [message, tell] = useState(""),
     [version, reload] = useState(0),
-    [balance, setBalance] = useState<number | null>(null),
+
     [busy, setBusy] = useState(false),
     [role, setRole] = useState("");
   useEffect(() => {
@@ -101,15 +103,8 @@ export function Workspace({ page, user }: { page: string; user: string }) {
       )
         q = q.eq("owner_id", user);
       if (page === "Wallet") {
-        const conf = await fetch("/api/payment")
-          .then((r) => r.json())
-          .catch(() => ({ mode: "test" }));
-        const walletMode = conf.mode === "live" ? "live" : "test";
-        if (active) setMode(walletMode);
-        q = q.eq("owner_id", user).eq("mode", walletMode);
-        const b = await db!.rpc("voxx_balance", { wallet_mode: walletMode });
-        if (b.error) throw b.error;
-        if (active) setBalance(Number(b.data));
+        if (!mode) { if (active) show([]); return; }
+        q = q.eq("owner_id", user).eq("mode", mode);
       }
       const r = await q;
       if (r.error) throw r.error;
@@ -122,7 +117,7 @@ export function Workspace({ page, user }: { page: string; user: string }) {
     return () => {
       active = false;
     };
-  }, [page, user, version]);
+  }, [page, user, version, mode]);
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!db) return;
@@ -239,8 +234,9 @@ export function Workspace({ page, user }: { page: string; user: string }) {
         <>
           <h3>
             {mode === "test" ? "Test wallet" : "Wallet"}{" "}
-            {balance !== null && money(balance / 100)}
+            {wallet?.value ?? (loading ? "Loading…" : "Unavailable")}
           </h3>
+          {!wallet && !loading && <p>Could not verify the wallet balance. Use Refresh records to retry.</p>}
           {mode === "test" && <p>Test funds cannot pay for live orders.</p>}
           <form onSubmit={submit}>
             <label>
@@ -254,7 +250,7 @@ export function Workspace({ page, user }: { page: string; user: string }) {
                 required
               />
             </label>
-            <button disabled={busy}>Open {mode} checkout</button>
+            <button disabled={busy || !mode}>Open {mode} checkout</button>
           </form>
         </>
       )}
@@ -313,7 +309,7 @@ export function Workspace({ page, user }: { page: string; user: string }) {
         </form>
       )}
       <p role="status">{message}</p>
-      <button onClick={() => reload((v) => v + 1)}>Refresh records</button>
+      <button onClick={() => { if (page === "Wallet") refresh(); reload((v) => v + 1); }}>Refresh records</button>
       {rows.length === 0 ? (
         <p>No records to display.</p>
       ) : page === "Support" ? (

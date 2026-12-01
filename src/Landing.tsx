@@ -146,9 +146,7 @@ function HeroCarousel({ count, browse }: { count?: number; browse: () => void })
   const reduceMotion = useRef(false);
   useEffect(() => {
     reduceMotion.current = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reduceMotion.current) return;
-    const timer = window.setInterval(() => setActive((value) => (value + 1) % carouselSlides.length), 5600);
-    return () => window.clearInterval(timer);
+
   }, []);
   const slide = carouselSlides[active];
   const tilt = (event: PointerEvent<HTMLDivElement>) => {
