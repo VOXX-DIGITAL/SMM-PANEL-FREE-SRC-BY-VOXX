@@ -1327,3 +1327,61 @@ a { color: inherit; }
   .redesigned-app .service-detail-brand { align-items:flex-start; }
   .redesigned-app .service-spec-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
 }
+
+/* Keep platform marks white and crisp; blend platform color into the service row. */
+.redesigned-app .catalog .service-platform-emblem {
+  width:44px;
+  height:44px;
+  padding:9px;
+  border:1px solid #dce5ef;
+  border-radius:10px;
+  background:linear-gradient(150deg,#fff,#edf3fa)!important;
+  box-shadow:0 2px 7px #0209162c,inset 0 1px #fff;
+}
+.redesigned-app .catalog .service-platform-emblem .platform-logo {
+  width:24px;
+  height:24px;
+  filter:none;
+}
+.platform-service-instagram { --service-glow:#e84e86; }
+.platform-service-youtube { --service-glow:#ff3838; }
+.platform-service-tiktok { --service-glow:#4ccbd0; }
+.platform-service-facebook { --service-glow:#3387f6; }
+.platform-service-twitter { --service-glow:#9aa9b9; }
+.platform-service-spotify { --service-glow:#25b85c; }
+.platform-service-telegram { --service-glow:#32a9df; }
+.platform-service-twitch { --service-glow:#9b5aff; }
+.platform-service-discord { --service-glow:#6974ed; }
+.platform-service-reddit { --service-glow:#ff5a18; }
+.platform-service-soundcloud { --service-glow:#ff781f; }
+.platform-service-linkedin { --service-glow:#2682d5; }
+.platform-service-threads { --service-glow:#a7b6c5; }
+.platform-service-whatsapp { --service-glow:#25c76a; }
+.platform-service-website { --service-glow:#4c9bd6; }
+.platform-service-other { --service-glow:#ff7417; }
+.redesigned-app .catalog .service {
+  background:
+    linear-gradient(105deg,color-mix(in srgb,var(--service-glow,#ff7417) 40%,transparent),transparent 69%),
+    linear-gradient(135deg,#142d4adf,#0b1d35f2 78%);
+}
+.redesigned-app .catalog .service[aria-pressed="true"] {
+  background:
+    linear-gradient(105deg,color-mix(in srgb,var(--service-glow,#ff7417) 40%,transparent),transparent 72%),
+    linear-gradient(135deg,#173555ed,#0b1d35f5 78%);
+}
+.redesigned-app .catalog .service-copy small { color:#c0cede; }
+.redesigned-app .catalog .service-copy strong { color:#f7f9fc; text-shadow:0 1px 8px #07172c66; }
+.redesigned-app .catalog .service .service-rate { color:#ffad70; text-shadow:0 1px 8px #07172c88; }
+.redesigned-app.light .catalog .service {
+  background:
+    linear-gradient(105deg,color-mix(in srgb,var(--service-glow,#ff7417) 18%,transparent),transparent 70%),
+    linear-gradient(135deg,#fff,#f1f5fa);
+}
+.redesigned-app.light .catalog .service[aria-pressed="true"] {
+  background:
+    linear-gradient(105deg,color-mix(in srgb,var(--service-glow,#ff7417) 24%,transparent),transparent 72%),
+    linear-gradient(135deg,#fff,#edf3f9);
+}
+.redesigned-app.light .catalog .service-copy strong { color:#172d47; text-shadow:none; }
+.redesigned-app.light .catalog .service-copy small { color:#50657d; }
+.redesigned-app.light .catalog .service .service-rate { color:#a84d0e; text-shadow:none; }
