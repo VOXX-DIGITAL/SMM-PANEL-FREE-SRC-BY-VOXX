@@ -280,11 +280,11 @@ export function RedesignedApp() {
     if (destination === "Account" || destination === "Settings") return <Account session={session} />;
     if (destination === "Services" || destination === "Providers") return <Services manage canWaive={isAdmin} />;
     if (destination === "Transactions") return <Workspace page="Payments" user={session?.user.id ?? ""} />;
-    if (destination === "Updates") return <Workspace page="Notifications" user={session?.user.id ?? ""} />;
+    if (destination === "Updates") return <Workspace page="Notifications" user={session?.user.id ?? ""} canPublishNotifications={false} />;
     if (destination === "Wallet") return <Workspace page="Wallet" user={session?.user.id ?? ""} />;
     if (destination === "Wallet ledger") return <Workspace page="Wallet ledger" user={session?.user.id ?? ""} />;
     if (destination === "My customers") return <Workspace page="My customers" user={session?.user.id ?? ""} />;
-    return <Workspace page={destination} user={session?.user.id ?? ""} />;
+    return <Workspace page={destination} user={session?.user.id ?? ""} canPublishNotifications={adminArea && destination === "Notifications"} />;
   };
 
   return <WalletDisplayProvider key={session?.user.id} route={path}><div className={`app nexus redesigned-app${light ? " light" : ""}${collapsed ? " sidebar-collapsed" : ""}`}>

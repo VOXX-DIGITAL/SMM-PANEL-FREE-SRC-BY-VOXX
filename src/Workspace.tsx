@@ -55,7 +55,7 @@ async function checkout(amount: number) {
     theme: { color: "#ff6900" },
   }).open();
 }
-export function Workspace({ page, user }: { page: string; user: string }) {
+export function Workspace({ page, user, canPublishNotifications = false }: { page: string; user: string; canPublishNotifications?: boolean }) {
   const { wallet, loading, refresh } = useWalletDisplay();
   const mode = wallet?.mode;
   const [rows, show] = useState<Row[]>([]),
@@ -159,6 +159,9 @@ export function Workspace({ page, user }: { page: string; user: string }) {
         if (r.error) throw r.error;
       }
       if (page === "Notifications") {
+        if (!canPublishNotifications || !["admin", "super_admin"].includes(role)) {
+          throw Error("Only an administrator can publish workspace updates.");
+        }
         const r = await db
           .from("voxx_notices")
           .insert({ title: data.get("title"), body: data.get("body") });
@@ -217,8 +220,9 @@ export function Workspace({ page, user }: { page: string; user: string }) {
           <button disabled={busy}>Save headline</button>
         </form>
       )}
-      {page === "Notifications" && ["super_admin", "admin"].includes(role) && (
-        <form onSubmit={submit}>
+      {page === "Notifications" && canPublishNotifications && ["super_admin", "admin"].includes(role) && (
+        <form className="notification-composer" onSubmit={submit}>
+          <div className="notification-composer-heading"><span>ADMIN PUBLISHING</span><h2>Share a workspace update</h2><p>This message appears in customer updates.</p></div>
           <label>
             Title
             <input name="title" required />

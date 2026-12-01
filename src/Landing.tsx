@@ -63,32 +63,51 @@ export function ParticleField({ className = "", stars = false }: { className?: s
       canvas.style.width = `${width}px`;
       canvas.style.height = `${height}px`;
       context.setTransform(ratio, 0, 0, ratio, 0, 0);
-      dots = Array.from({ length: Math.min(104, Math.floor(width / 12)) }, () => ({
+      dots = Array.from({ length: stars ? Math.min(260, Math.max(58, Math.floor(width / 5))) : Math.min(104, Math.floor(width / 12)) }, () => ({
         x: Math.random() * width,
         y: Math.random() * height,
-        vx: (Math.random() - 0.5) * 2.2,
-        vy: (Math.random() - 0.5) * 1.8,
-        size: Math.random() * 1.8 + 0.5,
-        alpha: Math.random() * 0.38 + 0.24,
-        trail: Math.random() * 34 + 22,
+        vx: stars ? (Math.random() - 0.5) * 0.52 : (Math.random() - 0.5) * 2.2,
+        vy: stars ? Math.random() * 1.35 + 0.42 : (Math.random() - 0.5) * 1.8,
+        size: stars ? Math.random() * 1.65 + 0.55 : Math.random() * 1.8 + 0.5,
+        alpha: stars ? Math.random() * 0.42 + 0.28 : Math.random() * 0.38 + 0.24,
+        trail: stars ? Math.random() * 42 + 12 : Math.random() * 34 + 22,
       }));
     };
     let previousTime: number | undefined;
     const draw = (time: number) => {
       const step = Math.min((time - (previousTime ?? time)) / (1000 / 60), 3);
       previousTime = time;
-      const scroll = stars ? window.scrollY : 0;
       context.clearRect(0, 0, width, height);
       dots.forEach((dot) => {
         if (stars) {
-          const depth = dot.size / 2.3;
-          dot.x = (dot.x + depth * step * 0.12) % width;
-          dot.y = (dot.y + depth * step * 0.28) % height;
-          const y = ((dot.y - scroll * depth * 0.24) % height + height) % height;
+          if (!reduced) {
+            dot.x = (dot.x + dot.vx * step + width) % width;
+            dot.y += dot.vy * step;
+            if (dot.y > height + dot.trail) {
+              dot.y = -dot.trail;
+              dot.x = Math.random() * width;
+            }
+          }
+          const tailX = dot.x - dot.vx * dot.trail;
+          const tailY = dot.y - dot.trail;
+          const trail = context.createLinearGradient(tailX, tailY, dot.x, dot.y);
+          trail.addColorStop(0, "rgba(149, 191, 235, 0)");
+          trail.addColorStop(0.74, `rgba(255, 145, 77, ${dot.alpha * 0.22})`);
+          trail.addColorStop(1, `rgba(255, 211, 166, ${dot.alpha})`);
           context.beginPath();
-          context.fillStyle = depth > 0.8 ? `rgba(255, 183, 122, ${dot.alpha})` : `rgba(203, 221, 242, ${dot.alpha})`;
-          context.arc(dot.x, y, 0.4 + depth * 0.9, 0, Math.PI * 2);
+          context.strokeStyle = trail;
+          context.lineWidth = Math.max(0.6, dot.size * 0.75);
+          context.lineCap = "round";
+          context.moveTo(tailX, tailY);
+          context.lineTo(dot.x, dot.y);
+          context.stroke();
+          context.beginPath();
+          context.fillStyle = `rgba(255, 221, 187, ${Math.min(0.9, dot.alpha + 0.22)})`;
+          context.shadowColor = "rgba(255, 132, 53, 0.78)";
+          context.shadowBlur = dot.size * 5;
+          context.arc(dot.x, dot.y, 0.45 + dot.size * 0.72, 0, Math.PI * 2);
           context.fill();
+          context.shadowBlur = 0;
           return;
         }
         if (!reduced) {

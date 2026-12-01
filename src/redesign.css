@@ -1101,3 +1101,199 @@ a { color: inherit; }
 .redesigned-app.light .glass-action:hover { border-color: #d47a37; background: #fff2e8; }
 .redesigned-app .workspace-wallet { overflow-wrap: anywhere; }
 .redesigned-app .workspace-particles { opacity: .95; }
+
+/* VOXX premium workspace: warm orange highlights over deep navy glass. */
+.redesigned-app {
+  --voxx-accent: #ff7417;
+  --voxx-accent-strong: #ff9447;
+  --voxx-ink: #f4f7fc;
+  --voxx-muted: #aebdd0;
+  --voxx-edge: #6884a444;
+  --voxx-glass: #0d2240c9;
+  font-family: Inter, "Segoe UI", ui-sans-serif, system-ui, sans-serif;
+}
+.redesigned-app .redesigned-topbar {
+  background: linear-gradient(110deg, #0a1a31eF, #102746d9 68%, #101e35eF);
+  border-color: #8098b333;
+  backdrop-filter: blur(18px) saturate(145%);
+  box-shadow: 0 12px 34px #02091440, inset 0 1px #ffffff14;
+}
+.redesigned-app .redesigned-content .panel,
+.redesigned-app .redesigned-content .stat,
+.redesigned-app .redesigned-content .glass-metric,
+.redesigned-app .redesigned-content .order-progress,
+.redesigned-app .redesigned-content .glass-scheduler,
+.redesigned-app .redesigned-content .service {
+  border: 1px solid #7694b34a;
+  border-radius: 17px;
+  background:
+    linear-gradient(145deg, #ffffff0d, transparent 38%),
+    radial-gradient(ellipse at 100% 0%, #ff74171a, transparent 44%),
+    linear-gradient(135deg, #122b4bdc, #091a31eF 76%);
+  box-shadow: 0 14px 34px #02091636, inset 0 1px #ffffff12, inset 0 -1px #050d1a55;
+  backdrop-filter: blur(16px) saturate(135%);
+}
+.redesigned-app .redesigned-content .panel { padding: clamp(18px, 2vw, 28px); }
+.redesigned-app .redesigned-content :is(h1,h2,h3,h4) { color: #f6f8fc; letter-spacing: -.025em; }
+.redesigned-app .redesigned-content :is(p,small,label,td) { line-height: 1.6; }
+.redesigned-app .redesigned-content button:not(.nav):not(.service):not(.mobile-menu):not(.mobile-close):not(.glass-sidebar-toggle),
+.redesigned-app .glass-top-actions .glass-action {
+  min-height: 44px;
+  padding: 10px 16px;
+  border: 1px solid #ff9a5548;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #ff9a4e, #f56a12 72%, #df5109);
+  box-shadow: 0 7px 18px #ff741724, inset 0 1px #fff7;
+  color: #07172c;
+  font-size: .88rem;
+  font-weight: 750;
+  transition: transform .18s ease, box-shadow .18s ease, filter .18s ease;
+}
+.redesigned-app .redesigned-content button:not(.nav):not(.service):not(:disabled):hover,
+.redesigned-app .glass-top-actions .glass-action:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.06);
+  box-shadow: 0 11px 24px #ff741738, inset 0 1px #fff9;
+}
+.redesigned-app .redesigned-content button:not(.nav):not(.service):active { transform: translateY(0); }
+.redesigned-app .glass-top-actions .glass-action svg { color: currentColor!important; }
+.redesigned-app .glass-top-actions .glass-action {
+  border-color: #7698b363;
+  background: linear-gradient(145deg,#21466bdc,#102543ee);
+  color: #ffac70;
+  box-shadow: inset 0 1px #ffffff21, 0 7px 16px #02091635;
+}
+.redesigned-app .glass-top-actions .glass-action:hover {
+  border-color: #ff984f;
+  background: linear-gradient(145deg,#ff9a4e,#f56a12);
+  color: #07172c;
+}
+.redesigned-app .catalog-heading { align-items: end; margin-block: 7px 20px; }
+.redesigned-app .catalog-heading h2 { font-size: clamp(1.45rem, 2.3vw, 1.9rem); }
+.redesigned-app .catalog-heading > span { color: #ffb07b; font-size: .82rem; font-weight: 700; }
+.redesigned-app .catalog-layout { gap: 18px; }
+.redesigned-app .catalog-layout > .panel { padding: clamp(14px, 1.8vw, 23px); }
+.redesigned-app .catalog .platform-filter button {
+  min-height: 47px;
+  padding: 7px 12px!important;
+  border-radius: 12px!important;
+  border-color: #7793b344!important;
+  background: linear-gradient(145deg,#173454df,#0b1d35eF)!important;
+  color: #dce7f4!important;
+  font-size: .78rem;
+  box-shadow: inset 0 1px #ffffff12, 0 4px 12px #02091422;
+}
+.redesigned-app .catalog .platform-filter button.selected {
+  color: #fff5ec!important;
+  border-color: #ff984fc9!important;
+  background: linear-gradient(135deg,#ff741744,#112844)!important;
+  box-shadow: inset 3px 0 #ff7417, 0 7px 18px #ff74171d;
+}
+.redesigned-app .platform-filter .platform-mark,
+.redesigned-app .catalog .platform-filter .platform-mark {
+  border: 1px solid #ffffff55;
+  box-shadow: inset 0 1px #ffffff70, 0 3px 8px #02091444;
+}
+.redesigned-app .catalog .service {
+  display: grid;
+  grid-template-columns: 48px minmax(0,1fr) auto;
+  gap: 14px;
+  align-items: center;
+  min-height: 84px;
+  margin: 9px 0;
+  padding: 13px 16px;
+  color: #eff5fc;
+  text-align: left;
+  transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease;
+}
+.redesigned-app .catalog .service:hover {
+  transform: translateY(-2px);
+  border-color: #ff9d5c9c;
+  box-shadow: 0 14px 28px #02091648, inset 0 1px #ffffff1b;
+}
+.redesigned-app .catalog .service[aria-pressed="true"] {
+  border-color: #ff9d5c;
+  background: linear-gradient(125deg,#ff741724,#14304edc 60%,#091a31);
+  box-shadow: inset 3px 0 #ff7417, 0 12px 26px #ff74171a;
+}
+.redesigned-app .catalog .service-copy { min-width: 0; text-align: left; }
+.redesigned-app .catalog .service-copy small { color: #aebed1; font-size: .75rem; }
+.redesigned-app .catalog .service-copy strong { display: block; margin-top: 4px; color: #f2f6fc; font-size: .94rem; line-height: 1.45; }
+.redesigned-app .catalog .service .service-rate { flex-shrink: 0; color: #ff9a53; text-align: right; font-size: 1rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.redesigned-app .catalog .service-rate small { display: block; color: #aebed1; font-size: .72rem; font-weight: 600; }
+.redesigned-app .service-platform-emblem {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  padding: 10px;
+  border: 1px solid #ffffff5c;
+  border-radius: 14px;
+  box-shadow: inset 0 1px #ffffff8c, 0 6px 14px #02091655;
+}
+.redesigned-app .service-platform-emblem .platform-logo { width: 25px; height: 25px; filter: drop-shadow(0 1px 2px #00101e80); }
+.redesigned-app .service-platform-emblem.instagram { background: linear-gradient(140deg,#ffd17a,#f45283 52%,#6942cc)!important; }
+.redesigned-app .service-platform-emblem.youtube { background: linear-gradient(140deg,#ff877c,#f32925 60%,#bd101e)!important; }
+.redesigned-app .service-platform-emblem.tiktok { background: linear-gradient(140deg,#435465,#131b27 62%,#f03f68)!important; }
+.redesigned-app .service-platform-emblem.facebook { background: linear-gradient(140deg,#69a9ff,#1877f2 65%,#1152b4)!important; }
+.redesigned-app .service-platform-emblem.twitter { background: linear-gradient(140deg,#748293,#172335 70%,#080c12)!important; }
+.redesigned-app .service-platform-emblem.spotify { background: linear-gradient(140deg,#9beb91,#1db954 60%,#08753a)!important; }
+.redesigned-app .service-platform-emblem.telegram { background: linear-gradient(140deg,#a3e8ff,#31aee6 62%,#0873ad)!important; }
+.redesigned-app .service-platform-emblem.twitch { background: linear-gradient(140deg,#d7a7ff,#9146ff 60%,#4b1d9a)!important; }
+.redesigned-app .service-platform-emblem.discord { background: linear-gradient(140deg,#aab0ff,#5865f2 60%,#343fa5)!important; }
+.redesigned-app .service-platform-emblem.reddit { background: linear-gradient(140deg,#ffb68a,#ff4500 60%,#ad2100)!important; }
+.redesigned-app .service-platform-emblem.soundcloud { background: linear-gradient(140deg,#ffd27f,#ff6d19 60%,#ce3d00)!important; }
+.redesigned-app .service-platform-emblem.linkedin { background: linear-gradient(140deg,#9bd5ff,#0a66c2 62%,#074383)!important; }
+.redesigned-app .service-platform-emblem.threads { background: linear-gradient(140deg,#b2bbc8,#242936 62%,#090c12)!important; }
+.redesigned-app .service-platform-emblem.whatsapp { background: linear-gradient(140deg,#a6f0bd,#25d366 60%,#08833c)!important; }
+.redesigned-app .service-platform-emblem.website { background: linear-gradient(140deg,#b8ddff,#4188ca 60%,#194e82)!important; }
+.redesigned-app .service-platform-emblem.other { background: linear-gradient(140deg,#ffd0a3,#ff7417 60%,#a63c08)!important; }
+.redesigned-app:not(.light) .notification-composer { gap: 15px; padding: 22px; border: 1px solid #7897b44c; border-radius: 18px; background: linear-gradient(145deg,#ffffff0d,transparent 35%),radial-gradient(ellipse at 100% 0%,#ff74171b,transparent 43%),#0b203bd9; box-shadow: 0 14px 32px #0209163a,inset 0 1px #ffffff15; }
+.redesigned-app .notification-composer-heading { display: grid; gap: 6px; margin-bottom: 3px; }
+.redesigned-app .notification-composer-heading > span { color: #ff9a53; font-size: .72rem; font-weight: 800; letter-spacing: .14em; }
+.redesigned-app .notification-composer-heading h2 { margin: 0; font-size: 1.45rem; }
+.redesigned-app .notification-composer-heading p { margin: 0; color: #afbed1; }
+.redesigned-app .notification-composer label { display: grid; gap: 9px; color: #e8eef7; font-size: .94rem; font-weight: 700; }
+.redesigned-app .notification-composer :is(input,textarea) { width: 100%; min-height: 52px; padding: 13px 15px; border: 1px solid #7693b34f; border-radius: 13px; background: #07172bcf; color: #f4f7fc; font: inherit; font-weight: 450; box-shadow: inset 0 2px 8px #02091635; }
+.redesigned-app .notification-composer textarea { min-height: 190px; line-height: 1.65; resize: vertical; }
+.redesigned-app .notification-composer :is(input,textarea):focus { border-color: #ff9a53; box-shadow: 0 0 0 3px #ff741724,inset 0 2px 8px #02091635; outline: 0; }
+.redesigned-app .table-wrap { overflow: auto; border: 1px solid #7693b343; border-radius: 15px; background: #07172b77; }
+.redesigned-app .table-wrap table { min-width: 580px; }
+.redesigned-app .redesigned-content :is(input,select,textarea) { accent-color: #ff7417; }
+.redesigned-app .redesigned-content :is(input:not([type=checkbox]),select,textarea) { border-radius: 12px; font-size: .92rem; }
+.redesigned-app.light { --voxx-ink:#152b45; --voxx-muted:#50657d; }
+.redesigned-app.light .redesigned-content .panel,
+.redesigned-app.light .redesigned-content .stat,
+.redesigned-app.light .redesigned-content .glass-metric,
+.redesigned-app.light .redesigned-content .order-progress,
+.redesigned-app.light .redesigned-content .glass-scheduler {
+  color: #172d47;
+  border-color: #b8c9dc;
+  background: linear-gradient(145deg,#ffffffed,#f2f6fced 72%,#e9f1f9ed);
+  box-shadow: 0 12px 28px #17375914,inset 0 1px #ffffff;
+}
+.redesigned-app.light .redesigned-content :is(h1,h2,h3,h4) { color: #152b45; }
+.redesigned-app.light .catalog .service { color:#172d47; background:linear-gradient(140deg,#ffffffec,#f0f5faeF); }
+.redesigned-app.light .catalog .service-copy strong { color:#172d47; }
+.redesigned-app.light .catalog .service-copy small,.redesigned-app.light .catalog .service-rate small { color:#536982; }
+.redesigned-app.light .catalog .service[aria-pressed="true"] { color:#172d47; background:linear-gradient(125deg,#fff0e3,#f4f7fb); }
+.redesigned-app.light .catalog .platform-filter button { color:#263e59!important; background:linear-gradient(145deg,#fff,#edf3f9)!important; border-color:#c3d2e1!important; }
+.redesigned-app.light .catalog .platform-filter button.selected { color:#7a3506!important; background:linear-gradient(135deg,#ffeadb,#fff8f2)!important; border-color:#ee995c!important; }
+.redesigned-app.light .notification-composer { background:linear-gradient(145deg,#ffffff,#f0f5fa); border-color:#bdccdc; }
+.redesigned-app.light .notification-composer-heading h2,.redesigned-app.light .notification-composer label { color:#18324e; }
+.redesigned-app.light .notification-composer-heading p { color:#516981; }
+.redesigned-app.light .notification-composer :is(input,textarea) { color:#172d47; background:#fff; border-color:#b8c9dc; }
+.redesigned-app.light .table-wrap { background:#f8fbfe; border-color:#c1d0df; }
+@media (max-width: 620px) {
+  .redesigned-app .catalog .service { grid-template-columns:42px minmax(0,1fr) auto; gap:10px; min-height:76px; padding:11px; }
+  .redesigned-app .service-platform-emblem { width:40px; height:40px; padding:8px; border-radius:12px; }
+  .redesigned-app .service-platform-emblem .platform-logo { width:22px; height:22px; }
+  .redesigned-app .catalog .service-copy strong { font-size:.84rem; }
+  .redesigned-app .catalog .service .service-rate { font-size:.85rem; }
+  .redesigned-app .notification-composer { padding:16px; }
+  .redesigned-app .notification-composer textarea { min-height:160px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .redesigned-app .redesigned-content button:not(.nav):not(.service),
+  .redesigned-app .redesigned-content .service { transition:none; }
+}

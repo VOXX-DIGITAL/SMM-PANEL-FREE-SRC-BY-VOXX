@@ -47,6 +47,9 @@ function servicePlatform(service: Service): PlatformName | "Other" {
   const text = `${service.category} ${service.name}`;
   return platforms.find(([, pattern]) => pattern.test(text))?.[0] ?? "Other";
 }
+function servicePlatformSlug(service: Service) {
+  return platforms.find(([, pattern]) => pattern.test(`${service.category} ${service.name}`))?.[3] ?? "other";
+}
 
 export function Services({
   manage = false,
@@ -306,19 +309,20 @@ export function Services({
                 </label>
               ) : list.slice(page * 24, page * 24 + 24).map((s) => (
                 <button
-                  className="service"
+                  className={`service platform-service platform-service-${servicePlatformSlug(s)}`}
                   aria-pressed={s.id === choice}
                   key={s.id}
                   onClick={() => pick(s)}
                 >
-                  <div>
+                  <span className={`service-platform-emblem platform-mark ${servicePlatformSlug(s)}`} aria-hidden="true"><PlatformLogo name={servicePlatformSlug(s)} /></span>
+                  <div className="service-copy">
                     <small>
                       {s.category} · #{s.id}
                       {s.visible === false ? " · Hidden" : ""}
                     </small>
                     <strong>{s.name}</strong>
                   </div>
-                  <span>
+                  <span className="service-rate">
                     {money(s.price)}
                     <small>
                       {s.type === "Default" ? " / 1,000" : "listed rate"}
