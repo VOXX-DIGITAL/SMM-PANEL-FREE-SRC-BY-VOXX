@@ -30,9 +30,9 @@ type NavItem = { label: string; href: string; icon: typeof LayoutDashboard };
 function navGroup(item: NavItem, admin: boolean) {
   if (admin) {
     if (["/admin", "/admin/analytics"].includes(item.href)) return "OVERVIEW";
-    if (["/admin/orders", "/admin/new-order", "/admin/campaigns"].includes(item.href)) return "ORDERS & SCHEDULES";
+    if (["/admin/orders", "/admin/new-order", "/admin/campaigns"].includes(item.href)) return "ORDERS & DRIP FEED";
     if (["/admin/services", "/admin/providers", "/admin/pricing", "/admin/sync-history", "/admin/worker"].includes(item.href)) return "CATALOGUE & OPERATIONS";
-    if (item.href === "/admin/scheduler") return "ORDERS & SCHEDULES";
+    if (item.href === "/admin/scheduler") return "ORDERS & DRIP FEED";
     if (["/admin/users", "/admin/reseller-keys", "/admin/storefronts"].includes(item.href)) return "ACCOUNTS";
     if (["/admin/transactions", "/admin/payments"].includes(item.href)) return "MONEY";
     if (["/admin/tickets", "/admin/notifications"].includes(item.href)) return "SUPPORT";
@@ -57,7 +57,7 @@ const customerNav: NavItem[] = [
   { label: "Mass order", href: "/mass-order", icon: FileStack },
   { label: "Drip Feed", href: "/drip-feed", icon: Droplets },
   { label: "Refill", href: "/refill", icon: RotateCcw },
-  { label: "Schedules", href: "/campaigns", icon: CalendarClock },
+  { label: "Drip Feed history", href: "/campaigns", icon: CalendarClock },
   { label: "Add funds", href: "/add-funds", icon: Wallet },
   { label: "Transactions", href: "/transactions", icon: CreditCard },
   { label: "Affiliates", href: "/affiliates", icon: Users },
@@ -96,7 +96,7 @@ const adminNav: NavItem[] = [
   { label: "Payment bypass", href: "/admin/payment-bypass", icon: ShieldCheck },
   { label: "Payments", href: "/admin/payments", icon: CreditCard },
   { label: "Support", href: "/admin/tickets", icon: LifeBuoy },
-  { label: "Schedules", href: "/admin/campaigns", icon: CalendarClock },
+  { label: "Drip Feed history", href: "/admin/campaigns", icon: CalendarClock },
   { label: "Notifications", href: "/admin/notifications", icon: Bell },
   { label: "Audit", href: "/admin/audit", icon: ShieldCheck },
 ];
@@ -105,8 +105,8 @@ const routeLabels: Record<string, string> = {
   "/dashboard": "Overview", "/admin": "Overview", "/services": "Service catalogue",
   "/new-order": "New order", "/admin/new-order": "New order",
   "/orders": "My orders", "/admin/orders": "Orders", "/mass-order": "Mass order",
-  "/drip-feed": "Drip Feed", "/refill": "Refill", "/campaigns": "Schedules",
-  "/admin/campaigns": "Schedules", "/add-funds": "Wallet",
+  "/drip-feed": "Drip Feed", "/refill": "Refill", "/campaigns": "Drip Feed history",
+  "/admin/campaigns": "Drip Feed history", "/add-funds": "Wallet",
   "/transactions": "Payments", "/admin/transactions": "Wallet ledger",
   "/tickets": "Support", "/admin/tickets": "Support", "/account": "Account",
   "/admin/account": "Settings", "/notifications": "Notifications",
@@ -264,7 +264,7 @@ export function RedesignedApp() {
     if (destination === "Mass order") return <MassOrder />;
     if (destination === "Refill") return <RefillPage user={session?.user.id ?? ""} />;
     if (destination === "My orders" || destination === "Orders") return <section className="panel"><div className="panel-title"><h2>{detailId ? "Order details" : "Order history"}</h2>{detailId && <a href={adminArea ? "/admin/orders" : "/orders"}>All orders</a>}</div><Orders key={[detailId, session?.user.id, isAdmin].join("-")} detail={detailId || undefined} manage={adminArea} user={session?.user.id} /></section>;
-    if (destination === "Schedules") return <Campaigns admin={adminArea} user={session?.user.id ?? ""} />;
+    if (destination === "Drip Feed history") return <Campaigns admin={adminArea} user={session?.user.id ?? ""} />;
     if (destination === "Reseller keys") return <PartnerAdmin />;
     if (destination === "Payment bypass" && adminArea) return <AdminKeyword />;
     if (destination === "Drip Feed settings" || destination === "Pricing") return <Rules schedule={destination === "Drip Feed settings"} />;

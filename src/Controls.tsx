@@ -1,9 +1,6 @@
-import { BalanceAfter } from "./WalletDisplay";
 import { useEffect, useState } from "react";
-import { bookOrder, WaiverField } from "./booking";
 import { PacedForm } from "./Pacing";
 import { DripFeedAdmin } from "./DripFeedAdmin";
-import { ConfirmedProgress } from "./ProgressGraph";
 import { db, money } from "./catalogue";
 export function Rules({ schedule }: { schedule: boolean }) {
   return schedule ? <DripFeedAdmin /> : <PricingRules />;
@@ -87,36 +84,20 @@ function PricingRules() {
     </section>
   );
 }
-type Rule = {
-  min_minutes: number;
-  max_minutes: number;
-  max_runs: number;
-  fee_inr: number;
-};
 export function Schedule({
   service,
   minimum,
-  maximum,
   waived,
-  price,
   linkPlaceholder = "https://your-public-profile-or-post-link",
 }: {
   service: number;
   minimum: number;
-  maximum: number;
   waived: boolean;
-  price: number;
   linkPlaceholder?: string;
 }) {
-  const [mode, setMode] = useState("smart"),
-    [confirmed, confirmOrder] = useState<{ id: string; units: number } | null>(
-      null,
-    );
   const [adaptive, setAdaptive] = useState<boolean | null | undefined>(
       undefined,
-    ),
-    [qty, setQty] = useState(String(Math.max(1, minimum)));
-  const units = Number(qty);
+    );
   useEffect(() => {
     let active = true;
     db?.from("voxx_pacing")
@@ -130,179 +111,33 @@ export function Schedule({
       active = false;
     };
   }, [service]);
-  const [rule, setRule] = useState<Rule | null>(null),
-    [msg, tell] = useState(""),
-    [runs, setRuns] = useState(1),
-    [busy, setBusy] = useState(false);
+  const [qty, setQty] = useState(String(Math.max(1, minimum)));
+  const units = Number(qty);
+  const [ruleAvailable, setRuleAvailable] = useState<boolean | null>(null);
   useEffect(() => {
     let active = true;
     db?.from("voxx_schedule_rules")
-      .select("min_minutes,max_minutes,max_runs,fee_inr")
+      .select("service_id")
       .eq("service_id", service)
       .maybeSingle()
       .then((r) => {
-        if (active) setRule(r.data);
+        if (active) setRuleAvailable(!!r.data && !r.error);
       });
     return () => {
       active = false;
     };
   }, [service]);
   if (adaptive === undefined) return <p>Loading pacing policy...</p>;
-  if (!rule || adaptive === false)
+  if (ruleAvailable === null) return <p>Checking Drip Feed settings…</p>;
+  if (!ruleAvailable || adaptive === false)
     return <div className="drip-unavailable"><strong>Drip Feed isn’t enabled for this service yet.</strong><p>Choose a service marked “Drip Feed available” or ask an admin to enable this service in Drip Feed settings.</p></div>;
-  const quantityField = (
-    <label>
-      {adaptive && mode === "smart"
-        ? "Total order quantity"
-        : "Quantity per run"}
-      <input
-        required
-        type="number"
-        step="1"
-        min={minimum}
-        max={adaptive ? undefined : maximum}
-        value={qty}
-        onChange={(e) => setQty(e.target.value)}
-      />
-    </label>
-  );
-  if (
-    !Number.isSafeInteger(units) ||
-    units < 1 ||
-    (!adaptive && (units < minimum || units > maximum))
-  )
-    return (
-      <>
-        {quantityField}
-        <p>Enter a valid whole quantity.</p>
-      </>
-    );
-  const selector = adaptive && (
-    <label>
-      Schedule mode
-      <select value={mode} onChange={(e) => setMode(e.target.value)}>
-        <option value="smart">Smart scheduling</option>
-        <option value="manual">Manual advanced · fixed intervals</option>
-      </select>
-    </label>
-  );
-  if (adaptive && mode === "smart")
-    return (
-      <>
-        {quantityField}
-        {selector}
-        <PacedForm waived={waived} service={service} units={units} linkPlaceholder={linkPlaceholder} />
-      </>
-    );
-  const perRun = Math.round((price * units) / 10) / 100;
+  if (!Number.isSafeInteger(units) || units < minimum)
+    return <><label>Total order quantity<input required type="number" step="1" min={minimum} value={qty} onChange={(event) => setQty(event.target.value)} /></label><p>Enter a whole quantity of at least {minimum.toLocaleString()} units.</p></>;
   return (
-    <details open>
-      <summary>Manual advanced scheduling</summary>
-      {selector}
-      {quantityField}
-      <form
-        onSubmit={async (e) => {
-          e.preventDefault();
-          const f = new FormData(e.currentTarget);
-          setBusy(true);
-          try {
-            const start = new Date(String(f.get("start"))).toISOString();
-            const target = String(f.get("url"));
-            const minutes = Number(f.get("minutes"));
-            const user = (await db!.auth.getSession()).data.session?.user.id;
-            if (!user) throw Error("Sign in required");
-            const key = JSON.stringify([
-              "campaign", waived,
-              user,
-              service,
-              start,
-              target,
-              minutes,
-              runs,
-              units,
-              price,
-              rule.fee_inr,
-            ]);
-            const token = sessionStorage.getItem(key) ?? crypto.randomUUID();
-            sessionStorage.setItem(key, token);
-            const r = await bookOrder("voxx_schedule", {
-              service_number: service,
-              target_url: target,
-              units,
-              token,
-              expected_total: perRun,
-              start_at: start,
-              minutes,
-              runs,
-              expected_fee: rule.fee_inr,
-            }, f, waived);
-            if (r.error) throw r.error;
-            if (r.sandbox) {
-              sessionStorage.removeItem(key);
-              tell("Sandbox preview complete. No payment, database schedule, or provider request was created.");
-            } else if (r.data) {
-              sessionStorage.removeItem(key);
-              confirmOrder({ id: r.data, units: units * runs });
-              tell(waived
-                ? "Admin schedule submitted. VOXX wallet charge skipped; connected provider balance may be used."
-                : "Schedule sent for approval.");
-            } else {
-              throw Error("Schedule response was empty.");
-            }
-          } catch (e) {
-            tell((e as Error).message);
-          } finally {
-            setBusy(false);
-          }
-        }}
-      >
-        <label>
-          Target URL
-          <input name="url" type="url" pattern="https://.*" placeholder={linkPlaceholder} required />
-        </label>
-        <label>
-          Start in your local time
-          <input type="datetime-local" name="start" required />
-        </label>
-        <label>
-          Runs
-          <input
-            type="number"
-            min="1"
-            max={rule.max_runs}
-            required
-            value={runs}
-            onChange={(e) => setRuns(Number(e.target.value))}
-          />
-        </label>
-        <label>
-          Interval (minutes)
-          <input
-            type="number"
-            name="minutes"
-            min={rule.min_minutes}
-            max={rule.max_minutes}
-            defaultValue={rule.min_minutes}
-            required
-          />
-        </label>
-        <p>
-          {units} units per run · {money(perRun * runs + Number(rule.fee_inr))}{" "}
-          including {money(Number(rule.fee_inr))} scheduling fee.
-        </p>
-        <BalanceAfter charge={waived ? 0 : perRun * runs + Number(rule.fee_inr)} />
-        {waived && <WaiverField />}
-        <button disabled={busy}>{waived ? "Submit admin schedule · skip wallet" : "Request schedule approval"}</button>
-        <p>{msg}</p>
-      </form>
-      {confirmed && (
-        <ConfirmedProgress
-          key={confirmed.id}
-          id={confirmed.id}
-          requested={confirmed.units}
-        />
-      )}
-    </details>
+    <>
+      <label>Total order quantity<input required type="number" step="1" min={minimum} value={qty} onChange={(event) => setQty(event.target.value)} /></label>
+      <PacedForm waived={waived} service={service} units={units} linkPlaceholder={linkPlaceholder} />
+    </>
   );
 }
 type Campaign = {
@@ -346,13 +181,13 @@ export function Campaigns({ admin, user }: { admin: boolean; user: string }) {
   }, [user, admin, v]);
   return (
     <section className="panel">
-      <button onClick={() => refresh(v + 1)}>Refresh schedules</button>
+      <button onClick={() => refresh(v + 1)}>Refresh Drip Feed history</button>
       <p role="status">{msg}</p>
-      {!rows.length && <p>No schedules to display.</p>}
+      {!rows.length && <p>No Drip Feed orders to display.</p>}
       {rows.map((c) => (
         <article key={c.id}>
           <h3>Service #{c.service_id}</h3>
-          {c.wallet_waived && <p>Admin schedule · wallet charge {money(0)}</p>}
+          {c.wallet_waived && <p>Admin Drip Feed · wallet charge {money(0)}</p>}
           <p>
             {c.state} ·{" "}
             {c.pacing_quote

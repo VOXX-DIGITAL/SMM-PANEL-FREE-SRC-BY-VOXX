@@ -199,13 +199,17 @@ export function Services({
     if (!campaign || dripFeed || !requestedService || selected?.id !== requestedService) return;
     requestAnimationFrame(() => document.getElementById("order-entry")?.scrollIntoView({ block: "start", behavior: "smooth" }));
   }, [campaign, dripFeed, selected?.id]);
-  const [delivery, setDelivery] = useState<"single" | "schedule">(
-    dripFeed ? "schedule" : "single",
+  const [delivery, setDelivery] = useState<"single" | "drip">(
+    dripFeed || campaign ? "drip" : "single",
   );
+  useEffect(() => {
+    if (!campaign || dripFeed || !selected || scheduledIds === null) return;
+    setDelivery(scheduledIds.has(selected.id) ? "drip" : "single");
+  }, [campaign, dripFeed, selected?.id, scheduledIds]);
   const [internal, setInternal] = useState(false);
   const waived = canWaive && internal;
   const scheduled =
-    data?.source === "live" && (campaign || draft) && delivery === "schedule";
+    data?.source === "live" && (campaign || draft) && delivery === "drip";
   const valid =
     selected &&
     quantity !== "" &&
@@ -330,7 +334,7 @@ export function Services({
               </div>
               {(dripFeed || campaign) && scheduledIds === null && <p role="status">Checking Drip Feed availability…</p>}
               {scheduleError && <p role="alert">{scheduleError}</p>}
-              <p aria-live="polite">{list.length} matching {dripFeed ? "scheduled services" : "services"}</p>
+              <p aria-live="polite">{list.length} matching {dripFeed ? "Drip Feed services" : "services"}</p>
               {list.slice(page * 24, page * 24 + 24).map((s) => (
                 <button
                   className={`service platform-service platform-service-${servicePlatformSlug(s)}`}
@@ -354,7 +358,7 @@ export function Services({
                   </span>
                 </button>
               ))}
-              {!list.length && scheduledIds !== null && <p>{dripFeed ? "No services are currently enabled for scheduled Drip Feed." : "Try another name or category."}</p>}
+              {!list.length && scheduledIds !== null && <p>{dripFeed ? "No services are currently enabled for Drip Feed." : "Try another name or category."}</p>}
               {list.length > 24 && (
                 <div className="pager">
                   <button disabled={!page} onClick={() => setPage(page - 1)}>
@@ -425,12 +429,12 @@ export function Services({
                               value={delivery}
                               onChange={(e) =>
                                 setDelivery(
-                                  e.target.value as "single" | "schedule",
+                                  e.target.value as "single" | "drip",
                                 )
                               }
                             >
-                              <option value="schedule">
-                                Scheduled order
+                              <option value="drip">
+                                Drip Feed · smart pacing
                               </option>
                               <option value="single">Single order</option>
                             </select>
@@ -443,8 +447,6 @@ export function Services({
                             key={[selected.id, waived].join("-")}
                             service={selected.id}
                             minimum={selected.min}
-                            maximum={selected.max}
-                            price={selected.price}
                             linkPlaceholder={serviceLinkPlaceholder(selected)}
                           />
                         ) : (
@@ -482,11 +484,11 @@ export function Services({
                       {!campaign && !draft && (
                         <button
                           onClick={() => {
-                            setDelivery("schedule");
+                            setDelivery("drip");
                             setDraft(true);
                           }}
                         >
-                          Schedule this order
+                          Set up Drip Feed
                         </button>
                       )}
                       {data.source === "live" &&

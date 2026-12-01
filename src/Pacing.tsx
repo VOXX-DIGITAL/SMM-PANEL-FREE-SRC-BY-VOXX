@@ -32,7 +32,7 @@ const fields: [
   ["target_gap", "Preferred spacing (minutes)", 1, 10080],
   ["qty_variation", "Batch size variation (%)", 0, 90],
   ["time_variation", "Interval variation (%)", 0, 90],
-  ["max_duration", "Longest schedule (minutes)", 1, 525600],
+  ["max_duration", "Longest Drip Feed (minutes)", 1, 525600],
   ["fast_pace_fee", "Fast pace fee (INR)", 0, 99999999],
 ];
 type EditablePolicyKey = (typeof fields)[number][0];
@@ -142,7 +142,7 @@ export function PaceAdmin({ service }: { service: number }) {
           }}
         >
           <p>
-            These settings work together with the service’s run and interval limits above. Slow is the regular target; Medium is the fastest allowed target. VOXX also caps speed using provider capacity and recent completion data. Batch and interval variation add controlled changes to each run. The schedule fee is charged once; Fast may add the configured fast-pace fee.
+            These settings work together with the service’s run and interval limits above. Slow is the regular target; Medium is the fastest allowed target. VOXX also caps speed using provider capacity and recent completion data. Batch and interval variation add controlled changes to each run. The Drip Feed fee is charged once; Fast may add the configured fast-pace fee.
           </p>
           <div className="pace-admin-presets" aria-label="Fill timing preset values">
             <span><Sparkles size={15} /> Fill a starting preset</span>
@@ -157,7 +157,7 @@ export function PaceAdmin({ service }: { service: number }) {
               name="enabled"
               defaultChecked={config?.enabled ?? true}
             />{" "}
-            Enable variable schedules and dispatch
+            Enable Smart Drip Feed and dispatch
           </label>
           <label>
             Verified provider capacity (units/hour, optional)
@@ -309,17 +309,23 @@ export function PacedForm({
   const recommended = ranked[0];
   return (
     <section className="paced-form" aria-label="Variable order pacing">
-      <h3>Smart schedule</h3>
-      <p>
-        Choose how long VOXX spreads the order submissions. Times below are
-        measured from the first batch.
-      </p>
-      <div className="pace-presets" role="group" aria-label="Drip-feed preset">
+      <section className="drip-about" aria-labelledby="drip-about-title">
+        <div className="drip-about-heading"><small>ABOUT VOXX DRIP FEED</small><h3 id="drip-about-title">How paced delivery works</h3><p>VOXX splits one order into smaller batches and spaces them over time. The plan starts after you submit and uses this service’s enabled limits.</p></div>
+        <ol className="drip-about-steps">
+          <li><b>Choose a pace</b><span>Slow &amp; safe, Balanced, or Fast adjusts the plan within provider limits.</span></li>
+          <li><b>Personalize</b><span>Adjust quantity and time variation where the service allows it.</span></li>
+          <li><b>Review and submit</b><span>Check the price, batch times, quantities, and graph before confirming.</span></li>
+        </ol>
+        <p className="drip-organic-note"><strong>About organic results:</strong> Drip Feed controls how VOXX spaces order batches. It does not guarantee organic reach, engagement, or platform results.</p>
+      </section>
+      <h3>Choose your Drip Feed pace</h3>
+      <p>Each option updates the quote and batch graph together. All times are measured from the first batch.</p>
+      <div className="pace-presets" role="group" aria-label="Drip Feed pace">
         <button type="button" aria-pressed={pace === "slow"} className={pace === "slow" ? "selected" : ""} onClick={() => setPace("slow")}>Slow and safe</button>
         <button type="button" aria-pressed={pace === "medium"} className={pace === "medium" ? "selected" : ""} onClick={() => setPace("medium")}>Balanced</button>
         <button type="button" aria-pressed={pace === "fast"} className={pace === "fast" ? "selected" : ""} onClick={() => setPace("fast")}>Fast</button>
       </div>
-      {(loading || updating) && <p role="status">{loading ? "Calculating schedules…" : "Updating schedule preview…"}</p>}
+      {(loading || updating) && <p role="status">{loading ? "Calculating Drip Feed options…" : "Updating the Drip Feed preview…"}</p>}
       {!loading && (
         <>
           {(["slow", "medium", "fast"] as const).map((p) => {
@@ -344,7 +350,7 @@ export function PacedForm({
             <>
               <section className="jitter-controls" aria-label="Personalize delivery variation">
                 <h4>Personalize your delivery pattern</h4>
-                <p>VOXX randomizes batch sizes and gaps within this service’s verified limits. Adjust the variation; the quote, graph, and saved schedule update together.</p>
+                <p>VOXX varies batch sizes and gaps within this service’s enabled limits. The quote, graph, and submitted Drip Feed use the same pattern.</p>
                 <label>
                   Batch quantity variation <strong>{quantityVariation ?? q.qtyVariation}%</strong>
                   <input type="range" min="0" max={q.maxQtyVariation} step="1" value={quantityVariation ?? q.qtyVariation} onChange={(e) => setQuantityVariation(Number(e.target.value))} />
@@ -365,7 +371,7 @@ export function PacedForm({
               </p>
               <p>
                 Service rate {money(q.rate)} per 1,000 · service subtotal{" "}
-                {money(q.subtotal)}. Scheduling {money(q.baseFee)} +{" "}
+                {money(q.subtotal)}. Drip Feed fee {money(q.baseFee)} +{" "}
                 {money(q.hourFee)}/hour = {money(q.fee)}.
               </p>
               <BalanceAfter charge={waived ? 0 : q.total} />
@@ -390,7 +396,7 @@ export function PacedForm({
                 <div className="drip-chart-axis"><span>START</span><span>{q.quantity.toLocaleString()} planned units</span><span>FINISH</span></div>
                 <div className="drip-chart-timeline" aria-label="Batch times and quantity increases from order placement">{curve.filter((_, index) => index === 0 || index === curve.length - 1 || index % Math.max(1, Math.ceil(curve.length / 4)) === 0).map((point, index) => <span key={`${point.offset}-${index}`}><time>{point.offset === 0 ? "Order placed" : `+${duration(point.offset)}`}</time><b>+{point.uplift.toLocaleString()} <small>+{point.upliftPercent.toFixed(1)}%</small></b></span>)}</div>
               </section>
-              <div className="drip-run-preview"><strong>Schedule preview</strong><ol>{q.batches.slice(0, 5).map((batch, index) => <li key={`${batch.offset}-${index}`}><span>RUN {String(index + 1).padStart(2, "0")}</span><time>{duration(batch.offset)} from start</time><b>+{batch.quantity.toLocaleString()}</b></li>)}</ol>{q.batches.length > 5 && <small>+ {q.batches.length - 5} more runs in the schedule</small>}</div>
+              <div className="drip-run-preview"><strong>Drip Feed batch plan</strong><ol>{q.batches.slice(0, 5).map((batch, index) => <li key={`${batch.offset}-${index}`}><span>RUN {String(index + 1).padStart(2, "0")}</span><time>{duration(batch.offset)} from start</time><b>+{batch.quantity.toLocaleString()}</b></li>)}</ol>{q.batches.length > 5 && <small>+ {q.batches.length - 5} more batches</small>}</div>
               <details>
                 <summary>View batch times and quantities</summary>
                 <table>
@@ -433,13 +439,13 @@ export function PacedForm({
                       accepted: q,
                     }, f, waived);
                     if (r.error) throw r.error;
-                    if (!r.data) throw Error("Schedule response was empty.");
+                    if (!r.data) throw Error("Drip Feed response was empty.");
                     setBooked(true);
                     tell(r.sandbox
-                      ? "Sandbox preview complete. No payment, database schedule, or provider request was created."
+                      ? "Sandbox preview complete. No payment, database order, or provider request was created."
                       : waived
-                        ? "Admin schedule " + r.data + " submitted. VOXX wallet charge skipped; connected provider balance may be used."
-                        : "Schedule " + r.data + " is awaiting approval.");
+                      ? "Admin Drip Feed " + r.data + " submitted. VOXX wallet charge skipped; connected provider balance may be used."
+                      : "Drip Feed " + r.data + " is awaiting approval.");
                   } catch (e) {
                     tell((e as Error).message);
                   } finally {
@@ -451,10 +457,10 @@ export function PacedForm({
                   Target URL
                   <input required name="url" type="url" pattern="https://.*" placeholder={linkPlaceholder} />
                 </label>
-                <p className="drip-start-note">VOXX starts the schedule automatically when you place the order. No date or start time is needed.</p>
+                <p className="drip-start-note">VOXX starts Drip Feed automatically when you place the order. No date or start time is needed.</p>
                 {waived && <WaiverField />}
                 <div className="drip-actions"><button disabled={busy || booked || updating || !!issue}>
-                  {waived ? "Submit admin schedule · skip wallet" : "Confirm " + money(q.total) + " schedule"}
+                  {waived ? "Submit admin Drip Feed · skip wallet" : "Confirm " + money(q.total) + " Drip Feed"}
                 </button></div>
               </form>
             </>
@@ -472,7 +478,7 @@ export function PacedForm({
           {booked && (
             <div className="drip-actions">
             <button onClick={() => newSeed(crypto.randomUUID())}>
-              Start another schedule
+              Create another Drip Feed order
             </button>
             </div>
           )}
