@@ -193,7 +193,7 @@ export function Workspace({ page, user }: { page: string; user: string }) {
   }
   if (!user) return <p>Sign in to access {page.toLowerCase()}.</p>;
   return (
-    <section className="panel catalog form-panel space-y-4">
+    <section className={`panel catalog form-panel space-y-4${page === "Support" ? " ticket-desk" : ""}`}>
       {page === "Currency" && (
         <form onSubmit={submit}>
           <label>
@@ -266,7 +266,7 @@ export function Workspace({ page, user }: { page: string; user: string }) {
           </label>
           <label>
             Message
-            <textarea required minLength={2} maxLength={5000} name="body" />
+            <textarea rows={6} required minLength={2} maxLength={5000} name="body" />
           </label>
           <button disabled={busy}>Open ticket</button>
         </form>
@@ -316,6 +316,15 @@ export function Workspace({ page, user }: { page: string; user: string }) {
       <button onClick={() => reload((v) => v + 1)}>Refresh records</button>
       {rows.length === 0 ? (
         <p>No records to display.</p>
+      ) : page === "Support" ? (
+        <section aria-label="Ticket history" className="ticket-history">
+          {rows.map((ticket) => <article key={ticket.id}>
+            <header><h3>{ticket.subject}</h3><small>{ticket.state}</small></header>
+            <p>{ticket.body}</p>
+            {ticket.reply && <div><strong>Support reply</strong><p>{ticket.reply}</p></div>}
+            <small>Ticket #{ticket.id} · {new Date(String(ticket.created_at)).toLocaleString()}</small>
+          </article>)}
+        </section>
       ) : (
         <div className="table-wrap">
           <table>
@@ -391,7 +400,7 @@ export function Workspace({ page, user }: { page: string; user: string }) {
             </label>
             <label>
               Resolution
-              <textarea name="reply" required />
+              <textarea rows={5} name="reply" required />
             </label>
             <button disabled={busy}>Reply and close</button>
           </form>

@@ -9,7 +9,7 @@ export async function readWalletSummary(client: NonNullable<typeof db>) {
   const { mode } = await response.json();
   if (mode !== "test" && mode !== "live") return null;
   const { data, error } = await client.rpc("voxx_balance", { wallet_mode: mode });
-  return error || data == null ? null : { value: money(Number(data) / 100), mode };
+  return error || data == null ? null : { paise: Number(data), value: money(Number(data) / 100), mode };
 }
 
 type Metrics = {

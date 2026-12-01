@@ -1,3 +1,4 @@
+import { BalanceAfter } from "./WalletDisplay";
 import { useEffect, useState } from "react";
 import { bookOrder, WaiverField } from "./booking";
 import { ConfirmedProgress } from "./ProgressGraph";
@@ -309,6 +310,7 @@ export function PacedForm({
                 {money(q.subtotal)}. Scheduling {money(q.baseFee)} +{" "}
                 {money(q.hourFee)}/hour = {money(q.fee)}.
               </p>
+              <BalanceAfter charge={waived ? 0 : q.total} />
               <strong>{waived ? "Wallet charge " + money(0) + " (retail value " + money(q.total) + ")" : "Total " + money(q.total)}</strong>
               <p>
                 {q.capacity

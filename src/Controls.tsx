@@ -1,3 +1,4 @@
+import { BalanceAfter } from "./WalletDisplay";
 import { useEffect, useState } from "react";
 import { bookOrder, WaiverField } from "./booking";
 import { PaceAdmin, PacedForm } from "./Pacing";
@@ -325,6 +326,7 @@ export function Schedule({
           {units} units per run · {money(perRun * runs + Number(rule.fee_inr))}{" "}
           including {money(Number(rule.fee_inr))} scheduling fee.
         </p>
+        <BalanceAfter charge={waived ? 0 : perRun * runs + Number(rule.fee_inr)} />
         {waived && <WaiverField />}
         <button disabled={busy}>{waived ? "Schedule admin order" : "Request schedule approval"}</button>
         <p>{msg}</p>

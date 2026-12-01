@@ -11,6 +11,7 @@ import { FeatureBanner, Landing, ParticleField } from "./Landing";
 import { Services } from "./Services";
 import { Orders } from "./Orders";
 import { Campaigns, Rules } from "./Controls";
+import { WalletDisplayProvider, WalletLabel } from "./WalletDisplay";
 import { Workspace } from "./Workspace";
 import { Partner, StoreBanner } from "./Partner";
 import { PartnerAdmin } from "./PartnerAdmin";
@@ -181,6 +182,7 @@ export function RedesignedApp() {
   const { session, isAdmin, accountRole, ready, roleReady } = useAccount();
   const [mobile, setMobile] = useState(false);
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem("voxx-sidebar-collapsed") === "true");
+  const [space, setSpace] = useState(() => localStorage.getItem("voxx-space") !== "off");
   const [light, setLight] = useState(() => localStorage.getItem("voxx-theme") === "light");
   const [welcome, setWelcome] = useState("Your VOXX orders, clearly organized.");
   const [route, setRoute] = useState(() => `${location.pathname}${location.search}`);
@@ -279,8 +281,8 @@ export function RedesignedApp() {
     return <Workspace page={destination} user={session?.user.id ?? ""} />;
   };
 
-  return <div className={`app nexus redesigned-app${light ? " light" : ""}${collapsed ? " sidebar-collapsed" : ""}`}>
-    <ParticleField className="workspace-particles" />
+  return <WalletDisplayProvider key={session?.user.id} route={path}><div className={`app nexus redesigned-app${light ? " light" : ""}${collapsed ? " sidebar-collapsed" : ""}`}>
+    {space && <ParticleField className="workspace-particles" />}
     {mobile && <button className="glass-backdrop" aria-label="Close navigation" onClick={() => setMobile(false)} />}
     <aside className={`sidebar redesigned-sidebar${mobile ? " open" : ""}`}>
       <div className="brand redesigned-brand"><a href="/dashboard" onClick={(event) => { event.preventDefault(); navigateTo("/dashboard"); }}><img className="sidebar-wordmark" src={light ? "/brand/voxx-wordmark-navy-orange.png" : "/brand/voxx-wordmark-light-orange.png"} alt="VOXX" /><img className="sidebar-mark" src={light ? "/brand/voxx-mark-navy-orange.png" : "/brand/voxx-mark-light-orange.png"} alt="" /></a><button className="mobile-close" aria-label="Close navigation" onClick={() => setMobile(false)}><X size={18} /></button></div>
@@ -293,14 +295,26 @@ export function RedesignedApp() {
           })}
         </div>)}
       </nav>
+      <a className="workspace-wallet" href="/add-funds" aria-label="Wallet balance and add funds"><Wallet size={17} /><span><WalletLabel /><small>Add funds</small></span></a>
       <div className="sidebar-bottom redesigned-identity"><span className="user-avatar">{(session?.user.email?.[0] ?? "V").toUpperCase()}</span><div><strong>{session?.user.email ?? "VOXX member"}</strong><small>{adminArea ? "Administrator" : accountRole === "reseller" ? "Reseller workspace" : "Customer workspace"}</small></div></div>
     </aside>
 
     <main className="glass-main redesigned-main">
       <header className="redesigned-topbar"><div className="head-left"><button aria-label="Open navigation" className="mobile-menu" onClick={() => setMobile(true)}><Menu size={20} /></button><button className="glass-sidebar-toggle glass-action" aria-label={collapsed ? "Expand navigation" : "Collapse navigation"} title={collapsed ? "Expand navigation" : "Collapse navigation"} aria-expanded={!collapsed} onClick={() => { const next = !collapsed; setCollapsed(next); localStorage.setItem("voxx-sidebar-collapsed", String(next)); }}>{collapsed ? <PanelLeftOpen size={17} /> : <PanelLeftClose size={17} />}</button><div><small>VOXX SMM <span>/</span> {adminArea ? "ADMIN" : "WORKSPACE"}</small><h1>{destination === "My orders" && detailId ? "Order details" : destination}</h1></div></div>
-        <div className="glass-top-actions"><button className="glass-action theme-action" aria-label={light ? "Switch to dark theme" : "Switch to light theme"} onClick={() => { const next = !light; setLight(next); localStorage.setItem("voxx-theme", next ? "light" : "dark"); }}>{light ? <Moon size={16} /> : <Sun size={16} />}<span>{light ? "Dark" : "Light"}</span></button>
+        <div className="glass-top-actions">
+          <a href="/add-funds" className="glass-action" aria-label="Open wallet"><Wallet size={16} /><span><WalletLabel /></span></a>
+          <a href={adminArea ? "/admin/notifications" : "/updates"} className="glass-action" aria-label="Workspace updates"><Bell size={16} /></a>
+          <button className="glass-action" aria-label="Space background" title="Space background" aria-pressed={space} onClick={() => { setSpace(!space); localStorage.setItem("voxx-space", space ? "off" : "on"); }}><Activity size={16} /></button>
+          <button className="glass-action theme-action" aria-label={light ? "Switch to dark theme" : "Switch to light theme"} onClick={() => { const next = !light; setLight(next); localStorage.setItem("voxx-theme", next ? "light" : "dark"); }}>{light ? <Moon size={16} /> : <Sun size={16} />}<span>{light ? "Dark" : "Light"}</span></button>
           {isAdmin && <a className="glass-action" href={adminArea ? "/dashboard" : "/admin"} onClick={(event) => { event.preventDefault(); navigateTo(adminArea ? "/dashboard" : "/admin"); }}><ShieldCheck size={16} /><span>{adminArea ? "Customer view" : "Admin controls"}</span></a>}
-          <a className="glass-action account-action" href="/account" onClick={(event) => { event.preventDefault(); navigateTo("/account"); }}><Settings size={16} /><span>Account</span></a>
+          <details className="workspace-account-menu" key={path}>
+            <summary className="glass-action" aria-label="Account menu"><Settings size={16} /><span>Account</span></summary>
+            <nav aria-label="Account options">
+              <a href="/account">Account settings</a>
+              <a href="/add-funds">My wallet</a>
+              <a href="/tickets">Support tickets</a>
+            </nav>
+          </details>
         </div>
       </header>
       <div className="content redesigned-content">
@@ -309,5 +323,5 @@ export function RedesignedApp() {
         <footer className="redesigned-footer"><span>© {new Date().getFullYear()} VOXX</span><a href="/contact">Support</a><span>Progress reflects verified order events.</span></footer>
       </div>
     </main>
-  </div>;
+  </div></WalletDisplayProvider>;
 }

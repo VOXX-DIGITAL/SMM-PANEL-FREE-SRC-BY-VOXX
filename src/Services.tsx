@@ -3,6 +3,7 @@ import "./catalogue.css";
 import { Schedule } from "./Controls";
 import { operation, OrderForm } from "./Orders";
 import { db, money, preview, type Service, type Catalogue } from "./catalogue";
+import { BalanceAfter } from "./WalletDisplay";
 import { PlatformLogo } from "./PlatformLogo";
 
 const platforms = [
@@ -214,7 +215,7 @@ export function Services({
                   ? "MOCK CATALOGUE"
                   : "VOXX SMM LIVE CATALOGUE"}
               </small>
-              <h2>{manage ? "Manage services" : "Find a service"}</h2>
+              <h2>{manage ? "Manage services" : campaign && !dripFeed ? "Place an order" : "Find a service"}</h2>
             </div>
             <span>{data.items.length} services</span>
           </div>
@@ -293,7 +294,17 @@ export function Services({
               {dripFeed && scheduledIds === null && <p role="status">Loading scheduled services…</p>}
               {scheduleError && <p role="alert">{scheduleError}</p>}
               <p aria-live="polite">{list.length} matching {dripFeed ? "scheduled services" : "services"}</p>
-              {list.slice(page * 24, page * 24 + 24).map((s) => (
+              {campaign && !dripFeed ? (
+                <label className="service-picker">Service
+                  <select value={selected?.id ?? ""} onChange={(event) => {
+                    const service = list.find((item) => item.id === Number(event.target.value));
+                    if (service) pick(service);
+                  }}>
+                    <option value="" disabled>Select a service</option>
+                    {list.map((item) => <option key={item.id} value={item.id}>#{item.id} · {item.name} · {money(item.price)}</option>)}
+                  </select>
+                </label>
+              ) : list.slice(page * 24, page * 24 + 24).map((s) => (
                 <button
                   className="service"
                   aria-pressed={s.id === choice}
@@ -316,7 +327,7 @@ export function Services({
                 </button>
               ))}
               {!list.length && scheduledIds !== null && <p>{dripFeed ? "No services are currently enabled for scheduled Drip Feed." : "Try another name or category."}</p>}
-              {list.length > 24 && (
+              {(!campaign || dripFeed) && list.length > 24 && (
                 <div className="pager">
                   <button disabled={!page} onClick={() => setPage(page - 1)}>
                     Previous
@@ -336,6 +347,7 @@ export function Services({
               {selected ? (
                 <>
                   <h3>{selected.name}</h3>
+                  <p>Rate <strong>{money(selected.price)}</strong>{selected.type === "Default" ? " per 1,000" : " listed rate"}</p>
                   <p>
                     {selected.type} · #{selected.id}
                   </p>
@@ -429,6 +441,7 @@ export function Services({
                                   )
                                 : "Enter a whole quantity within the listed range."}
                             </p>
+                            {valid && data.source === "live" && <BalanceAfter charge={waived ? 0 : Math.round(selected.price * +quantity / 10) / 100} />}
                           </>
                         )
                       ) : (

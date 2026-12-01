@@ -758,3 +758,33 @@ a { color: inherit; }
   .refill-row { align-items:flex-start;flex-direction:column; }
   .drip-delivery-preview svg { height:130px; }
 }
+
+.redesigned-app { font-family: Inter, "Segoe UI", system-ui, sans-serif; line-height: 1.5; }
+.redesigned-app :is(input, textarea, select, button) { font-family: inherit; }
+.redesigned-app .redesigned-content :is(.panel, form, label, .detail) { min-width: 0; }
+.redesigned-app .redesigned-content :is(h1, h2, h3, p, label, strong) { overflow-wrap: anywhere; }
+.redesigned-app .redesigned-content :is(select, input, textarea) { max-width: 100%; box-sizing: border-box; }
+.redesigned-app .workspace-wallet { display: flex; align-items: center; gap: .65rem; padding: .7rem 1rem; color: inherit; text-decoration: none; }
+.workspace-wallet small { display: block; }
+.redesigned-app .service-picker, .redesigned-app .ticket-desk form > label { display: grid; gap: .45rem; }
+.redesigned-app .service-picker select { width: 100%; min-height: 44px; }
+.redesigned-app .redesigned-content .ticket-desk { width: 100%; max-width: none; }
+.redesigned-app .redesigned-content .ticket-desk form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; max-width: 62rem; }
+.ticket-desk :is(input, textarea, select) { width: 100%; padding: .75rem; font-size: 1rem; line-height: 1.5; }
+.redesigned-app .ticket-desk textarea { min-height: 9rem; resize: vertical; }
+.ticket-history { display: grid; gap: 1rem; }
+.ticket-history article { padding: 1rem; border: 1px solid var(--glass-border); border-radius: .75rem; }
+.ticket-history header { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: baseline; }
+.ticket-history p { white-space: pre-wrap; }
+@media (min-width: 761px) { .sidebar-collapsed .workspace-wallet span { display: none; } }
+@media (max-width: 1100px) {
+  .redesigned-app .redesigned-topbar { flex-wrap: wrap !important; height: auto; }
+  .redesigned-app .glass-top-actions { flex-wrap: wrap; }
+}
+
+.workspace-account-menu { position: relative; }
+.workspace-account-menu summary { cursor: pointer; list-style: none; }
+.workspace-account-menu summary::-webkit-details-marker { display: none; }
+.workspace-account-menu nav { display: grid; position: absolute; right: 0; top: calc(100% + 6px); width: max-content; padding: .5rem; background: var(--glass-surface, #13223a); border: 1px solid var(--glass-border); border-radius: .75rem; }
+.workspace-account-menu nav a { padding: .5rem .75rem; color: inherit; }
+.redesigned-app .redesigned-topbar:has(.workspace-account-menu[open]) { z-index: 5; }
