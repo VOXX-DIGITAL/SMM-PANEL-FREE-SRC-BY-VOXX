@@ -64,8 +64,11 @@ export function ProgressGraph({
   const [clock, setClock] = useState(() => Date.now());
   const result = summarize(history),
     { points, last, counts } = result;
+  const sentAt = batchDetails.map((detail) => Date.parse(detail.dispatched_at ?? "")).filter(Number.isFinite);
+  const firstSend = sentAt.length ? Math.min(...sentAt) : Number.NaN;
+  const elapsedTotal = Number.isFinite(firstSend) ? elapsedLabel(Math.max(0, clock - firstSend)) : "Waiting for first send";
   const W = expanded ? 900 : 600,
-    H = expanded ? 300 : 214,
+    H = expanded ? 380 : 260,
     pad = 62,
     right = W - 18,
     bottom = H - 38,
@@ -113,14 +116,14 @@ export function ProgressGraph({
   return (
     <section aria-label="Recorded order progress" className="order-progress">
       <header className="order-progress-header">
-        <div><span className="order-progress-kicker">LIVE ORDER ACTIVITY</span><h4 className="order-progress-title">Verified provider progress</h4></div>
+        <div><h4 className="order-progress-title">Verified provider progress</h4><span className="order-progress-subtitle">Live totals from saved provider updates</span></div>
         <span className="order-progress-live-pill"><i />{result.status}</span>
       </header>
       <div className="order-progress-metrics">
-        <span><small>Completed</small><b>{last.completed.toLocaleString()} <em>/ {history.requested.toLocaleString()}</em></b></span>
-        <span><small>Fulfilled</small><b>{pct(result.fulfilledPercent)}</b></span>
+        <span className="is-primary"><small>Completed units</small><b>{last.completed.toLocaleString()} <em>/ {history.requested.toLocaleString()}</em></b></span>
+        <span className="is-primary"><small>Quantity fulfilled</small><b>{pct(result.fulfilledPercent)}</b></span>
         <span><small>Provider accepted</small><b>{last.accepted.toLocaleString()}</b></span>
-        <span><small>Last update</small><b>{stamp(last.time)}</b></span>
+        <span><small>Elapsed since first send</small><b>{elapsedTotal}</b><em>Last update · {stamp(last.time)}</em></span>
       </div>
       <div className="order-progress-chart">
         <svg viewBox={`0 0 ${W} ${H}`} role="group" aria-label="Smooth provider progress curve. Select a colored point for batch details." preserveAspectRatio="none">

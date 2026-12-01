@@ -1703,22 +1703,25 @@ a { color: inherit; }
 .redesigned-app.light .order-progress-title { color:#172d47; }
 .order-progress { overflow:hidden; }
 .order-progress-header { display:flex; justify-content:space-between; align-items:center; gap:14px; margin-bottom:12px; }
-.order-progress-header > div { display:grid; gap:4px; }
+.order-progress-header > div { display:grid; gap:5px; }
+.order-progress-subtitle { color:#91a8c1; font-size:.7rem; }
 .order-progress-kicker { color:#ff9b56; font-size:.61rem; font-weight:850; letter-spacing:.13em; }
 .order-progress-header .order-progress-title { margin:0; font-size:1rem; }
 .order-progress-live-pill { display:inline-flex; align-items:center; gap:7px; padding:6px 10px; border:1px solid #36c99e55; border-radius:999px; background:#36c99e12; color:#63ddb5; font-size:.7rem; font-weight:750; text-transform:capitalize; }
 .order-progress-live-pill i { width:7px; height:7px; border-radius:50%; background:#36c99e; box-shadow:0 0 0 4px #36c99e20; animation:order-progress-live 1.8s ease-in-out infinite; }
-.order-progress-metrics { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; margin:0 0 12px; }
-.order-progress-metrics > span { display:grid; gap:4px; min-width:0; padding:9px 11px; border:1px solid #36557780; border-radius:10px; background:#071a302e; }
+.order-progress-metrics { display:grid; grid-template-columns:1.25fr 1fr 1fr 1.4fr; gap:clamp(10px,2vw,22px); align-items:end; margin:0 0 14px; padding:12px 0 16px; border-bottom:1px solid #36557780; }
+.order-progress-metrics > span { display:grid; gap:5px; min-width:0; padding:0 0 0 12px; border-left:1px solid #36557780; background:transparent; }
+.order-progress-metrics > span:first-child { padding-left:0; border-left:0; }
 .order-progress-metrics small,.order-progress-inspector-grid small { color:#91a8c1; font-size:.63rem; }
 .order-progress-metrics b { overflow-wrap:anywhere; color:#f5f8fc; font-size:.78rem; }
+.order-progress-metrics .is-primary b { font-size:clamp(1.05rem,2.4vw,1.7rem); letter-spacing:-.025em; line-height:1.1; font-variant-numeric:tabular-nums; }
 .order-progress-metrics em { color:#9fb2c8; font-size:.68rem; font-style:normal; font-weight:550; }
-.order-progress-chart { padding:8px 10px 4px; border:1px solid #36557780; border-radius:12px; background:radial-gradient(ellipse at 50% 100%,#14385b80,transparent 74%),radial-gradient(ellipse at 50% 75%,#ff87380b,transparent 68%),#071a3066; }
+.order-progress-chart { padding:10px 12px 8px; border:1px solid #36557780; border-radius:14px; background:radial-gradient(ellipse at 50% 100%,#14385b80,transparent 74%),radial-gradient(ellipse at 50% 75%,#ff87380b,transparent 68%),#071a3066; }
 .order-progress-chart svg { display:block; width:100%; height:clamp(190px,29vw,310px); overflow:visible; }
 .order-progress-grid { stroke:#69809a42; stroke-width:1; stroke-dasharray:2 7; }
 .order-progress-axis { fill:#91a8c1; font-size:10px; }
 .order-progress-series { fill:none; stroke-linecap:round; stroke-linejoin:round; stroke-width:3.4; transition:d .55s cubic-bezier(.2,.7,.2,1); }
-.order-progress-submitted { stroke:#ff8738; filter:drop-shadow(0 2px 5px #ff873880); }
+.order-progress-submitted { stroke:#ff8738; stroke-width:2.5; stroke-dasharray:2 6; filter:drop-shadow(0 2px 4px #ff873850); }
 .order-progress-accepted { stroke:#5bc2ff; stroke-dasharray:7 6; filter:drop-shadow(0 2px 5px #5bc2ff70); }
 .order-progress-completed { stroke:#36c99e; stroke-width:3.2; filter:drop-shadow(0 2px 6px #36c99e90); }
 .order-progress-event-marker { cursor:pointer; outline:none; }
@@ -1757,6 +1760,8 @@ a { color: inherit; }
 .order-progress-timing-note { display:block; margin-top:10px; color:#91a8c1; font-size:.66rem; line-height:1.5; }
 .redesigned-app.light .order-progress-live-pill { color:#16764c; }
 .redesigned-app.light .order-progress-metrics > span,.redesigned-app.light .order-progress-chart { border-color:#d2deea; background:#f6f9fc; }
+.redesigned-app.light .order-progress-metrics > span { padding-left:12px; border:0; border-left:1px solid #d2deea; background:transparent; }
+.redesigned-app.light .order-progress-metrics > span:first-child { padding-left:0; border-left:0; }
 .redesigned-app.light .order-progress-metrics b { color:#172d47; }
 .redesigned-app.light .order-progress-metrics em,.redesigned-app.light .order-progress-metrics small,.redesigned-app.light .order-progress-inspector-grid small { color:#50657d; }
 .redesigned-app.light .order-progress-chart { background:radial-gradient(ellipse at 50% 100%,#dcebe8 0,transparent 75%),#f8fafc; }
@@ -1776,11 +1781,20 @@ a { color: inherit; }
 .campaign-timeline-heading h4 { margin:0; color:#f5f8fc; font-size:1rem; }
 .campaign-timeline-heading > span { color:#aebdd0; font-size:.72rem; }
 .campaign-timeline-chart { margin:14px 0; padding:10px 12px 8px; border:1px solid #365577; border-radius:11px; background:#081a30; }
-.campaign-timeline-chart svg { display:block; width:100%; height:clamp(145px,24vw,220px); overflow:visible; }
+.campaign-timeline-chart-heading { display:flex; justify-content:space-between; align-items:center; gap:12px; margin:0 2px 4px; color:#dfe9f5; font-size:.75rem; }
+.campaign-timeline-chart-heading button { min-height:36px; padding:7px 12px; border:1px solid #ff873880; border-radius:9px; background:#ff873814; color:#ffad70; font:inherit; font-weight:750; cursor:pointer; }
+.campaign-timeline-chart-heading button:hover { background:#ff87382b; }
+.campaign-timeline-chart-heading button:focus-visible { outline:2px solid #ffad70; outline-offset:3px; }
+.campaign-timeline-chart svg { display:block; width:100%; height:clamp(180px,30vw,300px); overflow:visible; }
+.campaign-timeline-chart.is-full-view { position:fixed; z-index:2000; inset:clamp(14px,4vw,54px); display:flex; flex-direction:column; justify-content:center; margin:0; padding:clamp(18px,3vw,34px); border-color:#365577; border-radius:18px; background:radial-gradient(ellipse at 50% 100%,#17385c,#0a1d34 72%); box-shadow:0 0 0 100vmax #020814e8,0 24px 70px #000b; }
+.campaign-timeline-chart.is-full-view .campaign-timeline-chart-heading { margin-bottom:16px; font-size:1rem; }
+.campaign-timeline-chart.is-full-view .campaign-timeline-chart-heading button { min-height:44px; padding:9px 16px; }
+.campaign-timeline-chart.is-full-view svg { height:min(64vh,560px); min-height:260px; }
+.campaign-timeline-chart.is-full-view .campaign-timeline-axis { margin-top:8px; font-size:.78rem; }
 .campaign-timeline-grid { fill:none; stroke:#365577; stroke-dasharray:3 6; stroke-width:1; }
 .campaign-timeline-axis-label { fill:#9fb2c8; font-size:9px; }
-.campaign-timeline-area { fill:#ff69001c; }
-.campaign-timeline-line { fill:none; stroke:#ff8738; stroke-width:3; stroke-linecap:round; stroke-linejoin:round; }
+.campaign-timeline-area { opacity:.72; }
+.campaign-timeline-line { fill:none; stroke:#ff8738; stroke-width:3.5; stroke-linecap:round; stroke-linejoin:round; filter:drop-shadow(0 3px 8px #ff87385c); }
 .campaign-timeline-marker { stroke:#ff943e70; stroke-width:1; stroke-dasharray:2 5; }
 .campaign-timeline-dot { fill:#ffad55; stroke:#fff; stroke-width:2; transition:fill .25s ease,r .25s ease; }
 .campaign-timeline-dot.is-scheduled,.campaign-timeline-legend i.is-scheduled { fill:#ffad55; background:#ffad55; }
@@ -1792,6 +1806,17 @@ a { color: inherit; }
 .campaign-timeline-dot.is-uncertain,.campaign-timeline-legend i.is-uncertain { fill:#b78aff; background:#b78aff; }
 .campaign-timeline-dot.is-blocked,.campaign-timeline-legend i.is-blocked { fill:#e58aff; background:#e58aff; }
 .campaign-timeline-axis { display:flex; justify-content:space-between; gap:10px; color:#9fb2c8; font-size:.65rem; }
+.campaign-full-legend { display:flex; flex-wrap:wrap; gap:12px; margin-top:14px; color:#bdccdc; font-size:.76rem; }
+.campaign-full-legend span { display:inline-flex; align-items:center; gap:7px; }
+.campaign-full-legend i { width:9px; height:9px; border-radius:50%; background:#ffad55; }
+.campaign-full-legend i.is-due { background:#ff8054; }
+.campaign-full-legend i.is-processing { background:#ffd34e; }
+.campaign-full-legend i.is-completed { background:#36c99e; }
+.campaign-full-legend i.is-cancelled { background:#ff5c67; }
+.campaign-full-legend i.is-uncertain { background:#b78aff; }
+.campaign-full-selected { display:flex; flex-wrap:wrap; align-items:center; gap:10px 18px; margin-top:15px; padding:13px 15px; border:1px solid #52749b; border-radius:11px; background:#0a1b31; color:#dfe9f5; font-size:.8rem; }
+.campaign-full-selected b { color:#ffb278; }
+.campaign-full-selected strong { color:#ffd34e; }
 .campaign-timeline-summary { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:9px; margin:12px 0; }
 .campaign-timeline-summary span { display:grid; gap:5px; min-width:0; padding:10px; border:1px solid #365577; border-radius:10px; background:#091a32; }
 .campaign-timeline-summary small { color:#9fb2c8; font-size:.66rem; }
@@ -1848,6 +1873,11 @@ a { color: inherit; }
 .redesigned-app.light .campaign-timeline-heading h4,.redesigned-app.light .campaign-timeline-summary b,.redesigned-app.light .campaign-timeline-list li strong { color:#172d47; }
 .redesigned-app.light .campaign-timeline-heading > span,.redesigned-app.light .campaign-timeline-axis,.redesigned-app.light .campaign-timeline-summary small,.redesigned-app.light .campaign-timeline-list li small,.redesigned-app.light .campaign-timeline-list li > span:last-child,.redesigned-app.light .campaign-timeline-note { color:#50657d; }
 .redesigned-app.light .campaign-timeline-chart,.redesigned-app.light .campaign-timeline-summary span { border-color:#d2deea; background:#f6f9fc; }
+.redesigned-app.light .campaign-timeline-chart-heading { color:#172d47; }
+.redesigned-app.light .campaign-timeline-chart-heading button { border-color:#df681f6b; background:#fff3e9; color:#a74b0e; }
+.redesigned-app.light .campaign-timeline-chart.is-full-view { border-color:#b8c9dc; background:radial-gradient(ellipse at 50% 100%,#fff,#edf4fa 75%); box-shadow:0 0 0 100vmax #081426df,0 24px 70px #0008; }
+.redesigned-app.light .campaign-full-selected { border-color:#b8c9dc; background:#f3f7fb; color:#304862; }
+.redesigned-app.light .campaign-full-selected strong { color:#94620c; }
 .redesigned-app.light .campaign-timeline-grid { stroke:#c7d5e3; }
 .redesigned-app.light .campaign-timeline-axis-label { fill:#50657d; }
 .redesigned-app.light .campaign-timeline-list li { border-color:#d2deea; }
@@ -1880,7 +1910,7 @@ a { color: inherit; }
 .order-progress-live-summary { display:flex; flex-wrap:wrap; gap:4px; align-items:center; }
 .order-progress-current-dot { animation:order-progress-pulse 2.2s ease-in-out infinite; }
 @keyframes order-progress-pulse { 0%,100% { opacity:.8; r:3px; } 50% { opacity:1; r:5px; } }
-.campaign-timeline-line { stroke-dasharray:900; stroke-dashoffset:900; animation:campaign-line-draw 1.2s ease-out forwards; }
+.campaign-timeline-line { stroke-dasharray:2400; stroke-dashoffset:2400; animation:campaign-line-draw 1.2s ease-out forwards; }
 @keyframes campaign-line-draw { to { stroke-dashoffset:0; } }
 .drip-open-pacing { margin:0 0 16px; padding:10px 15px; border:1px solid #ff8738; border-radius:9px; background:#ff87381c; color:#ffb278; font-weight:750; cursor:pointer; }
 .redesigned-app.light .drip-open-pacing { color:#9b480e; background:#fff2e7; }
@@ -1893,9 +1923,13 @@ a { color: inherit; }
 @media(prefers-reduced-motion:reduce) { .campaign-timeline-dot,.order-progress-series,.order-progress-current-dot,.campaign-timeline-line { transition:none; animation:none; stroke-dashoffset:0; } }
 @media(prefers-reduced-motion:reduce) { .order-progress-live-pill i { animation:none; } }
 @media(max-width:640px) {
-  .order-progress-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .order-progress-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); row-gap:14px; }
+  .order-progress-metrics > span,.redesigned-app.light .order-progress-metrics > span { padding:0 8px 0 0; border:0; }
+  .order-progress-metrics > span:first-child,.redesigned-app.light .order-progress-metrics > span:first-child { padding:0 8px 0 0; }
   .order-progress-legend .is-scale { margin-left:0; }
   .campaign-timeline-heading { flex-direction:column; }
+  .campaign-timeline-chart.is-full-view { inset:8px; padding:14px; border-radius:14px; }
+  .campaign-timeline-chart.is-full-view svg { height:52vh; min-height:230px; }
   .campaign-timeline-summary { grid-template-columns:1fr; }
   .campaign-timeline-list li { grid-template-columns:10px minmax(0,1fr) auto; gap:8px; }
   .campaign-timeline-list li > b { grid-column:2; grid-row:2; }

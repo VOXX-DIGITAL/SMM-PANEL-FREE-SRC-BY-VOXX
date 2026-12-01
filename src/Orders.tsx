@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { bookOrder, WaiverField } from "./booking";
 import { Reconcile, OrderCredit } from "./Reconcile";
 import {
@@ -109,52 +109,86 @@ function CampaignTimeline({ orders, manage, busy, act, refresh }: {
   act: (action: string, id?: string) => void;
   refresh: () => void;
 }) {
+  const graphId = useId().replace(/:/g, "");
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
+  const [graphOpen, setGraphOpen] = useState(false);
   const sorted = [...orders].sort((a, b) => Date.parse(a.due_at ?? "") - Date.parse(b.due_at ?? ""));
   const total = sorted.reduce((sum, order) => sum + order.quantity, 0);
   const first = Date.parse(sorted[0]?.due_at ?? "");
   const last = Date.parse(sorted[sorted.length - 1]?.due_at ?? "");
   const span = Number.isFinite(first) && Number.isFinite(last) ? Math.max(1, last - first) : 1;
+  const graphWidth = graphOpen ? 1180 : 590;
+  const graphHeight = graphOpen ? 430 : 210;
+  const plotLeft = 58;
+  const plotRight = graphWidth - 20;
+  const plotTop = 28;
+  const plotBottom = graphHeight - 34;
+  useEffect(() => {
+    if (!graphOpen) return;
+    const previousOverflow = document.body.style.overflow;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setGraphOpen(false);
+    };
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [graphOpen]);
   let accumulated = 0;
   const points = sorted.map((order, index) => {
     accumulated += order.quantity;
+    const date = Date.parse(order.due_at ?? "");
     return {
       order,
       index,
-      x: 52 + ((Date.parse(order.due_at ?? "") - first) / span) * 520,
-      y: 142 - (accumulated / Math.max(1, total)) * 112,
+      x: plotLeft + (Number.isFinite(date) ? ((date - first) / span) * (plotRight - plotLeft) : 0),
+      y: plotBottom - (accumulated / Math.max(1, total)) * (plotBottom - plotTop),
       cumulative: accumulated,
     };
   });
-  const line = [{ x: 52, y: 142 }, ...points].map((point) => `${point.x.toFixed(1)},${point.y.toFixed(1)}`).join(" ");
-  const area = `${line} 572,142`;
+  const curvePoints = [{ x: plotLeft, y: plotBottom }, ...points];
+  let line = curvePoints.length ? `M ${curvePoints[0].x.toFixed(1)} ${curvePoints[0].y.toFixed(1)}` : "";
+  for (let index = 0; index < curvePoints.length - 1; index++) {
+    const start = curvePoints[index];
+    const end = curvePoints[index + 1];
+    const distance = end.x - start.x;
+    line += ` C ${(start.x + distance / 3).toFixed(1)} ${start.y.toFixed(1)}, ${(end.x - distance / 3).toFixed(1)} ${end.y.toFixed(1)}, ${end.x.toFixed(1)} ${end.y.toFixed(1)}`;
+  }
+  const area = `${line} L ${plotRight} ${plotBottom} L ${plotLeft} ${plotBottom} Z`;
   const unresolved = sorted.filter((order) => order.state === "Needs reconciliation").length;
   const adminBulk = sorted.length > 0 && sorted.every((order) => order.wallet_waived);
   const totals = sorted.reduce((all, order) => {
     all[orderTone(order, sorted)]++;
     return all;
   }, { due: 0, waiting: 0, scheduled: 0, processing: 0, completed: 0, cancelled: 0, uncertain: 0, blocked: 0 });
+  const selectedGraphOrder = points.find((point) => point.order.id === selectedOrderId);
   return <section className="campaign-delivery-timeline" aria-label="Campaign dispatch schedule and progress">
     <div className="campaign-timeline-heading"><div><small>DRIP FEED DELIVERY</small><h4>Order-by-order progress</h4></div><span><b className={`campaign-state is-${(sorted[0]?.campaign_state ?? "unknown").toLowerCase()}`}>{sorted[0]?.campaign_state ?? "State unavailable"}</b> · {sorted.length} orders · {total.toLocaleString()} units requested</span></div>
     <div className="campaign-timeline-totals" aria-live="polite">
       <span><b>{totals.completed}</b><small>Completed</small></span><span><b>{totals.processing}</b><small>In progress</small></span><span><b>{totals.due}</b><small>Due · dispatch pending</small></span><span><b>{totals.waiting}</b><small>Waiting for provider gap</small></span><span><b>{totals.scheduled}</b><small>Scheduled</small></span><span><b>{totals.cancelled}</b><small>Voided / cancelled / failed</small></span>{totals.uncertain > 0 && <span><b>{totals.uncertain}</b><small>{adminBulk ? "Unknown · not resent" : "Needs checking"}</small></span>}{totals.blocked > 0 && <span><b>{totals.blocked}</b><small>Campaign inactive</small></span>}
     </div>
-    {points.length > 0 && <div className="campaign-timeline-chart">
-      <svg viewBox="0 0 590 166" role="group" aria-label={`${sorted.length} planned dispatches cumulatively deliver ${total.toLocaleString()} units. Select a dot for order details.`} preserveAspectRatio="none">
-        <path d="M52 142 H572 M52 86 H572 M52 30 H572" className="campaign-timeline-grid" />
-        <text x="3" y="145" className="campaign-timeline-axis-label">0</text>
-        <text x="3" y="89" className="campaign-timeline-axis-label">{Math.round(total / 2).toLocaleString()}</text>
-        <text x="3" y="33" className="campaign-timeline-axis-label">{total.toLocaleString()}</text>
-        <polygon points={area} className="campaign-timeline-area" />
-        <polyline points={line} className="campaign-timeline-line" />
+    {points.length > 0 && <div className={"campaign-timeline-chart" + (graphOpen ? " is-full-view" : "")} role={graphOpen ? "dialog" : undefined} aria-modal={graphOpen || undefined} aria-label={graphOpen ? "Full view of batch delivery graph" : undefined}>
+      <div className="campaign-timeline-chart-heading"><strong>Planned delivery curve</strong><button type="button" onClick={() => setGraphOpen((open) => !open)}>{graphOpen ? "Close full view" : "Open full view"}</button></div>
+      <svg viewBox={"0 0 " + graphWidth + " " + graphHeight} role="group" aria-label={sorted.length + " planned dispatches cumulatively deliver " + total.toLocaleString() + " units. Select a dot for order details."} preserveAspectRatio="none">
+        <defs><linearGradient id={"batchTimelineFill-" + graphId} x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor="#ff8738" stopOpacity=".2"/><stop offset="100%" stopColor="#ff8738" stopOpacity="0"/></linearGradient></defs>
+        {[plotTop, plotTop + (plotBottom - plotTop) / 2, plotBottom].map((gridY, index) => <path key={index} d={"M" + plotLeft + " " + gridY + " H" + plotRight} className="campaign-timeline-grid" />)}
+        <text x="4" y={plotBottom + 4} className="campaign-timeline-axis-label">0</text>
+        <text x="4" y={plotTop + (plotBottom - plotTop) / 2 + 4} className="campaign-timeline-axis-label">{Math.round(total / 2).toLocaleString()}</text>
+        <text x="4" y={plotTop + 4} className="campaign-timeline-axis-label">{total.toLocaleString()}</text>
+        <path d={area} fill={"url(#batchTimelineFill-" + graphId + ")"} className="campaign-timeline-area" />
+        <path d={line} className="campaign-timeline-line" />
         {points.map((point) => <g key={point.order.id} className="campaign-timeline-point" role="button" tabIndex={0} aria-label={`Show details for order ${point.index + 1}: ${visibleOrderStatus(point.order, sorted)}, ${point.order.quantity.toLocaleString()} units`} aria-pressed={selectedOrderId === point.order.id} onClick={() => setSelectedOrderId(point.order.id)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setSelectedOrderId(point.order.id); } }}>
-          <line x1={point.x} y1={point.y} x2={point.x} y2="142" className="campaign-timeline-marker" />
+          <line x1={point.x} y1={point.y} x2={point.x} y2={plotBottom} className="campaign-timeline-marker" />
           <circle cx={point.x} cy={point.y} r={selectedOrderId === point.order.id ? "7" : "5"} className={`campaign-timeline-dot is-${orderTone(point.order, sorted)}`}><title>{`Order ${point.index + 1}: ${visibleOrderStatus(point.order, sorted)}, ${point.order.quantity.toLocaleString()} units, ${dispatchTime(point.order.due_at)}`}</title></circle>
         </g>)}
       </svg>
       <div className="campaign-timeline-axis"><span>FIRST · {sorted[0]?.due_at ? new Date(sorted[0].due_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "—"}</span><span>LAST · {sorted.at(-1)?.due_at ? new Date(sorted.at(-1)!.due_at!).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "—"}</span></div>
+      {graphOpen && <div className="campaign-full-legend"><span><i className="is-scheduled"/>Scheduled</span><span><i className="is-due"/>Due</span><span><i className="is-processing"/>In progress</span><span><i className="is-completed"/>Completed</span><span><i className="is-cancelled"/>Cancelled / failed</span><span><i className="is-uncertain"/>Needs checking</span></div>}
+      {graphOpen && selectedGraphOrder && <div className="campaign-full-selected"><b>Order {String(selectedGraphOrder.index + 1).padStart(2, "0")}</b><strong>{visibleOrderStatus(selectedGraphOrder.order, sorted)}</strong><span>{selectedGraphOrder.order.quantity.toLocaleString()} units · {dispatchTime(selectedGraphOrder.order.due_at)}</span><span>{selectedGraphOrder.order.provider_status || selectedGraphOrder.order.state}</span></div>}
     </div>}
-    {selectedOrderId && (() => {
+    {!graphOpen && selectedOrderId && (() => {
       const point = points.find((item) => item.order.id === selectedOrderId);
       if (!point) return null;
       const order = point.order;
