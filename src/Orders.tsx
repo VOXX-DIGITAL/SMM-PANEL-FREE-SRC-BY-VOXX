@@ -42,15 +42,30 @@ type Order = {
   gap_minutes: number | null;
 };
 function visibleOrderStatus(order: Order) {
-  if (order.campaign_id && order.state === "Awaiting review") return "Scheduled";
+  if (order.campaign_id && order.state === "Awaiting review") {
+    const dueAt = Date.parse(order.due_at ?? "");
+    return Number.isFinite(dueAt) && dueAt <= Date.now()
+      ? "Due · dispatch pending"
+      : "Scheduled";
+  }
   return order.provider_status ?? order.state;
 }
 function dispatchTime(value: string | null) {
   if (!value) return "Dispatch time unavailable";
   const date = new Date(value);
-  const minutes = Math.ceil((date.getTime() - Date.now()) / 60000);
+  const difference = date.getTime() - Date.now();
+  const minutes = Math.ceil(Math.abs(difference) / 60000);
   const local = date.toLocaleString(undefined, { weekday: "short", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
-  return minutes > 0 ? `${local} · in about ${minutes} min` : `${local} · due now`;
+  const relative = difference > 60_000
+    ? `in about ${minutes} min`
+    : difference < -60_000
+      ? `overdue by ${minutes} min`
+      : difference > 0
+        ? "due now"
+        : difference < 0
+          ? "due just now"
+          : "due now";
+  return `${local} · ${relative}`;
 }
 function orderTone(order: Order) {
   const status = (order.provider_status ?? "").toLowerCase();
@@ -58,6 +73,7 @@ function orderTone(order: Order) {
   if (status === "completed") return "completed";
   if (order.state === "Needs reconciliation" || order.state === "Submitting") return "uncertain";
   if (order.state === "Submitted" || ["in progress", "processing", "partial"].includes(status)) return "processing";
+  if (order.state === "Awaiting review" && Date.parse(order.due_at ?? "") <= Date.now()) return "due";
   return "scheduled";
 }
 function CampaignTimeline({ orders, manage, busy, act, refresh }: {
@@ -89,11 +105,11 @@ function CampaignTimeline({ orders, manage, busy, act, refresh }: {
   const totals = sorted.reduce((all, order) => {
     all[orderTone(order)]++;
     return all;
-  }, { scheduled: 0, processing: 0, completed: 0, cancelled: 0, uncertain: 0 });
+  }, { due: 0, scheduled: 0, processing: 0, completed: 0, cancelled: 0, uncertain: 0 });
   return <section className="campaign-delivery-timeline" aria-label="Campaign dispatch schedule and progress">
     <div className="campaign-timeline-heading"><div><small>DRIP FEED DELIVERY</small><h4>Order-by-order progress</h4></div><span>{sorted.length} orders · {total.toLocaleString()} units requested</span></div>
     <div className="campaign-timeline-totals" aria-live="polite">
-      <span><b>{totals.completed}</b><small>Completed</small></span><span><b>{totals.processing}</b><small>In progress</small></span><span><b>{totals.scheduled}</b><small>Scheduled</small></span><span><b>{totals.cancelled}</b><small>Cancelled / failed</small></span>{totals.uncertain > 0 && <span><b>{totals.uncertain}</b><small>Needs checking</small></span>}
+      <span><b>{totals.completed}</b><small>Completed</small></span><span><b>{totals.processing}</b><small>In progress</small></span><span><b>{totals.due}</b><small>Due · pending</small></span><span><b>{totals.scheduled}</b><small>Scheduled</small></span><span><b>{totals.cancelled}</b><small>Cancelled / failed</small></span>{totals.uncertain > 0 && <span><b>{totals.uncertain}</b><small>Needs checking</small></span>}
     </div>
     {points.length > 0 && <div className="campaign-timeline-chart">
       <svg viewBox="0 0 590 166" role="img" aria-label={`${sorted.length} planned dispatches cumulatively deliver ${total.toLocaleString()} units.`} preserveAspectRatio="none">
@@ -111,7 +127,7 @@ function CampaignTimeline({ orders, manage, busy, act, refresh }: {
       <div className="campaign-timeline-axis"><span>FIRST · {sorted[0]?.due_at ? new Date(sorted[0].due_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "—"}</span><span>LAST · {sorted.at(-1)?.due_at ? new Date(sorted.at(-1)!.due_at!).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "—"}</span></div>
     </div>}
     <div className="campaign-timeline-summary"><span><small>First dispatch</small><b>{dispatchTime(sorted[0]?.due_at ?? null)}</b></span><span><small>Last planned dispatch</small><b>{dispatchTime(sorted.at(-1)?.due_at ?? null)}</b></span><span><small>Order totals</small><b>{totals.completed} completed · {totals.cancelled} cancelled · {totals.processing + totals.completed + totals.cancelled} sent</b></span></div>
-    <div className="campaign-timeline-legend" aria-label="Graph status colors"><span><i className="is-scheduled"/>Scheduled</span><span><i className="is-processing"/>In progress</span><span><i className="is-completed"/>Completed</span><span><i className="is-cancelled"/>Cancelled or failed</span>{totals.uncertain > 0 && <span><i className="is-uncertain"/>Needs checking</span>}</div>
+    <div className="campaign-timeline-legend" aria-label="Graph status colors"><span><i className="is-scheduled"/>Scheduled</span><span><i className="is-due"/>Due · pending send</span><span><i className="is-processing"/>In progress</span><span><i className="is-completed"/>Completed</span><span><i className="is-cancelled"/>Cancelled or failed</span>{totals.uncertain > 0 && <span><i className="is-uncertain"/>Needs checking</span>}</div>
     <ol className="campaign-timeline-list">{points.map((point) => <li key={point.order.id}>
       <span className={`campaign-timeline-state is-${orderTone(point.order)}`} />
       <div className="campaign-timeline-main"><strong>Order {String(point.index + 1).padStart(2, "0")}</strong><small>{dispatchTime(point.order.due_at)}{point.order.gap_minutes ? ` · ${point.order.gap_minutes} min gap` : " · first dispatch"}</small></div>
