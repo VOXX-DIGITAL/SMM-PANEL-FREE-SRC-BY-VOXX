@@ -21,6 +21,7 @@ import { MassOrder } from "./MassOrder";
 import { RefillPage } from "./RefillPage";
 import { WorkspaceInfo } from "./WorkspaceInfo";
 import { AdminKeyword } from "./AdminKeyword";
+import { AdminBulkOrders } from "./AdminBulkOrders";
 import { db } from "./catalogue";
 import "./ultra-glass.css";
 import "./workspace-layout.css";
@@ -30,7 +31,7 @@ type NavItem = { label: string; href: string; icon: typeof LayoutDashboard };
 function navGroup(item: NavItem, admin: boolean) {
   if (admin) {
     if (["/admin", "/admin/analytics"].includes(item.href)) return "OVERVIEW";
-    if (["/admin/orders", "/admin/new-order", "/admin/campaigns"].includes(item.href)) return "ORDERS & DRIP FEED";
+    if (["/admin/orders", "/admin/new-order", "/admin/campaigns", "/admin/bulk-orders"].includes(item.href)) return "ORDERS & DRIP FEED";
     if (["/admin/services", "/admin/providers", "/admin/pricing", "/admin/sync-history", "/admin/worker"].includes(item.href)) return "CATALOGUE & OPERATIONS";
     if (item.href === "/admin/scheduler") return "ORDERS & DRIP FEED";
     if (["/admin/users", "/admin/reseller-keys", "/admin/storefronts"].includes(item.href)) return "ACCOUNTS";
@@ -80,6 +81,7 @@ const adminNav: NavItem[] = [
   { label: "Overview", href: "/admin", icon: LayoutDashboard },
   { label: "Orders", href: "/admin/orders", icon: ShoppingCart },
   { label: "New order", href: "/admin/new-order", icon: ShoppingCart },
+  { label: "Bulk order scheduler", href: "/admin/bulk-orders", icon: Layers },
   { label: "Services", href: "/admin/services", icon: PackageSearch },
   { label: "Customers", href: "/admin/users", icon: Users },
   { label: "Providers", href: "/admin/providers", icon: Network },
@@ -107,6 +109,7 @@ const routeLabels: Record<string, string> = {
   "/orders": "My orders", "/admin/orders": "Orders", "/mass-order": "Mass order",
   "/drip-feed": "Drip Feed", "/refill": "Refill", "/campaigns": "Drip Feed history",
   "/admin/campaigns": "Drip Feed history", "/add-funds": "Wallet",
+  "/admin/bulk-orders": "Bulk order scheduler",
   "/transactions": "Payments", "/admin/transactions": "Wallet ledger",
   "/tickets": "Support", "/admin/tickets": "Support", "/account": "Account",
   "/admin/account": "Settings", "/notifications": "Notifications",
@@ -265,6 +268,7 @@ export function RedesignedApp() {
     if (destination === "Refill") return <RefillPage user={session?.user.id ?? ""} />;
     if (destination === "My orders" || destination === "Orders") return <section className="panel"><div className="panel-title"><h2>{detailId ? "Order details" : "Order history"}</h2>{detailId && <a href={adminArea ? "/admin/orders" : "/orders"}>All orders</a>}</div><Orders key={[detailId, session?.user.id, isAdmin].join("-")} detail={detailId || undefined} manage={adminArea} user={session?.user.id} /></section>;
     if (destination === "Drip Feed history") return <Campaigns admin={adminArea} user={session?.user.id ?? ""} />;
+    if (destination === "Bulk order scheduler" && adminArea) return <AdminBulkOrders />;
     if (destination === "Reseller keys") return <PartnerAdmin />;
     if (destination === "Payment bypass" && adminArea) return <AdminKeyword />;
     if (destination === "Drip Feed settings" || destination === "Pricing") return <Rules schedule={destination === "Drip Feed settings"} />;

@@ -23,6 +23,17 @@ export interface Catalogue {
   markup: number | null;
   items: Service[];
 }
+const INT32_MAX = 2_147_483_647;
+export function hasUsableQuantityRange(service: Pick<Service, "min" | "max">) {
+  return Number.isSafeInteger(service.min) && Number.isSafeInteger(service.max) &&
+    service.min >= 0 && service.max >= service.min &&
+    !(service.min === INT32_MAX && service.max === INT32_MAX);
+}
+export function quantityRangeLabel(service: Pick<Service, "min" | "max">) {
+  return hasUsableQuantityRange(service)
+    ? `${service.min.toLocaleString()} – ${service.max.toLocaleString()}`
+    : "Limits unavailable";
+}
 export const preview: Catalogue = {
   source: "mock",
   markup: null,

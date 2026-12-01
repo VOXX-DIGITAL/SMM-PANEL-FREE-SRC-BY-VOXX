@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Check, ChevronDown, CircleAlert, Clock3, Search, SlidersHorizontal, Sparkles } from "lucide-react";
-import { db, money, type Catalogue, type Service } from "./catalogue";
+import { db, hasUsableQuantityRange, money, quantityRangeLabel, type Catalogue, type Service } from "./catalogue";
 import { PlatformLogo } from "./PlatformLogo";
 import { PaceAdmin } from "./Pacing";
 
@@ -189,7 +189,7 @@ export function DripFeedAdmin() {
           const enabled = !!rule && !!policyById.get(service.id)?.enabled;
           return <button type="button" key={service.id} className={`drip-service-card platform-service-${platformSlug(platformFor(service))}${isSelected ? " is-selected" : ""}`} aria-pressed={isSelected} onClick={() => bulkMode ? setBulkSelected((current) => { const next = new Set(current); next.has(service.id) ? next.delete(service.id) : next.add(service.id); return next; }) : setSelected(service.id)}>
             <span className="drip-service-logo"><PlatformLogo name={platformSlug(platformFor(service))} /></span>
-            <span className="drip-service-copy"><small>{service.category} · ID {service.id}</small><strong>{service.name}</strong><span>{service.min.toLocaleString()}–{service.max.toLocaleString()} units · {money(service.price)} / 1,000</span></span>
+            <span className="drip-service-copy"><small>{service.category} · ID {service.id}</small><strong>{service.name}</strong><span>{hasUsableQuantityRange(service) ? `${quantityRangeLabel(service)} units` : "Quantity limits unavailable"} · {money(service.price)} / 1,000</span></span>
             <span className={`drip-service-state${enabled ? " enabled" : rule ? " paused" : ""}`}>{enabled ? "Enabled" : rule ? "Paused" : "Not selected"}</span>
           </button>;
         })}
@@ -199,7 +199,7 @@ export function DripFeedAdmin() {
 
     {selectedService && <section className="drip-admin-section drip-editor" aria-labelledby="drip-editor-title">
       <div className="drip-section-heading"><div><span>02 · SET SERVICE LIMITS</span><h3 id="drip-editor-title">Selected service details</h3></div><small>{ruleById.has(selectedService.id) ? "Currently applied" : "New Drip Feed service"}</small></div>
-      <div className="drip-selected-service"><span className="drip-service-logo large"><PlatformLogo name={platformSlug(platformFor(selectedService))} /></span><div><small>{selectedService.category} · Service ID {selectedService.id}</small><h4>{selectedService.name}</h4><p>{selectedService.min.toLocaleString()}–{selectedService.max.toLocaleString()} units per run · {money(selectedService.price)} per 1,000</p></div></div>
+      <div className="drip-selected-service"><span className="drip-service-logo large"><PlatformLogo name={platformSlug(platformFor(selectedService))} /></span><div><small>{selectedService.category} · Service ID {selectedService.id}</small><h4>{selectedService.name}</h4><p>{hasUsableQuantityRange(selectedService) ? `${quantityRangeLabel(selectedService)} units per run` : "Provider quantity limits unavailable"} · {money(selectedService.price)} per 1,000</p></div></div>
       <form key={`${selectedService.id}-${revision}`} className="drip-limits-form" onSubmit={saveRule}>
         <label>Shortest time between runs <span>minutes</span><input name="min_minutes" required type="number" min="1" defaultValue={ruleById.get(selectedService.id)?.min_minutes ?? 15} /></label>
         <label>Longest time between runs <span>minutes</span><input name="max_minutes" required type="number" min="1" defaultValue={ruleById.get(selectedService.id)?.max_minutes ?? 65} /></label>

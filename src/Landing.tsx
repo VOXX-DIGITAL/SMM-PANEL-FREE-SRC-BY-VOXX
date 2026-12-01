@@ -4,7 +4,7 @@ import {
   Sparkles, WalletCards,
 } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent, type PointerEvent } from "react";
-import { db, money, preview, type Catalogue, type Service } from "./catalogue";
+import { db, money, preview, quantityRangeLabel, type Catalogue, type Service } from "./catalogue";
 import { PlatformLogo } from "./PlatformLogo";
 import "./landing.css";
 
@@ -308,7 +308,7 @@ export function Landing({ browse, signIn, register, support, forgotPassword, onS
         {catalogueError && <p className="landing-data-note" role="status">Live services are temporarily unavailable. Open the catalogue to retry.</p>}
         {servicePreview.length ? <div className="landing-service-grid">{servicePreview.map((service) => {
           const platform = platformFor(service);
-          return <article key={service.id} className="landing-service-card"><div className="landing-service-card-top"><span className="landing-platform-logo"><PlatformLogo name={platform} /></span><span>{platform}</span><small>#{service.id}</small></div><h3>{service.name}</h3><p>{service.category}</p><dl><div><dt>RATE</dt><dd>{money(service.price)}<small>{service.type === "Default" ? " / 1K" : " / package"}</small></dd></div><div><dt>QUANTITY</dt><dd>{service.min.toLocaleString()}–{service.max.toLocaleString()}</dd></div></dl><div className="landing-service-tags"><span>{service.type}</span>{service.refill && <span>Refill</span>}{service.cancel && <span>Cancel</span>}</div><button onClick={() => browse(platformList.find((item) => item.name === platform)?.slug, service.id)}>View service <ArrowRight size={14} /></button></article>;
+          return <article key={service.id} className="landing-service-card"><div className="landing-service-card-top"><span className="landing-platform-logo"><PlatformLogo name={platform} /></span><span>{platform}</span><small>#{service.id}</small></div><h3>{service.name}</h3><p>{service.category}</p><dl><div><dt>RATE</dt><dd>{money(service.price)}<small>{service.type === "Default" ? " / 1K" : " / package"}</small></dd></div><div><dt>QUANTITY</dt><dd>{quantityRangeLabel(service)}</dd></div></dl><div className="landing-service-tags"><span>{service.type}</span>{service.refill && <span>Refill</span>}{service.cancel && <span>Cancel</span>}</div><button onClick={() => browse(platformList.find((item) => item.name === platform)?.slug, service.id)}>View service <ArrowRight size={14} /></button></article>;
         })}</div> : !catalogueError && <div className="landing-catalogue-empty"><Layers3 size={22} /><strong>Browse the VOXX service catalogue</strong><span>Service entries appear here when connected service data is available.</span><button onClick={() => browse()}>Open catalogue <ArrowRight size={14} /></button></div>}
       </section>
 

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import "./catalogue.css";
 import { Schedule } from "./Controls";
 import { operation, OrderForm } from "./Orders";
-import { db, money, preview, type Service, type Catalogue } from "./catalogue";
+import { db, hasUsableQuantityRange, money, preview, quantityRangeLabel, type Service, type Catalogue } from "./catalogue";
 import { BalanceAfter } from "./WalletDisplay";
 import { PlatformLogo } from "./PlatformLogo";
 
@@ -203,6 +203,7 @@ export function Services({
   const scheduled = data?.source === "live" && dripFeed;
   const valid =
     selected &&
+    hasUsableQuantityRange(selected) &&
     quantity !== "" &&
     Number.isSafeInteger(+quantity) &&
     +quantity >= selected.min &&
@@ -361,7 +362,7 @@ export function Services({
                     <div><dt>Platform</dt><dd>{servicePlatform(selected)}</dd></div>
                     <div><dt>Service type</dt><dd>{selected.type}</dd></div>
                     <div><dt>Rate</dt><dd>{money(selected.price)}{selected.type === "Default" ? " / 1,000" : " / listed service"}</dd></div>
-                    <div><dt>Quantity range</dt><dd>{selected.min.toLocaleString()} – {selected.max.toLocaleString()}</dd></div>
+                    <div><dt>Quantity range</dt><dd>{quantityRangeLabel(selected)}</dd></div>
                     <div><dt>Refill</dt><dd>{selected.refill ? "Available" : "Not available"}</dd></div>
                     <div><dt>Cancellation</dt><dd>{selected.cancel ? "Available" : "Not available"}</dd></div>
                   </dl>
@@ -399,7 +400,7 @@ export function Services({
                       )}
                       {selected.type === "Default" ? (
                         scheduled ? (
-                          <Schedule
+                          !hasUsableQuantityRange(selected) ? <p role="alert" className="notice">This service has invalid provider quantity limits, so Drip Feed ordering is paused until the catalogue data is corrected.</p> : <Schedule
                             waived={waived}
                             key={[selected.id, waived].join("-")}
                             service={selected.id}
@@ -407,7 +408,7 @@ export function Services({
                             linkPlaceholder={serviceLinkPlaceholder(selected)}
                           />
                         ) : (
-                          <>
+                          !hasUsableQuantityRange(selected) ? <p role="alert" className="notice">This service has invalid provider quantity limits, so ordering is paused until the catalogue data is corrected.</p> : <>
                             <label>
                               Quantity
                               <input
