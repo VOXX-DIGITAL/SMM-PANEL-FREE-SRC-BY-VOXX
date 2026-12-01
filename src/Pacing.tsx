@@ -1,5 +1,6 @@
 import { BalanceAfter } from "./WalletDisplay";
 import { useEffect, useState } from "react";
+import { Sparkles } from "lucide-react";
 import { bookOrder, WaiverField } from "./booking";
 import { ConfirmedProgress } from "./ProgressGraph";
 import { db, money } from "./catalogue";
@@ -34,10 +35,13 @@ const fields: [
   ["max_duration", "Longest schedule (minutes)", 1, 525600],
   ["fast_pace_fee", "Fast pace fee (INR)", 0, 99999999],
 ];
+type EditablePolicyKey = (typeof fields)[number][0];
 export function PaceAdmin({ service }: { service: number }) {
   const [config, setConfig] = useState<Policy | null>(null),
     [message, tell] = useState(""),
     [ready, setReady] = useState(false);
+  const [draft, setDraft] = useState<Partial<Record<EditablePolicyKey, number>>>({});
+  const [activePreset, setActivePreset] = useState("");
   useEffect(() => {
     let active = true;
     db!
@@ -48,6 +52,7 @@ export function PaceAdmin({ service }: { service: number }) {
       .then((r) => {
         if (active) {
           setConfig(r.data);
+          setDraft({});
           setReady(!r.error);
           if (r.error) tell(r.error.message);
         }
@@ -56,6 +61,47 @@ export function PaceAdmin({ service }: { service: number }) {
       active = false;
     };
   }, [service]);
+
+  function applyPreset(name: "safe" | "balanced" | "fast") {
+    if (!config) return;
+    const safe = (value: number, min: number, max: number) => Math.max(min, Math.min(max, Math.round(value)));
+    const slow = name === "safe"
+      ? safe(config.slow_hourly * .75, 1, 999999999)
+      : name === "fast"
+        ? safe(config.slow_hourly * 1.15, 1, 999999999)
+        : config.slow_hourly;
+    const medium = name === "safe"
+      ? safe(config.medium_hourly * .8, slow + 1, 1000000000)
+      : name === "fast"
+        ? safe(config.medium_hourly * 1.25, slow + 1, 1000000000)
+        : Math.max(slow + 1, config.medium_hourly);
+    const next: Partial<Record<EditablePolicyKey, number>> = name === "safe"
+      ? {
+          slow_hourly: slow,
+          medium_hourly: medium,
+          target_gap: safe(Math.max(config.target_gap, 30), 1, 10080),
+          qty_variation: 5,
+          time_variation: 8,
+        }
+      : name === "fast"
+        ? {
+            slow_hourly: slow,
+            medium_hourly: medium,
+            target_gap: safe(config.target_gap * .8, 1, 10080),
+            qty_variation: Math.max(config.qty_variation, 30),
+            time_variation: Math.max(config.time_variation, 25),
+          }
+        : {
+            slow_hourly: config.slow_hourly,
+            medium_hourly: config.medium_hourly,
+            target_gap: config.target_gap,
+            qty_variation: Math.max(config.qty_variation, 15),
+            time_variation: Math.max(config.time_variation, 15),
+          };
+    setDraft((current) => ({ ...current, ...next }));
+    setActivePreset(name);
+    tell(`${name === "safe" ? "Slow & safe" : name === "fast" ? "Fast" : "Balanced"} values filled in. Review them and save to apply.`);
+  }
   return (
     <details>
       <summary>Timing &amp; batch controls</summary>
@@ -88,12 +134,23 @@ export function PaceAdmin({ service }: { service: number }) {
               .select()
               .single();
             if (!r.error) setConfig(r.data);
+            if (!r.error) {
+              setDraft({});
+              setActivePreset("");
+            }
             tell(r.error?.message ?? "Pacing policy saved.");
           }}
         >
           <p>
             These settings work together with the service’s run and interval limits above. Slow is the regular target; Medium is the fastest allowed target. VOXX also caps speed using provider capacity and recent completion data. Batch and interval variation add controlled changes to each run. The schedule fee is charged once; Fast may add the configured fast-pace fee.
           </p>
+          <div className="pace-admin-presets" aria-label="Fill timing preset values">
+            <span><Sparkles size={15} /> Fill a starting preset</span>
+            <button type="button" className={activePreset === "safe" ? "selected" : ""} onClick={() => applyPreset("safe")}>Slow &amp; safe</button>
+            <button type="button" className={activePreset === "balanced" ? "selected" : ""} onClick={() => applyPreset("balanced")}>Balanced</button>
+            <button type="button" className={activePreset === "fast" ? "selected" : ""} onClick={() => applyPreset("fast")}>Fast</button>
+            <small>These fill editable fields only; save to apply. Fast speed remains capped by provider capacity and verified history.</small>
+          </div>
           <label>
             <input
               type="checkbox"
@@ -122,7 +179,11 @@ export function PaceAdmin({ service }: { service: number }) {
                 min={min}
                 max={max}
                 step={key === "fast_pace_fee" ? ".01" : "1"}
-                defaultValue={config?.[key]}
+                value={draft[key] ?? config?.[key] ?? ""}
+                onChange={(event) => {
+                  setDraft((current) => ({ ...current, [key]: Number(event.target.value) }));
+                  setActivePreset("");
+                }}
               />
             </label>
           ))}

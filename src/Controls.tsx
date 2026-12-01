@@ -1,14 +1,19 @@
 import { BalanceAfter } from "./WalletDisplay";
 import { useEffect, useState } from "react";
 import { bookOrder, WaiverField } from "./booking";
-import { PaceAdmin, PacedForm } from "./Pacing";
+import { PacedForm } from "./Pacing";
+import { DripFeedAdmin } from "./DripFeedAdmin";
 import { ConfirmedProgress } from "./ProgressGraph";
 import { db, money } from "./catalogue";
 export function Rules({ schedule }: { schedule: boolean }) {
+  return schedule ? <DripFeedAdmin /> : <PricingRules />;
+}
+
+function PricingRules() {
   const [rows, setRows] = useState<Record<string, string | number>[]>([]),
     [msg, tell] = useState(""),
     [v, refresh] = useState(0);
-  const table = schedule ? "voxx_schedule_rules" : "voxx_rules";
+  const table = "voxx_rules";
   useEffect(() => {
     let active = true;
     db?.from(table)
@@ -25,7 +30,7 @@ export function Rules({ schedule }: { schedule: boolean }) {
   }, [v, table]);
   return (
     <section className="panel form-panel catalog">
-      <h3>{schedule ? "Drip Feed service settings" : "Pricing rules"}</h3>
+      <h3>Pricing rules</h3>
       <form
         onSubmit={async (e) => {
           e.preventDefault();
@@ -37,90 +42,40 @@ export function Rules({ schedule }: { schedule: boolean }) {
           refresh(v + 1);
         }}
       >
-        {schedule ? (
-          <>
-            <p>
-              Drip Feed sends an order in smaller batches over time. First add a live service here: set its allowed time between runs, maximum runs, and one-time schedule fee. Each run creates a separate provider order, so use this only when the provider permits repeated orders to the same target.
-            </p>
-            <p>
-              After saving, open <strong>Timing &amp; batch controls</strong> on that service to enable Smart Drip Feed and set its speed, batch size, timing variation, and maximum duration. A service appears in customer Drip Feed only when both settings are enabled.
-            </p>
-            {[
-              ["service_id", "Service ID", 1],
-              ["min_minutes", "Shortest time between runs (minutes)", 1],
-              ["max_minutes", "Longest time between runs (minutes)", 1],
-              ["max_runs", "Maximum runs in one schedule", 1],
-              ["fee_inr", "One-time schedule fee (INR)", 0],
-            ].map(([k, label, min]) => (
-              <label key={k}>
-                {label}
-                <input
-                  required
-                  type="number"
-                  name={String(k)}
-                  min={min}
-                  step={k === "fee_inr" ? ".01" : "1"}
-                />
-              </label>
+        <label>
+          Rule
+          <select name="scope">
+            {["category", "service", "discount", "margin"].map((k) => (
+              <option key={k}>{k}</option>
             ))}
-            <label>
-              Provider confirmation reference (paste the provider rule or approval reference)
-              <input required minLength={20} name="evidence" />
-            </label>
-          </>
-        ) : (
-          <>
-            <label>
-              Rule
-              <select name="scope">
-                {["category", "service", "discount", "margin"].map((k) => (
-                  <option key={k}>{k}</option>
-                ))}
-              </select>
-            </label>
-            <label>
-              Applies to
-              <input name="selector" required />
-            </label>
-            <p>
-              Use the exact category, live/service ID (for example live/42),
-              account role or pricing tier, or global for the minimum margin.
-            </p>
-            <label>
-              Percentage
-              <input name="value" type="number" step=".01" min="0" required />
-            </label>
-          </>
-        )}
+          </select>
+        </label>
+        <label>
+          Applies to
+          <input name="selector" required />
+        </label>
+        <p>
+          Use the exact category, live/service ID (for example live/42),
+          account role or pricing tier, or global for the minimum margin.
+        </p>
+        <label>
+          Percentage
+          <input name="value" type="number" step=".01" min="0" required />
+        </label>
         <button>Save rule</button>
       </form>
       <p role="status">{msg}</p>
       {rows.map((r) => (
         <article
           className="panel"
-          key={String(r.service_id ?? r.scope + "/" + r.selector)}
+          key={String(r.scope) + "/" + String(r.selector)}
         >
           <p>
-            {schedule
-              ? "Service " +
-                r.service_id +
-                " · " +
-                r.min_minutes +
-                "–" +
-                r.max_minutes +
-                " minutes · " +
-                r.max_runs +
-                " runs"
-              : r.scope + " · " + r.selector + " · " + r.value + "%"}
+            {r.scope} · {r.selector} · {r.value}%
           </p>
-          {schedule && <PaceAdmin service={Number(r.service_id)} />}
           <button
             onClick={async () => {
-              let q = db!.from(table).delete();
-              q = schedule
-                ? q.eq("service_id", r.service_id)
-                : q.eq("scope", r.scope).eq("selector", r.selector);
-              const result = await q;
+              const result = await db!.from(table).delete().eq("scope", r.scope).eq("selector", r.selector);
               tell(result.error?.message ?? "Rule removed.");
               refresh(v + 1);
             }}

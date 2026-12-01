@@ -1,0 +1,263 @@
+import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { Check, ChevronDown, CircleAlert, Clock3, Search, SlidersHorizontal, Sparkles } from "lucide-react";
+import { db, money, type Catalogue, type Service } from "./catalogue";
+import { PlatformLogo } from "./PlatformLogo";
+import { PaceAdmin } from "./Pacing";
+
+type ScheduleRule = {
+  service_id: number;
+  min_minutes: number;
+  max_minutes: number;
+  max_runs: number;
+  fee_inr: number;
+  evidence: string;
+};
+type Policy = {
+  service_id: number;
+  enabled: boolean;
+  slow_hourly: number;
+  medium_hourly: number;
+  batch_min: number;
+  batch_max: number;
+  qty_variation: number;
+  time_variation: number;
+};
+type Quote = { duration: number; quantity: number; pace: string; batches: { offset: number; quantity: number; amount: number }[] };
+const platforms = ["All", "Instagram", "YouTube", "TikTok", "Facebook", "Twitter/X", "Spotify", "Telegram", "Other"];
+
+function platformFor(service: Service) {
+  const text = `${service.category} ${service.name}`.toLowerCase();
+  return ["Instagram", "YouTube", "TikTok", "Facebook", "Twitter/X", "Spotify", "Telegram"].find((name) =>
+    text.includes(name.toLowerCase()) || (name === "Twitter/X" && /\btwitter\b|\bx\//.test(text)),
+  ) ?? "Other";
+}
+
+function platformSlug(name: string) {
+  return name === "Twitter/X" ? "twitter" : name.toLowerCase();
+}
+
+export function DripFeedAdmin() {
+  const [services, setServices] = useState<Service[]>([]);
+  const [rules, setRules] = useState<ScheduleRule[]>([]);
+  const [policies, setPolicies] = useState<Policy[]>([]);
+  const [selected, setSelected] = useState<number | null>(null);
+  const [query, setQuery] = useState("");
+  const [platform, setPlatform] = useState("All");
+  const [shown, setShown] = useState(12);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+  const [revision, reload] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    Promise.all([
+      db!.rpc("voxx_catalogue", { manage: true }),
+      db!.from("voxx_schedule_rules").select("service_id,min_minutes,max_minutes,max_runs,fee_inr,evidence"),
+      db!.from("voxx_pacing").select("service_id,enabled,slow_hourly,medium_hourly,batch_min,batch_max,qty_variation,time_variation"),
+    ]).then(([catalogue, schedule, pacing]) => {
+      if (!active) return;
+      if (catalogue.error || schedule.error || pacing.error) {
+        setError(catalogue.error?.message ?? schedule.error?.message ?? pacing.error?.message ?? "Could not load Drip Feed settings.");
+        setServices([]);
+      } else {
+        const items = ((catalogue.data as Catalogue | null)?.items ?? []).filter((service) => service.type === "Default");
+        setServices(items);
+        setRules((schedule.data ?? []) as ScheduleRule[]);
+        setPolicies((pacing.data ?? []) as Policy[]);
+        setSelected((current) => current ?? items[0]?.id ?? null);
+        setError("");
+      }
+      setLoading(false);
+    }).catch((reason: unknown) => {
+      if (!active) return;
+      setError((reason as Error).message || "Could not load Drip Feed settings.");
+      setLoading(false);
+    });
+    return () => { active = false; };
+  }, [revision]);
+
+  const ruleById = useMemo(() => new Map(rules.map((rule) => [rule.service_id, rule])), [rules]);
+  const policyById = useMemo(() => new Map(policies.map((policy) => [policy.service_id, policy])), [policies]);
+  const selectedService = services.find((service) => service.id === selected) ?? null;
+  const filtered = services.filter((service) =>
+    (platform === "All" || platformFor(service) === platform) &&
+    [service.name, service.category, String(service.id)].some((value) => value.toLowerCase().includes(query.trim().toLowerCase())),
+  );
+  const activeCount = rules.filter((rule) => policyById.get(rule.service_id)?.enabled).length;
+  const applied = rules.map((rule) => services.find((service) => service.id === rule.service_id)).filter((service): service is Service => !!service);
+
+  async function saveRule(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!selectedService || saving) return;
+    const form = new FormData(event.currentTarget);
+    const values = {
+      service_id: selectedService.id,
+      min_minutes: Number(form.get("min_minutes")),
+      max_minutes: Number(form.get("max_minutes")),
+      max_runs: Number(form.get("max_runs")),
+      fee_inr: Number(form.get("fee_inr")),
+      evidence: String(form.get("evidence") ?? "").trim(),
+    };
+    if (values.max_minutes < values.min_minutes) {
+      setError("The longest interval must be at least the shortest interval.");
+      return;
+    }
+    setSaving(true);
+    setError("");
+    setMessage("");
+    const result = await db!.from("voxx_schedule_rules").upsert(values).select().single();
+    if (result.error) setError(result.error.message);
+    else {
+      setMessage(`${selectedService.name} is now enabled for Drip Feed setup. Review its timing and batch controls below.`);
+      reload((value) => value + 1);
+    }
+    setSaving(false);
+  }
+
+  async function removeRule(service: Service) {
+    const result = await db!.from("voxx_schedule_rules").delete().eq("service_id", service.id);
+    if (result.error) setError(result.error.message);
+    else {
+      setMessage(`${service.name} was removed from customer Drip Feed.`);
+      reload((value) => value + 1);
+    }
+  }
+
+  return <div className="drip-admin">
+    <section className="drip-admin-intro">
+      <div>
+        <span className="drip-admin-kicker">DELIVERY CONTROL</span>
+        <h2>Drip Feed settings</h2>
+        <p>Choose a live catalogue service, set safe delivery limits, then tune the timing and batch pattern. Only services with an enabled policy appear in the customer Drip Feed catalogue.</p>
+      </div>
+      <div className="drip-admin-stats" aria-label="Drip Feed status">
+        <div><strong>{services.length.toLocaleString()}</strong><span>catalogue services</span></div>
+        <div><strong>{rules.length}</strong><span>selected services</span></div>
+        <div><strong>{activeCount}</strong><span>enabled for customers</span></div>
+      </div>
+    </section>
+
+    {error && <p className="drip-admin-alert" role="alert"><CircleAlert size={17} />{error}</p>}
+    {message && <p className="drip-admin-success" role="status"><Check size={17} />{message}</p>}
+
+    <section className="drip-admin-section" aria-labelledby="drip-catalogue-title">
+      <div className="drip-section-heading"><div><span>01 · SELECT A SERVICE</span><h3 id="drip-catalogue-title">Live service catalogue</h3></div><small>{filtered.length.toLocaleString()} results</small></div>
+      <div className="drip-catalogue-tools">
+        <label className="drip-search"><Search size={17} /><input value={query} onChange={(event) => { setQuery(event.target.value); setShown(12); }} placeholder="Search service name, platform or ID" aria-label="Search live services" /></label>
+        <div className="drip-platform-filters" aria-label="Filter by platform">{platforms.map((name) => <button key={name} type="button" className={platform === name ? "selected" : ""} onClick={() => { setPlatform(name); setShown(12); }}>{name !== "All" && <PlatformLogo name={platformSlug(name)} />}{name}</button>)}</div>
+      </div>
+      {loading ? <p className="drip-loading">Loading live service catalogue…</p> : !filtered.length ? <p className="drip-loading">No matching services. Try another search or platform.</p> : <div className="drip-service-grid">
+        {filtered.slice(0, shown).map((service) => {
+          const isSelected = selected === service.id;
+          const rule = ruleById.get(service.id);
+          const enabled = !!rule && !!policyById.get(service.id)?.enabled;
+          return <button type="button" key={service.id} className={`drip-service-card${isSelected ? " is-selected" : ""}`} aria-pressed={isSelected} onClick={() => setSelected(service.id)}>
+            <span className="drip-service-logo"><PlatformLogo name={platformSlug(platformFor(service))} /></span>
+            <span className="drip-service-copy"><small>{service.category} · ID {service.id}</small><strong>{service.name}</strong><span>{service.min.toLocaleString()}–{service.max.toLocaleString()} units · {money(service.price)} / 1,000</span></span>
+            <span className={`drip-service-state${enabled ? " enabled" : rule ? " paused" : ""}`}>{enabled ? "Enabled" : rule ? "Paused" : "Not selected"}</span>
+          </button>;
+        })}
+      </div>}
+      {filtered.length > shown && <button type="button" className="drip-more" onClick={() => setShown((value) => value + 12)}>Show 12 more services <ChevronDown size={16} /></button>}
+    </section>
+
+    {selectedService && <section className="drip-admin-section drip-editor" aria-labelledby="drip-editor-title">
+      <div className="drip-section-heading"><div><span>02 · SET SERVICE LIMITS</span><h3 id="drip-editor-title">Selected service details</h3></div><small>{ruleById.has(selectedService.id) ? "Currently applied" : "New Drip Feed service"}</small></div>
+      <div className="drip-selected-service"><span className="drip-service-logo large"><PlatformLogo name={platformSlug(platformFor(selectedService))} /></span><div><small>{selectedService.category} · Service ID {selectedService.id}</small><h4>{selectedService.name}</h4><p>{selectedService.min.toLocaleString()}–{selectedService.max.toLocaleString()} units per run · {money(selectedService.price)} per 1,000</p></div></div>
+      <form key={`${selectedService.id}-${revision}`} className="drip-limits-form" onSubmit={saveRule}>
+        <label>Shortest time between runs <span>minutes</span><input name="min_minutes" required type="number" min="1" defaultValue={ruleById.get(selectedService.id)?.min_minutes ?? 15} /></label>
+        <label>Longest time between runs <span>minutes</span><input name="max_minutes" required type="number" min="1" defaultValue={ruleById.get(selectedService.id)?.max_minutes ?? 65} /></label>
+        <label>Maximum runs per schedule<input name="max_runs" required type="number" min="2" max="240" defaultValue={ruleById.get(selectedService.id)?.max_runs ?? 100} /></label>
+        <label>One-time schedule fee <span>INR</span><input name="fee_inr" required type="number" min="0" step=".01" defaultValue={ruleById.get(selectedService.id)?.fee_inr ?? 0} /></label>
+        <label className="drip-reference">Provider confirmation reference <span>Use the provider’s real approval or policy reference. It must be at least 20 characters.</span><input name="evidence" required minLength={20} defaultValue={ruleById.get(selectedService.id)?.evidence ?? ""} placeholder="Paste verified provider reference" /></label>
+        <div className="drip-limit-note"><Clock3 size={17} /><span>Suggested starting values are prefilled. Confirm repeated orders are allowed by the provider before enabling this service.</span></div>
+        <button className="drip-primary-button" disabled={saving}>{saving ? "Saving limits…" : ruleById.has(selectedService.id) ? "Update service limits" : "Add service to Drip Feed"}</button>
+      </form>
+    </section>}
+
+    <section className="drip-admin-section drip-applied" aria-labelledby="drip-applied-title">
+      <div className="drip-section-heading"><div><span>03 · CUSTOMER AVAILABILITY</span><h3 id="drip-applied-title">Applied Drip Feed services</h3></div><small>{applied.length} selected</small></div>
+      <p className="drip-applied-intro">This list is separate from the catalogue above. Only enabled services are offered to customers. Open a service to adjust its speed presets and batch variation.</p>
+      {!applied.length ? <div className="drip-empty"><SlidersHorizontal size={20} /><strong>No services selected yet</strong><span>Choose a service above, set its limits, and save it to start configuring Drip Feed.</span></div> : <div className="drip-applied-grid">{applied.map((service) => {
+        const rule = ruleById.get(service.id)!;
+        const policy = policyById.get(service.id);
+        return <article className="drip-applied-card" key={service.id}>
+          <header><span className="drip-service-logo"><PlatformLogo name={platformSlug(platformFor(service))} /></span><div><small>{service.category} · ID {service.id}</small><h4>{service.name}</h4></div><span className={`drip-service-state${policy?.enabled ? " enabled" : " paused"}`}>{policy?.enabled ? "Customer enabled" : "Paused"}</span></header>
+          <div className="drip-applied-facts"><span><small>Allowed gap</small><b>{rule.min_minutes}–{rule.max_minutes} min</b></span><span><small>Max runs</small><b>{rule.max_runs}</b></span><span><small>Schedule fee</small><b>{money(Number(rule.fee_inr))}</b></span><span><small>Rate</small><b>{money(service.price)} / 1,000</b></span></div>
+          <div className="drip-policy-summary">{policy ? <><span>Slow {policy.slow_hourly.toLocaleString()} / hr</span><span>Fastest {policy.medium_hourly.toLocaleString()} / hr</span><span>Batch variation {policy.qty_variation}%</span><span>Time variation {policy.time_variation}%</span></> : <span>Timing policy is being created…</span>}</div>
+          {policy && <DripQuotePreview service={service} rule={rule} policy={policy} />}
+          <div className="drip-applied-actions"><PaceAdmin service={service.id} /><button type="button" className="drip-remove-button" onClick={() => void removeRule(service)}>Remove from customer Drip Feed</button></div>
+        </article>;
+      })}</div>}
+    </section>
+    <section className="drip-admin-footnote"><Sparkles size={17} /><p>Slow, Balanced and Fast are presets, not delivery promises. VOXX still applies provider capacity and recent completion limits. The graph preview is generated by the live VOXX quote function using a new pattern each time.</p></section>
+  </div>;
+}
+
+function DripQuotePreview({ service, rule, policy }: { service: Service; rule: ScheduleRule; policy: Policy }) {
+  const minimum = Math.max(2, policy.batch_min * 2);
+  const maximum = Math.max(minimum, Math.min(Number.MAX_SAFE_INTEGER, policy.batch_max * rule.max_runs));
+  const [units, setUnits] = useState(String(Math.min(maximum, Math.max(minimum, policy.batch_min * 8))));
+  const [pace, setPace] = useState("medium");
+  const [quote, setQuote] = useState<Quote | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  async function previewPattern() {
+    setBusy(true);
+    setError("");
+    setQuote(null);
+    const result = await db!.rpc("voxx_paced_quote_editable", {
+      service_number: service.id,
+      total_units: Number(units),
+      pace,
+      requested_minutes: null,
+      seed: crypto.randomUUID(),
+      quantity_variation: policy.qty_variation,
+      time_variation: policy.time_variation,
+    });
+    if (result.error) setError(result.error.message);
+    else setQuote(result.data as Quote);
+    setBusy(false);
+  }
+
+  const cumulative = quote?.batches.reduce<number[]>((values, batch, index) => [
+    ...values,
+    (values[index - 1] ?? 0) + batch.quantity,
+  ], []) ?? [];
+  const points = quote?.batches.map((batch, index) => {
+    const x = 30 + (quote.duration ? batch.offset / quote.duration : 0) * 580;
+    const y = 176 - ((cumulative[index] ?? 0) / Math.max(1, quote.quantity)) * 144;
+    return { x, y, batch, total: cumulative[index] ?? 0 };
+  }) ?? [];
+  const line = points.map((point) => `${point.x},${point.y}`).join(" ");
+  const area = points.length ? `M${points[0].x},176 L${line} L${points[points.length - 1].x},176 Z` : "";
+
+  return <details className="drip-live-graph">
+    <summary>Generate live schedule graph</summary>
+    <p>The VOXX quote function creates real run times and batch quantities for this service policy. Each preview uses a new pattern; it does not submit an order.</p>
+    <div className="drip-graph-controls">
+      <label>Test quantity<input type="number" min={minimum} max={maximum} step="1" value={units} onChange={(event) => setUnits(event.target.value)} /></label>
+      <label>Preset<select value={pace} onChange={(event) => setPace(event.target.value)}><option value="slow">Slow &amp; safe</option><option value="medium">Balanced</option><option value="fast">Fast</option></select></label>
+      <button type="button" className="drip-primary-button" disabled={busy || !policy.enabled || Number(units) < minimum || Number(units) > maximum} onClick={() => void previewPattern()}>{busy ? "Building graph…" : quote ? "Generate another pattern" : "Generate live graph"}</button>
+    </div>
+    {error && <p className="drip-admin-alert" role="alert"><CircleAlert size={16} />{error}</p>}
+    {quote && <div className="drip-graph-result">
+      <div className="drip-graph-meta"><span><b>{quote.batches.length}</b> delivery runs</span><span><b>{quote.duration}</b> total minutes</span><span><b>{quote.quantity.toLocaleString()}</b> total units</span></div>
+      <svg viewBox="0 0 640 215" role="img" aria-label={`Live Drip Feed graph with ${quote.batches.length} delivery batches over ${quote.duration} minutes`}>
+        {[32, 104, 176].map((y) => <line key={y} className="drip-graph-gridline" x1="30" x2="610" y1={y} y2={y} />)}
+        <path className="drip-graph-area" d={area} />
+        <polyline className="drip-graph-line" points={line} />
+        {points.map(({ x, y, batch, total }, index) => <g key={`${batch.offset}-${index}`}>
+          <line className="drip-graph-marker" x1={x} x2={x} y1={y} y2="176" />
+          <circle className="drip-graph-dot" cx={x} cy={y} r="4.5"><title>{`Run ${index + 1}: +${batch.quantity} units at ${batch.offset} minutes; ${total} cumulative`}</title></circle>
+        </g>)}
+      </svg>
+      <div className="drip-graph-ends"><span>ORDER PLACED · 0 min</span><span>FINISH · {quote.duration} min</span></div>
+      <ol className="drip-graph-run-list">{quote.batches.slice(0, 6).map((batch, index) => <li key={`${batch.offset}-${index}`}><span>RUN {String(index + 1).padStart(2, "0")}</span><time>{batch.offset === 0 ? "Order placed" : `+${batch.offset} min`}</time><b>+{batch.quantity.toLocaleString()}</b></li>)}</ol>
+    </div>}
+  </details>;
+}
