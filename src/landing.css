@@ -318,3 +318,36 @@
 @media (max-width: 800px) { .landing-container { width: min(calc(100% - 42px), 680px); }.landing-nav nav { gap: 12px; }.landing-hero { grid-template-columns: 1fr; padding-top: 55px; }.landing-intro { max-width: 650px; }.landing-hero-side { width: min(100%,620px); margin-inline: auto; }.hero-scene { min-height: 335px; }.landing-login { margin-inline: auto; }.landing-service-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }.landing-platform-grid { grid-template-columns: repeat(3,minmax(0,1fr)); }.landing-benefit-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }.landing-overview { grid-template-columns: 1fr; }.landing-drip { grid-template-columns: 1fr; } }
 @media (max-width: 620px) { .landing-container { width: calc(100% - 32px); }.landing-status .landing-container > span:last-child { display: none; }.landing-nav { min-height: 64px; }.landing-brand img { width: 115px; }.landing-nav nav { display: none; }.landing-account-actions { margin-left: auto; }.landing .landing-sign-in,.landing .landing-register { min-height: 34px; padding: 6px 9px; font-size: 9px; }.landing-hero { gap: 34px; padding-block: 42px 39px; }.landing-intro h1 { font-size: clamp(43px,12vw,66px); }.landing-description { font-size: 13px; }.hero-visual-stack { padding-inline: 4px; }.hero-scene { min-height: 300px; }.hero-feature-card { inset: 8px 4px 12px; padding: 15px; border-radius: 16px; }.hero-feature-body { min-height: 190px; }.hero-feature-copy h2 { font-size: 23px; }.hero-feature-copy p { font-size: 9px; }.hero-float-one { right: -3px; top: 0; }.hero-float-two { left: -7px; }.landing-login { padding: 16px; }.landing-facts { grid-template-columns: 1fr; }.landing-facts article { padding: 12px 15px; }.landing-facts article + article { border-left: 0; border-top: 1px solid var(--land-line); }.landing-section-heading { align-items: start; flex-direction: column; gap: 10px; }.landing-platform-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 7px; }.landing .landing-platform-card { min-height: 91px; padding: 10px; grid-template-columns: 33px 1fr; column-gap: 8px; }.landing-platform-logo { width: 31px; height: 31px; border-radius: 10px; }.landing-platform-logo .platform-logo { width: 17px; height: 17px; }.landing-platform-name { font-size: 10px; }.landing-platform-card small { font-size: 7px; }.landing-service-grid,.landing-benefit-grid { grid-template-columns: 1fr; }.landing-service-card { padding: 15px; }.landing-service-card h3 { min-height: 0; }.landing-workflow,.landing-service-section,.landing-platforms,.landing-benefits,.landing-faq { padding-block: 39px 45px; }.landing-overview { padding: 21px; }.landing-overview h2,.landing-drip-copy h2 { font-size: 27px; }.landing-overview p { font-size: 10px; }.landing-drip { padding: 17px; }.landing-chart-card { padding: 13px; }.landing-chart-wrap { grid-template-rows: 150px 22px; }.landing-line-chart { height: 150px; }.landing-reseller,.landing-cta { align-items: start; flex-direction: column; }.landing .landing-reseller > button { white-space: normal; }.landing-cta > div:last-child { width: 100%; }.landing .landing-footer { justify-content: flex-start; flex-wrap: wrap; }.landing-footer nav { order: 3; width: 100%; } }
 @media (prefers-reduced-motion: reduce) { .landing-particles { display: none; }.hero-feature-card,.hero-platform-token,.hero-float-card { animation: none !important; }.hero-feature-card { transform: none; } }
+
+@keyframes voxx-section-entry {
+  from { opacity: .35; translate: 0 26px; }
+  to { opacity: 1; translate: 0 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.landing-main) { scroll-behavior: smooth; }
+  @supports (animation-timeline: view()) {
+    .landing-main > section:not(:first-child) {
+      animation: voxx-section-entry linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 85%;
+    }
+    .landing-main > section:focus-within { animation: none; }
+  }
+}
+
+.hero-visual-stack { container-type: inline-size; }
+.hero-scene { display: grid; align-content: start; gap: 14px; padding-block: 32px 8px; }
+.hero-feature-card {
+  position: relative;
+  inset: auto;
+  margin-inline: 16px;
+  display: grid;
+  gap: 16px;
+}
+.hero-feature-body { min-height: 0; }
+.hero-slide-controls { position: relative; inset: auto; justify-content: flex-end; }
+@container (max-width: 490px) {
+  .hero-scene { min-height: 0; padding-block: 8px; }
+  .hero-feature-card { margin-inline: 0; }
+  .hero-float-card { display: none; }
+}

@@ -64,10 +64,11 @@ export function AuthPage({ view, onSignedIn }: { view: AuthView; onSignedIn: () 
     }
   }
 
+  const showBanner = view === "register" || view === "login";
   return (
-    <main className={view === "register" ? "auth-page signup-page" : "auth-page"}>
-      {view === "register" ? <>
-        <ParticleField />
+    <main className={showBanner ? "auth-page signup-page" : "auth-page"}>
+      {showBanner ? <>
+        <ParticleField stars />
         <FeatureBanner browse={() => window.location.assign("/services")} />
       </> : (
       <section className="auth-aside" aria-label="VOXX account benefits">
@@ -83,7 +84,7 @@ export function AuthPage({ view, onSignedIn }: { view: AuthView; onSignedIn: () 
       </section>)}
 
       <section className="auth-form-side">
-        <div className="auth-mobile-brand"><a className="auth-brand" href="/" aria-label="VOXX home"><img src={view === "register" ? "/brand/voxx-wordmark-light-orange.png" : "/brand/voxx-wordmark-navy-orange.png"} alt="VOXX" /></a></div>
+        <div className="auth-mobile-brand"><a className="auth-brand" href="/" aria-label="VOXX home"><img src={showBanner ? "/brand/voxx-wordmark-light-orange.png" : "/brand/voxx-wordmark-navy-orange.png"} alt="VOXX" /></a></div>
         <div className="auth-card">
           <a className="auth-back" href={view === "login" || view === "register" ? "/" : "/login"}><ArrowLeft size={15} /> {view === "login" || view === "register" ? "Back to home" : "Back to sign in"}</a>
           <p className="auth-kicker">{text.eyebrow}</p>

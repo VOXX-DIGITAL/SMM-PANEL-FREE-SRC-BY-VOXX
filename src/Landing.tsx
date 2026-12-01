@@ -45,7 +45,7 @@ function platformFor(service: Service) {
   return platformList.find((platform) => platform.match.test(text))?.name ?? "Other";
 }
 
-export function ParticleField({ className = "" }: { className?: string }) {
+export function ParticleField({ className = "", stars = false }: { className?: string; stars?: boolean }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -73,9 +73,24 @@ export function ParticleField({ className = "" }: { className?: string }) {
         trail: Math.random() * 34 + 22,
       }));
     };
-    const draw = () => {
+    let previousTime: number | undefined;
+    const draw = (time: number) => {
+      const step = Math.min((time - (previousTime ?? time)) / (1000 / 60), 3);
+      previousTime = time;
+      const scroll = stars ? window.scrollY : 0;
       context.clearRect(0, 0, width, height);
       dots.forEach((dot) => {
+        if (stars) {
+          const depth = dot.size / 2.3;
+          dot.x = (dot.x + depth * step * 0.12) % width;
+          dot.y = (dot.y + depth * step * 0.28) % height;
+          const y = ((dot.y - scroll * depth * 0.24) % height + height) % height;
+          context.beginPath();
+          context.fillStyle = depth > 0.8 ? `rgba(255, 183, 122, ${dot.alpha})` : `rgba(203, 221, 242, ${dot.alpha})`;
+          context.arc(dot.x, y, 0.4 + depth * 0.9, 0, Math.PI * 2);
+          context.fill();
+          return;
+        }
         if (!reduced) {
           dot.x = (dot.x + dot.vx + width) % width;
           dot.y = (dot.y + dot.vy + height) % height;
@@ -101,13 +116,13 @@ export function ParticleField({ className = "" }: { className?: string }) {
       if (!reduced) frame = requestAnimationFrame(draw);
     };
     resize();
-    draw();
+    draw(performance.now());
     window.addEventListener("resize", resize);
     return () => {
       cancelAnimationFrame(frame);
       window.removeEventListener("resize", resize);
     };
-  }, []);
+  }, [stars]);
   return <canvas ref={canvasRef} className={`landing-particles ${className}`} aria-hidden="true" />;
 }
 
@@ -218,7 +233,7 @@ export function Landing({ browse, signIn, register, support, forgotPassword, onS
   const servicePreview = items.slice(0, 6);
 
   return <div className="landing">
-    <ParticleField />
+    <ParticleField stars />
     <div className="landing-status"><div className="landing-container"><span><i /> VOXX SMM WORKSPACE</span><span>{catalogue.source === "live" ? "LIVE SERVICE CATALOGUE" : "SOCIAL ORDER WORKSPACE"}<b>·</b> SMART DRIP FEED<b>·</b> TRACKED ORDERS</span></div></div>
     <header className="landing-header"><div className="landing-container landing-nav">
     <a className="landing-brand" href="/" aria-label="VOXX home"><img src="/brand/voxx-wordmark-light-orange.png" alt="VOXX" width="150" height="50" /></a>
@@ -228,8 +243,8 @@ export function Landing({ browse, signIn, register, support, forgotPassword, onS
 
     <main className="landing-container landing-main">
       <section className="landing-hero" aria-labelledby="landing-title">
-        <div className="landing-intro"><p className="landing-kicker"><span className="landing-live-dot" /> BUILT AROUND YOUR VOXX WORKSPACE</p>
-          <h1 id="landing-title">Social growth,<span>with a clearer order journey.</span></h1>
+        <div className="landing-intro"><p className="landing-kicker"><span className="landing-live-dot" /> SOCIAL MEDIA SERVICES</p>
+          <h1 id="landing-title">VOXX SMM<span>Your social media workspace.</span></h1>
           <p className="landing-description">Find services across your platforms, review the details before ordering, and follow delivery from one VOXX SMM workspace.</p>
           <div className="landing-actions"><button className="landing-primary" onClick={register}>Create your account <ArrowRight size={17} /></button><button className="landing-secondary" onClick={() => browse()}>Explore the catalogue <ArrowDown size={15} /></button></div>
           <div className="landing-trust"><ShieldCheck size={16} /><span>Connected service data · clear order details · verified activity</span></div>
