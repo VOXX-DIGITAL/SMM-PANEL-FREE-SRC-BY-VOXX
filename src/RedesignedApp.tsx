@@ -259,7 +259,7 @@ export function RedesignedApp() {
   const renderPage = () => {
     if (destination === "Overview") return <Overview admin={adminArea} user={session?.user.id ?? ""} welcome={welcome} navigate={go} />;
     if (destination === "Service catalogue") return <Services key={`catalogue-${session?.user.id}`} browseOnly onOrder={(serviceId) => navigateTo(`/new-order?service=${serviceId}`)} />;
-    if (destination === "New order") return <Services key={`new-order-${session?.user.id}`} campaign canWaive={isAdmin} />;
+    if (destination === "New order") return <Services key={`new-order-${session?.user.id}`} campaign canWaive={isAdmin} onDripFeed={(serviceId) => navigateTo(`/drip-feed?service=${serviceId}`)} />;
     if (destination === "Drip Feed") return <Services campaign dripFeed canWaive={isAdmin} />;
     if (destination === "Mass order") return <MassOrder />;
     if (destination === "Refill") return <RefillPage user={session?.user.id ?? ""} />;

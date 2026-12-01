@@ -58,6 +58,7 @@ export function Services({
   canWaive = false,
   browseOnly = false,
   onOrder,
+  onDripFeed,
 }: {
   manage?: boolean;
   campaign?: boolean;
@@ -65,6 +66,7 @@ export function Services({
   canWaive?: boolean;
   browseOnly?: boolean;
   onOrder?: (serviceId: number) => void;
+  onDripFeed?: (serviceId: number) => void;
 }) {
   const [data, setData] = useState<Catalogue | null>(db ? null : preview);
   const [error, setError] = useState(""),
@@ -83,7 +85,7 @@ export function Services({
   const [page, setPage] = useState(0),
     [draft, setDraft] = useState(false);
   const [scheduledIds, setScheduledIds] = useState<Set<number> | null>(
-    dripFeed && db ? null : new Set(),
+    (dripFeed || campaign) && db ? null : new Set(),
   );
   const [scheduleError, setScheduleError] = useState("");
   useEffect(() => {
@@ -113,7 +115,7 @@ export function Services({
   }, [manage, revision]);
   useEffect(() => {
     let active = true;
-    if (!dripFeed || !db) {
+    if ((!dripFeed && !campaign) || !db) {
       setScheduledIds(new Set());
       setScheduleError("");
       return;
@@ -143,7 +145,7 @@ export function Services({
       }
     });
     return () => { active = false; };
-  }, [dripFeed, revision]);
+  }, [dripFeed, campaign, revision]);
   async function save(
     action: () => PromiseLike<{ error: unknown }>,
     message: string,
@@ -310,7 +312,7 @@ export function Services({
                   </select>
                 </label>
               </div>
-              {dripFeed && scheduledIds === null && <p role="status">Loading scheduled services…</p>}
+              {(dripFeed || campaign) && scheduledIds === null && <p role="status">Checking Drip Feed availability…</p>}
               {scheduleError && <p role="alert">{scheduleError}</p>}
               <p aria-live="polite">{list.length} matching {dripFeed ? "scheduled services" : "services"}</p>
               {list.slice(page * 24, page * 24 + 24).map((s) => (
@@ -388,6 +390,7 @@ export function Services({
                     <button className="service-order-link" type="button" onClick={() => onOrder?.(selected.id)}>Order this service</button>
                   ) : (
                     <>
+                      {!dripFeed && campaign && selected.type === "Default" && scheduledIds?.has(selected.id) && <aside className="drip-availability-card"><div><strong>Drip Feed available</strong><span>Spread this order across paced batches from the Drip Feed workspace.</span></div><button type="button" onClick={() => onDripFeed?.(selected.id)}>Open Drip Feed</button></aside>}
                       {canWaive && selected.type === "Default" && data.source === "live" && (campaign || draft) && (
                         <label>Billing
                           <select aria-label="Billing" value={waived ? "internal" : "wallet"} onChange={(e) => setInternal(e.target.value === "internal")}>

@@ -41,6 +41,8 @@ export function DripFeedAdmin() {
   const [rules, setRules] = useState<ScheduleRule[]>([]);
   const [policies, setPolicies] = useState<Policy[]>([]);
   const [selected, setSelected] = useState<number | null>(null);
+  const [bulkMode, setBulkMode] = useState(false);
+  const [bulkSelected, setBulkSelected] = useState<Set<number>>(new Set());
   const [query, setQuery] = useState("");
   const [platform, setPlatform] = useState("All");
   const [shown, setShown] = useState(12);
@@ -126,6 +128,28 @@ export function DripFeedAdmin() {
     }
   }
 
+  async function saveBulk(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (saving || !bulkSelected.size) return;
+    const form = new FormData(event.currentTarget);
+    const min = Number(form.get("bulk_min_minutes"));
+    const max = Number(form.get("bulk_max_minutes"));
+    const runs = Number(form.get("bulk_max_runs"));
+    const fee = Number(form.get("bulk_fee_inr"));
+    const evidence = String(form.get("bulk_evidence") ?? "").trim();
+    if (max < min) { setError("The longest interval must be at least the shortest interval."); return; }
+    if (evidence.length < 20) { setError("Add a provider approval reference of at least 20 characters before enabling services."); return; }
+    setSaving(true); setError(""); setMessage("");
+    const rows = [...bulkSelected].map((service_id) => ({ service_id, min_minutes: min, max_minutes: max, max_runs: runs, fee_inr: fee, evidence }));
+    const result = await db!.from("voxx_schedule_rules").upsert(rows, { onConflict: "service_id" });
+    if (result.error) setError(result.error.message);
+    else {
+      setMessage(`${rows.length} services added to Drip Feed with the shared limits. Review each service’s timing and variation below before customers place a schedule.`);
+      setBulkSelected(new Set()); setBulkMode(false); reload((value) => value + 1);
+    }
+    setSaving(false);
+  }
+
   return <div className="drip-admin">
     <section className="drip-admin-intro">
       <div>
@@ -149,12 +173,21 @@ export function DripFeedAdmin() {
         <label className="drip-search"><Search size={17} /><input value={query} onChange={(event) => { setQuery(event.target.value); setShown(12); }} placeholder="Search service name, platform or ID" aria-label="Search live services" /></label>
         <div className="drip-platform-filters" aria-label="Filter by platform">{platforms.map((name) => <button key={name} type="button" className={platform === name ? "selected" : ""} onClick={() => { setPlatform(name); setShown(12); }}>{name !== "All" && <PlatformLogo name={platformSlug(name)} />}{name}</button>)}</div>
       </div>
+      <div className="drip-bulk-toolbar"><div><strong>Bulk add services</strong><span>Select multiple catalogue entries and apply the same interval, run limit and fee.</span></div><button type="button" className={bulkMode ? "selected" : ""} onClick={() => { setBulkMode((value) => !value); setBulkSelected(new Set()); }}>{bulkMode ? "Exit bulk selection" : "Select services"}</button>{bulkMode && <span className="drip-bulk-count">{bulkSelected.size} selected</span>}</div>
+      {bulkMode && <form className="drip-bulk-form" onSubmit={(event) => void saveBulk(event)}>
+        <label>Shortest gap · minutes<input name="bulk_min_minutes" type="number" min="1" defaultValue="15" required /></label>
+        <label>Longest gap · minutes<input name="bulk_max_minutes" type="number" min="1" defaultValue="65" required /></label>
+        <label>Maximum runs<input name="bulk_max_runs" type="number" min="2" max="240" defaultValue="100" required /></label>
+        <label>One-time fee · INR<input name="bulk_fee_inr" type="number" min="0" step=".01" defaultValue="0" required /></label>
+        <label className="drip-bulk-evidence">Provider approval reference <small>At least 20 characters</small><input name="bulk_evidence" minLength={20} required placeholder="Verified provider policy or approval reference" /></label>
+        <button className="drip-primary-button" disabled={saving || !bulkSelected.size}>{saving ? "Adding services…" : `Add ${bulkSelected.size || "selected"} services`}</button>
+      </form>}
       {loading ? <p className="drip-loading">Loading live service catalogue…</p> : !filtered.length ? <p className="drip-loading">No matching services. Try another search or platform.</p> : <div className="drip-service-grid">
         {filtered.slice(0, shown).map((service) => {
-          const isSelected = selected === service.id;
+          const isSelected = bulkMode ? bulkSelected.has(service.id) : selected === service.id;
           const rule = ruleById.get(service.id);
           const enabled = !!rule && !!policyById.get(service.id)?.enabled;
-          return <button type="button" key={service.id} className={`drip-service-card${isSelected ? " is-selected" : ""}`} aria-pressed={isSelected} onClick={() => setSelected(service.id)}>
+          return <button type="button" key={service.id} className={`drip-service-card${isSelected ? " is-selected" : ""}`} aria-pressed={isSelected} onClick={() => bulkMode ? setBulkSelected((current) => { const next = new Set(current); next.has(service.id) ? next.delete(service.id) : next.add(service.id); return next; }) : setSelected(service.id)}>
             <span className="drip-service-logo"><PlatformLogo name={platformSlug(platformFor(service))} /></span>
             <span className="drip-service-copy"><small>{service.category} · ID {service.id}</small><strong>{service.name}</strong><span>{service.min.toLocaleString()}–{service.max.toLocaleString()} units · {money(service.price)} / 1,000</span></span>
             <span className={`drip-service-state${enabled ? " enabled" : rule ? " paused" : ""}`}>{enabled ? "Enabled" : rule ? "Paused" : "Not selected"}</span>

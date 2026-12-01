@@ -88,15 +88,15 @@ export function PaceAdmin({ service }: { service: number }) {
             slow_hourly: slow,
             medium_hourly: medium,
             target_gap: safe(config.target_gap * .8, 1, 10080),
-            qty_variation: Math.max(config.qty_variation, 30),
-            time_variation: Math.max(config.time_variation, 25),
+            qty_variation: Math.max(config.qty_variation, 45),
+            time_variation: Math.max(config.time_variation, 40),
           }
         : {
             slow_hourly: config.slow_hourly,
             medium_hourly: config.medium_hourly,
             target_gap: config.target_gap,
-            qty_variation: Math.max(config.qty_variation, 15),
-            time_variation: Math.max(config.time_variation, 15),
+            qty_variation: Math.max(config.qty_variation, 30),
+            time_variation: Math.max(config.time_variation, 25),
           };
     setDraft((current) => ({ ...current, ...next }));
     setActivePreset(name);
@@ -147,9 +147,9 @@ export function PaceAdmin({ service }: { service: number }) {
           <div className="pace-admin-presets" aria-label="Fill timing preset values">
             <span><Sparkles size={15} /> Fill a starting preset</span>
             <button type="button" className={activePreset === "safe" ? "selected" : ""} onClick={() => applyPreset("safe")}>Slow &amp; safe</button>
-            <button type="button" className={activePreset === "balanced" ? "selected" : ""} onClick={() => applyPreset("balanced")}>Balanced</button>
-            <button type="button" className={activePreset === "fast" ? "selected" : ""} onClick={() => applyPreset("fast")}>Fast</button>
-            <small>These fill editable fields only; save to apply. Fast speed remains capped by provider capacity and verified history.</small>
+            <button type="button" className={activePreset === "balanced" ? "selected" : ""} onClick={() => applyPreset("balanced")}>Balanced · 30% / 25%</button>
+            <button type="button" className={activePreset === "fast" ? "selected" : ""} onClick={() => applyPreset("fast")}>Fast · 45% / 40%</button>
+            <small>Slow &amp; safe uses 5% / 8%. Balanced and Fast allow wider variation. These fill editable fields only; save to apply. Provider limits still cap dispatch speed.</small>
           </div>
           <label>
             <input
@@ -292,7 +292,7 @@ export function PacedForm({
   const curve = q?.batches.map((batch, index) => {
     cumulative += batch.quantity;
     return {
-      x: 18 + (q.duration ? (batch.offset / q.duration) * 564 : (index / Math.max(1, q.batches.length - 1)) * 564),
+      x: 54 + (q.duration ? (batch.offset / q.duration) * 528 : (index / Math.max(1, q.batches.length - 1)) * 528),
       y: 142 - (q.quantity ? (cumulative / q.quantity) * 124 : 0),
       offset: batch.offset,
       uplift: batch.quantity,
@@ -300,7 +300,7 @@ export function PacedForm({
       total: cumulative,
     };
   }) ?? [];
-  const curvePoints = [{ x: 18, y: 142 }, ...curve].map((point) => `${point.x.toFixed(1)},${point.y.toFixed(1)}`).join(" ");
+  const curvePoints = [{ x: 54, y: 142 }, ...curve].map((point) => `${point.x.toFixed(1)},${point.y.toFixed(1)}`).join(" ");
   const ranked = (["slow", "medium", "fast"] as const)
     .filter((p) => quotes[p])
     .sort((a, b) => {
@@ -348,12 +348,12 @@ export function PacedForm({
                 <label>
                   Batch quantity variation <strong>{quantityVariation ?? q.qtyVariation}%</strong>
                   <input type="range" min="0" max={q.maxQtyVariation} step="1" value={quantityVariation ?? q.qtyVariation} onChange={(e) => setQuantityVariation(Number(e.target.value))} />
-                  <small>Maximum allowed: {q.maxQtyVariation}%</small>
+                  <small>Admin service limit: up to {q.maxQtyVariation}%. Set a higher Balanced/Fast preset in Drip Feed settings if you need wider patterns.</small>
                 </label>
                 <label>
                   Time between batches variation <strong>{timeVariation ?? q.timeVariation}%</strong>
                   <input type="range" min="0" max={q.maxTimeVariation} step="1" value={timeVariation ?? q.timeVariation} onChange={(e) => setTimeVariation(Number(e.target.value))} />
-                  <small>Maximum allowed: {q.maxTimeVariation}%</small>
+                  <small>Admin service limit: up to {q.maxTimeVariation}%.</small>
                 </label>
               </section>
               <h4>
@@ -379,9 +379,10 @@ export function PacedForm({
                   : "Pacing uses the configured service limits."}
               </p>
               <section className="drip-delivery-preview" aria-label="Delivery curve preview">
-                <div className="drip-chart-heading"><div><small>DRIP FEED PREVIEW</small><strong>Planned delivery over time</strong></div><span>{q.batches.length} runs · {duration(q.duration)}</span></div>
+                <div className="drip-chart-heading"><div><small>DRIP FEED PREVIEW</small><strong>Planned delivery over time</strong></div><span>{q.batches.length} runs · {duration(q.duration)}</span><button type="button" className="drip-shuffle-button" disabled={updating || busy} onClick={() => newSeed(crypto.randomUUID())}>Shuffle pattern</button></div>
                 <svg viewBox="0 0 600 160" role="img" aria-label={`Planned delivery reaches ${q.quantity.toLocaleString()} units over ${duration(q.duration)}.`} preserveAspectRatio="none">
-                  <path d="M18 142 H582 M18 80 H582 M18 18 H582" className="drip-chart-grid" />
+                  <path d="M54 142 H582 M54 80 H582 M54 18 H582" className="drip-chart-grid" />
+                  <text x="2" y="154" className="drip-chart-axis-label">0</text><text x="2" y="88" className="drip-chart-axis-label">{Math.round(q.quantity / 2).toLocaleString()}</text><text x="2" y="14" className="drip-chart-axis-label">{q.quantity.toLocaleString()}</text>
                   <polygon points={`${curvePoints} 582,142`} className="drip-chart-area" />
                   <polyline points={curvePoints} className="drip-chart-line" />
                   {curve.map((point, index) => <g key={`${point.offset}-${index}`}><line className="drip-chart-marker" x1={point.x} y1={point.y} x2={point.x} y2="142" /><circle cx={point.x} cy={point.y} r="4" className="drip-chart-dot"><title>{duration(point.offset)} from order placement · +{point.uplift.toLocaleString()} units (+{point.upliftPercent.toFixed(1)}%) · {point.total.toLocaleString()} cumulative</title></circle></g>)}
@@ -460,9 +461,6 @@ export function PacedForm({
           )}
           {!booked && q && (
             <div className="drip-actions">
-            <button disabled={busy} onClick={() => newSeed(crypto.randomUUID())}>
-              Generate another batch pattern
-            </button>
             <button disabled={busy} onClick={() => reload((v) => v + 1)}>
               Refresh quote
             </button>

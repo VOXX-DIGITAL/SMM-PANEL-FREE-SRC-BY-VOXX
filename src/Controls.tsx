@@ -149,7 +149,7 @@ export function Schedule({
   }, [service]);
   if (adaptive === undefined) return <p>Loading pacing policy...</p>;
   if (!rule || adaptive === false)
-    return <p>Scheduling is unavailable for this service.</p>;
+    return <div className="drip-unavailable"><strong>Drip Feed isn’t enabled for this service yet.</strong><p>Choose a service marked “Drip Feed available” or ask an admin to enable this service in Drip Feed settings.</p></div>;
   const quantityField = (
     <label>
       {adaptive && mode === "smart"
