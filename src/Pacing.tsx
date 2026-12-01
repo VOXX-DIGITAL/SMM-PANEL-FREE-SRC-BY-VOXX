@@ -107,6 +107,7 @@ export function PaceAdmin({ service }: { service: number }) {
       <summary>Timing &amp; batch controls</summary>
       {ready && (
         <form
+          className="pace-admin-form"
           key={String(config?.service_id)}
           onSubmit={async (e) => {
             e.preventDefault();
@@ -141,7 +142,7 @@ export function PaceAdmin({ service }: { service: number }) {
             tell(r.error?.message ?? "Pacing policy saved.");
           }}
         >
-          <p>
+          <p className="pace-admin-description">
             These settings work together with the service’s run and interval limits above. Slow is the regular target; Medium is the fastest allowed target. VOXX also caps speed using provider capacity and recent completion data. Batch and interval variation add controlled changes to each run. The Drip Feed fee is charged once; Fast may add the configured fast-pace fee.
           </p>
           <div className="pace-admin-presets" aria-label="Fill timing preset values">
@@ -151,15 +152,15 @@ export function PaceAdmin({ service }: { service: number }) {
             <button type="button" className={activePreset === "fast" ? "selected" : ""} onClick={() => applyPreset("fast")}>Fast · 45% / 40%</button>
             <small>Slow &amp; safe uses 5% / 8%. Balanced and Fast allow wider variation. These fill editable fields only; save to apply. Provider limits still cap dispatch speed.</small>
           </div>
-          <label>
+          <label className="pace-enable-row">
             <input
               type="checkbox"
               name="enabled"
               defaultChecked={config?.enabled ?? true}
-            />{" "}
-            Enable Smart Drip Feed and dispatch
+            />
+            <span>Enable Smart Drip Feed and dispatch</span>
           </label>
-          <label>
+          <label className="pace-admin-capacity">
             Verified provider capacity (units/hour, optional)
             <input
               name="capacity"
