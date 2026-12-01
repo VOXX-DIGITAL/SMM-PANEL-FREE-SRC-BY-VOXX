@@ -39,6 +39,7 @@ export function ProgressGraph({
     });
   return (
     <section aria-label="Recorded order progress" className="order-progress">
+      <h4 className="order-progress-title">Verified provider progress</h4>
       <p>
         <strong>{result.status}</strong> · {last.completed.toLocaleString()} /{" "}
         {history.requested.toLocaleString()} units fulfilled (

@@ -52,7 +52,21 @@ function dispatchTime(value: string | null) {
   const local = date.toLocaleString(undefined, { weekday: "short", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
   return minutes > 0 ? `${local} · in about ${minutes} min` : `${local} · due now`;
 }
-function CampaignTimeline({ orders }: { orders: Order[] }) {
+function orderTone(order: Order) {
+  const status = (order.provider_status ?? "").toLowerCase();
+  if (["canceled", "cancelled", "failed"].includes(status)) return "cancelled";
+  if (status === "completed") return "completed";
+  if (order.state === "Needs reconciliation" || order.state === "Submitting") return "uncertain";
+  if (order.state === "Submitted" || ["in progress", "processing", "partial"].includes(status)) return "processing";
+  return "scheduled";
+}
+function CampaignTimeline({ orders, manage, busy, act, refresh }: {
+  orders: Order[];
+  manage: boolean;
+  busy: boolean;
+  act: (action: string, id?: string) => void;
+  refresh: () => void;
+}) {
   const sorted = [...orders].sort((a, b) => Date.parse(a.due_at ?? "") - Date.parse(b.due_at ?? ""));
   const total = sorted.reduce((sum, order) => sum + order.quantity, 0);
   const first = Date.parse(sorted[0]?.due_at ?? "");
@@ -71,11 +85,17 @@ function CampaignTimeline({ orders }: { orders: Order[] }) {
   });
   const line = [{ x: 52, y: 142 }, ...points].map((point) => `${point.x.toFixed(1)},${point.y.toFixed(1)}`).join(" ");
   const area = `${line} 572,142`;
-  const submitted = sorted.filter((order) => ["Submitted", "Closed"].includes(order.state)).length;
   const unresolved = sorted.filter((order) => order.state === "Needs reconciliation").length;
+  const totals = sorted.reduce((all, order) => {
+    all[orderTone(order)]++;
+    return all;
+  }, { scheduled: 0, processing: 0, completed: 0, cancelled: 0, uncertain: 0 });
   return <section className="campaign-delivery-timeline" aria-label="Campaign dispatch schedule and progress">
-    <div className="campaign-timeline-heading"><div><small>DRIP FEED DELIVERY PLAN</small><h4>Dispatch schedule &amp; progress</h4></div><span>{sorted.length} separate orders · {total.toLocaleString()} total units</span></div>
-    {points.length > 1 && <div className="campaign-timeline-chart">
+    <div className="campaign-timeline-heading"><div><small>DRIP FEED DELIVERY</small><h4>Order-by-order progress</h4></div><span>{sorted.length} orders · {total.toLocaleString()} units requested</span></div>
+    <div className="campaign-timeline-totals" aria-live="polite">
+      <span><b>{totals.completed}</b><small>Completed</small></span><span><b>{totals.processing}</b><small>In progress</small></span><span><b>{totals.scheduled}</b><small>Scheduled</small></span><span><b>{totals.cancelled}</b><small>Cancelled / failed</small></span>{totals.uncertain > 0 && <span><b>{totals.uncertain}</b><small>Needs checking</small></span>}
+    </div>
+    {points.length > 0 && <div className="campaign-timeline-chart">
       <svg viewBox="0 0 590 166" role="img" aria-label={`${sorted.length} planned dispatches cumulatively deliver ${total.toLocaleString()} units.`} preserveAspectRatio="none">
         <path d="M52 142 H572 M52 86 H572 M52 30 H572" className="campaign-timeline-grid" />
         <text x="3" y="145" className="campaign-timeline-axis-label">0</text>
@@ -85,18 +105,25 @@ function CampaignTimeline({ orders }: { orders: Order[] }) {
         <polyline points={line} className="campaign-timeline-line" />
         {points.map((point) => <g key={point.order.id}>
           <line x1={point.x} y1={point.y} x2={point.x} y2="142" className="campaign-timeline-marker" />
-          <circle cx={point.x} cy={point.y} r="4" className="campaign-timeline-dot"><title>{`Order ${point.index + 1}: ${point.order.quantity.toLocaleString()} units, ${dispatchTime(point.order.due_at)}`}</title></circle>
+          <circle cx={point.x} cy={point.y} r="5" className={`campaign-timeline-dot is-${orderTone(point.order)}`}><title>{`Order ${point.index + 1}: ${visibleOrderStatus(point.order)}, ${point.order.quantity.toLocaleString()} units, ${dispatchTime(point.order.due_at)}`}</title></circle>
         </g>)}
       </svg>
       <div className="campaign-timeline-axis"><span>FIRST · {sorted[0]?.due_at ? new Date(sorted[0].due_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "—"}</span><span>LAST · {sorted.at(-1)?.due_at ? new Date(sorted.at(-1)!.due_at!).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "—"}</span></div>
     </div>}
-    <div className="campaign-timeline-summary"><span><small>First dispatch</small><b>{dispatchTime(sorted[0]?.due_at ?? null)}</b></span><span><small>Last planned dispatch</small><b>{dispatchTime(sorted.at(-1)?.due_at ?? null)}</b></span><span><small>Confirmed provider submissions</small><b>{submitted} / {sorted.length}{unresolved ? ` · ${unresolved} needs reconciliation` : " submitted"}</b></span></div>
+    <div className="campaign-timeline-summary"><span><small>First dispatch</small><b>{dispatchTime(sorted[0]?.due_at ?? null)}</b></span><span><small>Last planned dispatch</small><b>{dispatchTime(sorted.at(-1)?.due_at ?? null)}</b></span><span><small>Order totals</small><b>{totals.completed} completed · {totals.cancelled} cancelled · {totals.processing + totals.completed + totals.cancelled} sent</b></span></div>
+    <div className="campaign-timeline-legend" aria-label="Graph status colors"><span><i className="is-scheduled"/>Scheduled</span><span><i className="is-processing"/>In progress</span><span><i className="is-completed"/>Completed</span><span><i className="is-cancelled"/>Cancelled or failed</span>{totals.uncertain > 0 && <span><i className="is-uncertain"/>Needs checking</span>}</div>
     <ol className="campaign-timeline-list">{points.map((point) => <li key={point.order.id}>
-      <span className={`campaign-timeline-state${point.order.state === "Awaiting review" ? " is-waiting" : " is-sent"}`} />
-      <div><strong>Order {String(point.index + 1).padStart(2, "0")}</strong><small>{dispatchTime(point.order.due_at)}</small></div>
-      <b>{point.order.quantity.toLocaleString()} units</b><span>{visibleOrderStatus(point.order)}</span>
+      <span className={`campaign-timeline-state is-${orderTone(point.order)}`} />
+      <div className="campaign-timeline-main"><strong>Order {String(point.index + 1).padStart(2, "0")}</strong><small>{dispatchTime(point.order.due_at)}{point.order.gap_minutes ? ` · ${point.order.gap_minutes} min gap` : " · first dispatch"}</small></div>
+      <b>{point.order.quantity.toLocaleString()} units</b><span className={`campaign-timeline-badge is-${orderTone(point.order)}`}>{visibleOrderStatus(point.order)}</span>
+      <details className="campaign-order-more"><summary>Details</summary><div className="campaign-order-details"><p><b>Service</b>{point.order.service_name}</p><p><b>Order value</b>{point.order.wallet_waived ? "Admin order · " : ""}{money(point.order.total_inr)}</p><p><b>Target link</b><a href={point.order.target} target="_blank" rel="noreferrer">Open target</a></p>{point.order.aftercare && <p><b>Latest update</b>{point.order.aftercare}</p>}
+        {!point.order.aftercare && point.order.state === "Submitted" && <button disabled={busy} onClick={() => act("cancel", point.order.id)}>Request cancellation</button>}
+        {!point.order.aftercare && ["Completed", "Partial"].includes(point.order.provider_status ?? "") && <button disabled={busy} onClick={() => act("refill", point.order.id)}>Request refill</button>}
+        {manage && ["Submitting", "Needs reconciliation"].includes(point.order.state) && <div className="campaign-reconcile"><p role="alert">This result is unclear, so later orders are paused to prevent a duplicate. Check provider history for this service, target, quantity and time before recording what happened.</p><Reconcile id={point.order.id} refresh={refresh} /></div>}
+        {manage && !point.order.wallet_waived && point.order.state === "Closed" && ["partial", "canceled", "cancelled"].includes((point.order.provider_status ?? "").toLowerCase()) && <OrderCredit id={point.order.id} />}
+      </div></details>
     </li>)}</ol>
-    <p className="campaign-timeline-note">{unresolved ? `Later dispatches are paused until ${unresolved} provider result${unresolved === 1 ? " is" : "s are"} reconciled. Check the provider order history before resolving.` : "The graph shows planned cumulative units by scheduled dispatch time. Submitted and completed delivery progress appears as the provider reports updates."}</p>
+    <p className="campaign-timeline-note">The chart refreshes with provider updates. Its line shows planned cumulative units; marker colors show each order’s latest provider status. A confirmed cancellation is skipped and the next order remains on its planned timer. {unresolved ? ` ${unresolved} unclear result${unresolved === 1 ? " is" : "s are"} paused until checked, because skipping an unknown provider response could create a duplicate.` : ""}</p>
   </section>;
 }
 export function Orders({
@@ -209,13 +236,13 @@ export function Orders({
           {graphs[id] && (
             <ProgressGraph history={graphs[id]} expanded={!!detail} />
           )}
-          {detail && items[0]?.campaign_id && <CampaignTimeline orders={items} />}
+          {detail && items[0]?.campaign_id && <CampaignTimeline orders={items} manage={manage} busy={busy} act={act} refresh={() => refresh((v) => v + 1)} />}
           {!detail && (
             <p>
               <a href={(manage ? "/admin/orders/" : "/orders/") + id}>Full order details</a>
             </p>
           )}
-          {(detail || items.length === 1 ? [...items].sort((a, b) => Date.parse(a.due_at ?? "") - Date.parse(b.due_at ?? "")) : []).map((o) => (
+          {(detail || items.length === 1 ? [...items].filter((o) => !detail || !o.campaign_id).sort((a, b) => Date.parse(a.due_at ?? "") - Date.parse(b.due_at ?? "")) : []).map((o) => (
             <section key={o.id}>
               {detail && o.campaign_id && <p><strong>Planned dispatch:</strong> {dispatchTime(o.due_at)} · gap after prior order: {o.gap_minutes == null || o.gap_minutes === 0 ? "First order" : `${o.gap_minutes} min`}</p>}
               <p>
