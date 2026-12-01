@@ -3,7 +3,7 @@ import { db } from "./catalogue";
 export function WaiverField() {
   return (
     <label>
-      Admin payment-bypass keyword (VOXX-COMP). This submits a real admin order without charging the VOXX wallet. The connected provider may still charge provider balance.
+      Admin payment-bypass keyword. This submits a real admin order without charging the VOXX wallet. The connected provider may still charge provider balance.
       <input name="keyword" required autoComplete="off" spellCheck={false} />
     </label>
   );
@@ -23,8 +23,6 @@ export function bookOrder(
   waived: boolean,
 ) {
   if (waived) {
-    if (String(form.get("keyword") ?? "").trim().toUpperCase() !== "VOXX-COMP")
-      return Promise.resolve({ data: null, error: { message: "Enter the admin keyword to submit this order." }, sandbox: false });
     return db!.rpc("voxx_admin_booking", {
       kind: bookingModes[rpc],
       booking,

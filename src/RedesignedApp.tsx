@@ -20,6 +20,7 @@ import { OverviewMetrics } from "./OverviewMetrics";
 import { MassOrder } from "./MassOrder";
 import { RefillPage } from "./RefillPage";
 import { WorkspaceInfo } from "./WorkspaceInfo";
+import { AdminKeyword } from "./AdminKeyword";
 import { db } from "./catalogue";
 import "./ultra-glass.css";
 import "./workspace-layout.css";
@@ -91,6 +92,7 @@ const adminNav: NavItem[] = [
   { label: "Worker health", href: "/admin/worker", icon: Activity },
   { label: "Currency", href: "/admin/currency", icon: CircleDollarSign },
   { label: "Website settings", href: "/admin/settings", icon: Settings },
+  { label: "Payment bypass", href: "/admin/payment-bypass", icon: ShieldCheck },
   { label: "Payments", href: "/admin/payments", icon: CreditCard },
   { label: "Support", href: "/admin/tickets", icon: LifeBuoy },
   { label: "Schedules", href: "/admin/campaigns", icon: CalendarClock },
@@ -117,6 +119,7 @@ const routeLabels: Record<string, string> = {
   "/admin/scheduler": "Schedule limits", "/admin/sync-history": "Sync history",
   "/admin/worker": "Worker health", "/admin/currency": "Currency",
   "/admin/settings": "Website settings", "/admin/payments": "Payments",
+  "/admin/payment-bypass": "Payment bypass",
   "/admin/audit": "Audit",
 };
 
@@ -262,6 +265,7 @@ export function RedesignedApp() {
     if (destination === "My orders" || destination === "Orders") return <section className="panel"><div className="panel-title"><h2>{detailId ? "Order details" : "Order history"}</h2>{detailId && <a href={adminArea ? "/admin/orders" : "/orders"}>All orders</a>}</div><Orders key={[detailId, session?.user.id, isAdmin].join("-")} detail={detailId || undefined} manage={adminArea} user={session?.user.id} /></section>;
     if (destination === "Schedules") return <Campaigns admin={adminArea} user={session?.user.id ?? ""} />;
     if (destination === "Reseller keys") return <PartnerAdmin />;
+    if (destination === "Payment bypass" && adminArea) return <AdminKeyword />;
     if (destination === "Schedule limits" || destination === "Pricing") return <Rules schedule={destination === "Schedule limits"} />;
     if (destination === "Reseller") return <Partner key={session?.user.id} user={session?.user.id ?? ""} />;
     if (destination === "API guide") return <section className="panel reseller-api"><ResellerApiGuide endpoint={`${location.origin}/api/reseller`} /></section>;
