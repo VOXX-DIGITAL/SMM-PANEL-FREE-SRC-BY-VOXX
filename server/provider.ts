@@ -1,10 +1,14 @@
 const endpoint = "https://smmxpert.com/api/v2";
 export class SubmissionRejected extends Error {
+  readonly reason: "active_link" | "other";
+
   constructor(
     message: string,
-    readonly reason: "active_link" | "other" = "other",
+    reason: "active_link" | "other" = "other",
   ) {
     super(message);
+    this.name = "SubmissionRejected";
+    this.reason = reason;
   }
 }
 export class Provider {
