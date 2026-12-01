@@ -117,7 +117,16 @@ const carouselSlides = [
   { kicker: "ORDER ACTIVITY", title: "Keep the order trail close", copy: "Return to one workspace for status, timestamps and recorded quantity updates.", kind: "tracking" },
 ] as const;
 
-function HeroCarousel({ count, browse }: { count: number; browse: () => void }) {
+export function FeatureBanner({ browse }: { browse: () => void }) {
+  return <section className="landing feature-banner" aria-label="VOXX workspace features">
+    <a href="/" className="landing-brand" aria-label="VOXX home">
+      <img src="/brand/voxx-wordmark-light-orange.png" alt="VOXX" width="150" height="50" />
+    </a>
+    <HeroCarousel browse={browse} />
+  </section>;
+}
+
+function HeroCarousel({ count, browse }: { count?: number; browse: () => void }) {
   const [active, setActive] = useState(0);
   const reduceMotion = useRef(false);
   useEffect(() => {
@@ -150,7 +159,7 @@ function HeroCarousel({ count, browse }: { count: number; browse: () => void }) 
       </div>
       <div className="hero-float-card hero-float-one"><PlatformLogo name="instagram" /><span>Platform catalog<small>Profile · Reel · Story</small></span></div>
       <div className="hero-float-card hero-float-two"><Sparkles size={16} /><span>Schedule preview<small>Batch timing + quantity</small></span></div>
-      <div className="hero-slide-controls" aria-label="Landing page feature slides"><button aria-label="Previous slide" onClick={() => setActive((active + carouselSlides.length - 1) % carouselSlides.length)}><ChevronLeft size={15} /></button>{carouselSlides.map((item, index) => <button key={item.kind} aria-label={`Show slide ${index + 1}: ${item.kicker}`} aria-pressed={active === index} className={active === index ? "selected" : ""} onClick={() => setActive(index)} />)}<button aria-label="Next slide" onClick={() => setActive((active + 1) % carouselSlides.length)}><ChevronRight size={15} /></button></div>
+      <div className="hero-slide-controls" aria-label="VOXX feature slides"><button aria-label="Previous slide" onClick={() => setActive((active + carouselSlides.length - 1) % carouselSlides.length)}><ChevronLeft size={15} /></button>{carouselSlides.map((item, index) => <button key={item.kind} aria-label={`Show slide ${index + 1}: ${item.kicker}`} aria-pressed={active === index} className={active === index ? "selected" : ""} onClick={() => setActive(index)} />)}<button aria-label="Next slide" onClick={() => setActive((active + 1) % carouselSlides.length)}><ChevronRight size={15} /></button></div>
     </div>
   </div>;
 }

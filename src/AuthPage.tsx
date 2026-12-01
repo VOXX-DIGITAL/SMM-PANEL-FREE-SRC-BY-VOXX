@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { ArrowLeft, Eye, EyeOff, LockKeyhole, Sparkles } from "lucide-react";
+import { FeatureBanner, ParticleField } from "./Landing";
 import { db } from "./catalogue";
 
 export type AuthView = "login" | "register" | "forgot-password" | "reset-password";
@@ -64,7 +65,11 @@ export function AuthPage({ view, onSignedIn }: { view: AuthView; onSignedIn: () 
   }
 
   return (
-    <main className="auth-page">
+    <main className={view === "register" ? "auth-page signup-page" : "auth-page"}>
+      {view === "register" ? <>
+        <ParticleField />
+        <FeatureBanner browse={() => window.location.assign("/services")} />
+      </> : (
       <section className="auth-aside" aria-label="VOXX account benefits">
         <a className="auth-brand" href="/" aria-label="VOXX home"><img src="/brand/voxx-wordmark-navy-orange.png" alt="VOXX" /></a>
         <div className="auth-aside-copy">
@@ -75,10 +80,10 @@ export function AuthPage({ view, onSignedIn }: { view: AuthView; onSignedIn: () 
           <div className="auth-aside-note"><LockKeyhole size={17} /><span>Your VOXX account is secured by the existing Supabase sign-in.</span></div>
         </div>
         <span className="auth-aside-foot">VOXX · SMM WORKSPACE</span>
-      </section>
+      </section>)}
 
       <section className="auth-form-side">
-        <div className="auth-mobile-brand"><a className="auth-brand" href="/" aria-label="VOXX home"><img src="/brand/voxx-wordmark-navy-orange.png" alt="VOXX" /></a></div>
+        <div className="auth-mobile-brand"><a className="auth-brand" href="/" aria-label="VOXX home"><img src={view === "register" ? "/brand/voxx-wordmark-light-orange.png" : "/brand/voxx-wordmark-navy-orange.png"} alt="VOXX" /></a></div>
         <div className="auth-card">
           <a className="auth-back" href={view === "login" || view === "register" ? "/" : "/login"}><ArrowLeft size={15} /> {view === "login" || view === "register" ? "Back to home" : "Back to sign in"}</a>
           <p className="auth-kicker">{text.eyebrow}</p>

@@ -7,7 +7,7 @@ import {
 } from "lucide-react";
 import { useAccount, Account } from "./Account";
 import { AuthPage, type AuthView } from "./AuthPage";
-import { Landing, ParticleField } from "./Landing";
+import { FeatureBanner, Landing, ParticleField } from "./Landing";
 import { Services } from "./Services";
 import { Orders } from "./Orders";
 import { Campaigns, Rules } from "./Controls";
@@ -172,6 +172,7 @@ function MissingPage({ signedIn }: { signedIn: boolean }) {
 function Overview({ admin, user, welcome, navigate }: { admin: boolean; user: string; welcome: string; navigate: (label: string) => void }) {
   return <div className="workspace-overview">
     <div className="workspace-overview-top"><section className="hero glass-hero"><div><span className="eyebrow">{admin ? "ADMIN WORKSPACE" : "YOUR VOXX WORKSPACE"}</span><h2>{admin ? "Operations, in one view." : welcome}</h2><p>{admin ? "Review customer orders and manage the VOXX services connected to this workspace." : "Browse the live service catalogue, place orders, and follow verified delivery updates."}</p><a className="glass-action" href={admin ? "/admin/orders" : "/new-order"}>{admin ? "Review orders" : "Place a new order"}<ArrowRight size={15} /></a></div><img className="glass-hero-mark" src="/brand/voxx-mark-light-orange.png" alt="" /></section><OverviewMetrics user={user} admin={admin} navigate={navigate} /></div>
+    <FeatureBanner browse={() => window.location.assign("/services")} />
     <section className="panel"><div className="panel-title"><h3>{admin ? "Latest order activity" : "Your latest orders"}</h3><a href={admin ? "/admin/orders" : "/orders"}>View all <ArrowRight size={14} /></a></div><Orders manage={admin} user={user} /></section>
   </div>;
 }
@@ -220,10 +221,13 @@ export function RedesignedApp() {
     }
     if (!protectedRoute) return;
     if (!session) {
-      navigateTo(`/login?next=${encodeURIComponent(location.pathname + location.search)}`, true);
+      // Use the route captured for this render. In Strict Mode the effect may
+      // run twice after the first replaceState; reading location again would
+      // nest the login URL inside its own `next` parameter.
+      navigateTo(`/login?next=${encodeURIComponent(route)}`, true);
       return;
     }
-  }, [ready, roleReady, session, isAdmin, authRoute, path, protectedRoute, adminArea]);
+  }, [ready, roleReady, session, isAdmin, authRoute, path, protectedRoute, adminArea, route]);
 
   const navigation = useMemo(() => {
     const base = adminArea ? adminNav : customerNav;

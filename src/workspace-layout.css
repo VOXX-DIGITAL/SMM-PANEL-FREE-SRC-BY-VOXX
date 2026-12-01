@@ -47,3 +47,39 @@
 @media (min-width: 761px) {
   .nexus.sidebar-collapsed .workspace-nav-group + .workspace-nav-group { margin-top: 5px; }
 }
+
+.landing.feature-banner {
+  min-width: 0;
+  min-height: 0;
+  padding: clamp(16px, 3vw, 36px);
+  border: 1px solid #89b7ef32;
+  border-radius: 18px;
+}
+.feature-banner .hero-visual-stack {
+  width: min(100%, 640px);
+  margin-inline: auto;
+}
+.signup-page {
+  isolation: isolate;
+  align-items: center;
+  padding: clamp(16px, 4vw, 64px);
+  background: radial-gradient(ellipse at top left, #16304d, transparent 60%), #071329;
+}
+.signup-page > section { position: relative; z-index: 1; }
+.signup-page .auth-form-side { min-width: 0; }
+.signup-page .auth-card {
+  padding: clamp(18px, 3vw, 36px);
+  border: 1px solid #89b7ef32;
+  border-radius: 18px;
+  color: #f1f5fa;
+  background: #0c1a31f5;
+}
+.signup-page .auth-brand img { background: transparent; padding: 0; }
+.signup-page .auth-submit { background: linear-gradient(115deg, #ff8c43, #ff6a1d); color: #081a32; }
+@media (max-width: 900px) {
+  .signup-page { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .signup-page .auth-form-side { grid-row: 1; min-height: auto; padding: 0; }
+  .signup-page .auth-mobile-brand { display: block; width: min(440px, 100%); margin: 0 auto 16px; }
+  .signup-page .feature-banner { width: min(100%, 640px); margin-inline: auto; }
+  .signup-page .feature-banner .landing-brand { display: none; }
+}
