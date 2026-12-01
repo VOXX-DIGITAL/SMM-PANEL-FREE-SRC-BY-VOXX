@@ -352,7 +352,7 @@ export function Orders({
           <h3>{items[0].service_name}</h3>
           {items[0].wallet_waived && <p>Admin order · wallet charge {money(0)}</p>}
           {graphs[id] && (
-            <ProgressGraph history={graphs[id]} expanded={!!detail} batchDetails={items.map((order) => ({ id: order.id, quantity: order.quantity, service_name: order.service_name, target: order.target }))} />
+            <ProgressGraph history={graphs[id]} expanded={!!detail} batchDetails={items.map((order) => ({ id: order.id, quantity: order.quantity, service_name: order.service_name, target: order.target, dispatched_at: order.dispatched_at }))} />
           )}
           {detail && items[0]?.campaign_id && <CampaignTimeline orders={items} manage={manage} busy={busy} act={act} refresh={() => refresh((v) => v + 1)} />}
           {!detail && (

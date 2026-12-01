@@ -5,9 +5,21 @@ import { summarize, type History, type Observation, type Point } from "./progres
 type BatchDetail = {
   id: string;
   quantity: number;
+  dispatched_at?: string | null;
   service_name?: string;
   target?: string;
 };
+
+function elapsedLabel(milliseconds: number) {
+  const minutes = Math.max(0, Math.floor(milliseconds / 60_000));
+  const hours = Math.floor(minutes / 60);
+  const days = Math.floor(hours / 24);
+  const remainingHours = hours % 24;
+  const remainingMinutes = minutes % 60;
+  if (days) return `${days}d ${remainingHours}h`;
+  if (hours) return `${hours}h ${remainingMinutes}m`;
+  return `${minutes} min`;
+}
 
 function curvePath(points: { x: number; y: number }[]) {
   if (!points.length) return "";
@@ -49,6 +61,7 @@ export function ProgressGraph({
 }) {
   const graphId = useId().replace(/:/g, "");
   const [selectedEventKey, setSelectedEventKey] = useState<string | null>(null);
+  const [clock, setClock] = useState(() => Date.now());
   const result = summarize(history),
     { points, last, counts } = result;
   const W = expanded ? 900 : 600,
@@ -79,6 +92,10 @@ export function ProgressGraph({
   const activeEvent = selectedEventKey
     ? eventPoints.find((eventPoint) => eventPoint.key === selectedEventKey) ?? eventPoints.at(-1)
     : eventPoints.at(-1);
+  useEffect(() => {
+    const timer = window.setInterval(() => setClock(Date.now()), 10_000);
+    return () => window.clearInterval(timer);
+  }, []);
   const pct = (n: number | null) => (n === null ? "—" : n.toFixed(1) + "%");
   const stamp = (t: number) =>
     new Date(t).toLocaleString(undefined, {
@@ -127,17 +144,39 @@ export function ProgressGraph({
       <div className="order-progress-legend"><span className="is-submitted">Submitted {last.submitted.toLocaleString()}</span><span className="is-accepted">Accepted {last.accepted.toLocaleString()}</span><span className="is-completed">Completed {last.completed.toLocaleString()}</span><span className="is-scale">Scale 0–{scaleTop.toLocaleString()}</span></div>
       {activeEvent && (() => {
         const detail = detailById.get(activeEvent.event.batch);
+        const batchHistory = history.events
+          .filter((event) => event.batch === activeEvent.event.batch)
+          .slice()
+          .sort((a, b) => Date.parse(a.time) - Date.parse(b.time));
+        const firstSubmission = batchHistory.find((event) => event.submitted > 0 || event.accepted > 0);
+        const dispatchedAt = detail?.dispatched_at ? Date.parse(detail.dispatched_at) : Number.NaN;
+        const startedAt = Number.isFinite(dispatchedAt)
+          ? dispatchedAt
+          : firstSubmission ? Date.parse(firstSubmission.time) : Number.NaN;
+        const finalEvent = [...batchHistory].reverse().find((event) =>
+          ["completed", "partial", "failed", "cancelled"].includes(event.stage),
+        );
+        const isComplete = finalEvent?.stage === "completed" || finalEvent?.stage === "partial";
+        const endedAt = finalEvent ? Date.parse(finalEvent.time) : Number.NaN;
+        const durationEnd = Number.isFinite(endedAt) ? endedAt : clock;
+        const duration = Number.isFinite(startedAt)
+          ? elapsedLabel(Math.max(0, durationEnd - startedAt))
+          : "Not submitted yet";
         return <section className={`order-progress-inspector is-${eventTone(activeEvent.event)}`} aria-live="polite" aria-label="Selected progress point details">
           <div className="order-progress-inspector-title"><div><small>{selectedEventKey ? "SELECTED UPDATE" : "LATEST UPDATE"}</small><strong>{batchLabel(activeEvent.event)} · {activeEvent.event.status}</strong></div>
             {selectedEventKey && <button type="button" onClick={() => setSelectedEventKey(null)}>Follow latest</button>}</div>
           <div className="order-progress-inspector-grid">
             {detail?.service_name && <span><small>Service</small><b>{detail.service_name}</b></span>}
             <span><small>Batch quantity</small><b>{detail ? `${detail.quantity.toLocaleString()} units` : "Not available"}</b></span>
+            <span><small>{isComplete ? "Time to completion" : finalEvent ? "Time to final status" : "Elapsed since send"}</small><b>{duration}</b></span>
+            {Number.isFinite(startedAt) && <span><small>Provider send time</small><b>{stamp(startedAt)}</b></span>}
+            {isComplete && Number.isFinite(endedAt) && <span><small>Completion observed</small><b>{stamp(endedAt)}</b></span>}
             <span><small>Updated at</small><b>{stamp(Date.parse(activeEvent.event.time))}</b></span>
             <span><small>Submitted · accepted · completed</small><b>{activeEvent.event.submitted.toLocaleString()} · {activeEvent.event.accepted.toLocaleString()} · {activeEvent.event.completed.toLocaleString()}</b></span>
             {detail?.target && <span><small>Target</small><a href={detail.target} target="_blank" rel="noreferrer">Open target</a></span>}
             {activeEvent.event.legacy && <span><small>Record</small><b>Imported from earlier order history</b></span>}
           </div>
+          {isComplete && <small className="order-progress-timing-note">Completion time is based on the first saved provider status showing a final result; the provider may have completed it earlier between status checks.</small>}
         </section>;
       })()}
       {expanded && (
