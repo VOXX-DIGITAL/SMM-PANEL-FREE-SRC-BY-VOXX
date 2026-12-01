@@ -16,9 +16,10 @@ type Policy = {
   time_variation: number;
   max_duration: number;
   hourly_fee: number;
+  fast_pace_fee: number;
 };
 const fields: [
-  Exclude<keyof Policy, "enabled" | "service_id" | "provider_capacity">,
+  Exclude<keyof Policy, "enabled" | "service_id" | "provider_capacity" | "hourly_fee">,
   string,
   number,
   number,
@@ -31,7 +32,7 @@ const fields: [
   ["qty_variation", "Batch size variation (%)", 0, 90],
   ["time_variation", "Interval variation (%)", 0, 90],
   ["max_duration", "Longest schedule (minutes)", 1, 525600],
-  ["hourly_fee", "Scheduling price per hour (INR)", 0, 99999999],
+  ["fast_pace_fee", "Fast pace fee (INR)", 0, 99999999],
 ];
 export function PaceAdmin({ service }: { service: number }) {
   const [config, setConfig] = useState<Policy | null>(null),
@@ -57,7 +58,7 @@ export function PaceAdmin({ service }: { service: number }) {
   }, [service]);
   return (
     <details>
-      <summary>Configure variable pacing</summary>
+      <summary>Timing &amp; batch controls</summary>
       {ready && (
         <form
           key={String(config?.service_id)}
@@ -91,9 +92,7 @@ export function PaceAdmin({ service }: { service: number }) {
           }}
         >
           <p>
-            These limits work alongside the service’s verified interval and run
-            limits. The schedule fee is charged once. The hourly fee uses the
-            customer’s selected duration.
+            These settings work together with the service’s run and interval limits above. Slow is the regular target; Medium is the fastest allowed target. VOXX also caps speed using provider capacity and recent completion data. Batch and interval variation add controlled changes to each run. The schedule fee is charged once; Fast may add the configured fast-pace fee.
           </p>
           <label>
             <input
@@ -122,10 +121,8 @@ export function PaceAdmin({ service }: { service: number }) {
                 name={key}
                 min={min}
                 max={max}
-                step={key === "hourly_fee" ? ".01" : "1"}
-                defaultValue={
-                  config?.[key] ?? (key === "hourly_fee" ? 0 : undefined)
-                }
+                step={key === "fast_pace_fee" ? ".01" : "1"}
+                defaultValue={config?.[key]}
               />
             </label>
           ))}

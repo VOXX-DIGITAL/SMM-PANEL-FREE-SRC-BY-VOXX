@@ -31,7 +31,8 @@ function navGroup(item: NavItem, admin: boolean) {
   if (admin) {
     if (["/admin", "/admin/analytics"].includes(item.href)) return "OVERVIEW";
     if (["/admin/orders", "/admin/new-order", "/admin/campaigns"].includes(item.href)) return "ORDERS & SCHEDULES";
-    if (["/admin/services", "/admin/providers", "/admin/pricing", "/admin/scheduler", "/admin/sync-history", "/admin/worker"].includes(item.href)) return "CATALOGUE & OPERATIONS";
+    if (["/admin/services", "/admin/providers", "/admin/pricing", "/admin/sync-history", "/admin/worker"].includes(item.href)) return "CATALOGUE & OPERATIONS";
+    if (item.href === "/admin/scheduler") return "ORDERS & SCHEDULES";
     if (["/admin/users", "/admin/reseller-keys", "/admin/storefronts"].includes(item.href)) return "ACCOUNTS";
     if (["/admin/transactions", "/admin/payments"].includes(item.href)) return "MONEY";
     if (["/admin/tickets", "/admin/notifications"].includes(item.href)) return "SUPPORT";
@@ -87,7 +88,7 @@ const adminNav: NavItem[] = [
   { label: "Storefronts", href: "/admin/storefronts", icon: ShoppingBag },
   { label: "Analytics", href: "/admin/analytics", icon: ChartNoAxesCombined },
   { label: "Pricing", href: "/admin/pricing", icon: CircleDollarSign },
-  { label: "Schedule limits", href: "/admin/scheduler", icon: Gauge },
+  { label: "Drip Feed settings", href: "/admin/scheduler", icon: Droplets },
   { label: "Sync history", href: "/admin/sync-history", icon: FileClock },
   { label: "Worker health", href: "/admin/worker", icon: Activity },
   { label: "Currency", href: "/admin/currency", icon: CircleDollarSign },
@@ -116,7 +117,7 @@ const routeLabels: Record<string, string> = {
   "/admin/services": "Services", "/admin/providers": "Providers",
   "/admin/reseller-keys": "Reseller keys", "/admin/storefronts": "Storefronts",
   "/admin/analytics": "Analytics", "/admin/pricing": "Pricing",
-  "/admin/scheduler": "Schedule limits", "/admin/sync-history": "Sync history",
+  "/admin/scheduler": "Drip Feed settings", "/admin/sync-history": "Sync history",
   "/admin/worker": "Worker health", "/admin/currency": "Currency",
   "/admin/settings": "Website settings", "/admin/payments": "Payments",
   "/admin/payment-bypass": "Payment bypass",
@@ -266,7 +267,7 @@ export function RedesignedApp() {
     if (destination === "Schedules") return <Campaigns admin={adminArea} user={session?.user.id ?? ""} />;
     if (destination === "Reseller keys") return <PartnerAdmin />;
     if (destination === "Payment bypass" && adminArea) return <AdminKeyword />;
-    if (destination === "Schedule limits" || destination === "Pricing") return <Rules schedule={destination === "Schedule limits"} />;
+    if (destination === "Drip Feed settings" || destination === "Pricing") return <Rules schedule={destination === "Drip Feed settings"} />;
     if (destination === "Reseller") return <Partner key={session?.user.id} user={session?.user.id ?? ""} />;
     if (destination === "API guide") return <section className="panel reseller-api"><ResellerApiGuide endpoint={`${location.origin}/api/reseller`} /></section>;
     if (destination === "API") return <section className="panel reseller-api"><ResellerApiGuide endpoint={`${location.origin}/api/reseller`} /></section>;

@@ -25,7 +25,7 @@ export function Rules({ schedule }: { schedule: boolean }) {
   }, [v, table]);
   return (
     <section className="panel form-panel catalog">
-      <h3>{schedule ? "Verified scheduled services" : "Pricing rules"}</h3>
+      <h3>{schedule ? "Drip Feed service settings" : "Pricing rules"}</h3>
       <form
         onSubmit={async (e) => {
           e.preventDefault();
@@ -40,16 +40,17 @@ export function Rules({ schedule }: { schedule: boolean }) {
         {schedule ? (
           <>
             <p>
-              Add a service only after confirming separate orders to the same
-              target are permitted and billed independently. Each run places one
-              order.
+              Drip Feed sends an order in smaller batches over time. First add a live service here: set its allowed time between runs, maximum runs, and one-time schedule fee. Each run creates a separate provider order, so use this only when the provider permits repeated orders to the same target.
+            </p>
+            <p>
+              After saving, open <strong>Timing &amp; batch controls</strong> on that service to enable Smart Drip Feed and set its speed, batch size, timing variation, and maximum duration. A service appears in customer Drip Feed only when both settings are enabled.
             </p>
             {[
               ["service_id", "Service ID", 1],
-              ["min_minutes", "Minimum interval (minutes)", 1],
-              ["max_minutes", "Maximum interval (minutes)", 1],
-              ["max_runs", "Maximum runs", 1],
-              ["fee_inr", "Schedule fee (INR)", 0],
+              ["min_minutes", "Shortest time between runs (minutes)", 1],
+              ["max_minutes", "Longest time between runs (minutes)", 1],
+              ["max_runs", "Maximum runs in one schedule", 1],
+              ["fee_inr", "One-time schedule fee (INR)", 0],
             ].map(([k, label, min]) => (
               <label key={k}>
                 {label}
@@ -63,7 +64,7 @@ export function Rules({ schedule }: { schedule: boolean }) {
               </label>
             ))}
             <label>
-              Provider confirmation reference
+              Provider confirmation reference (paste the provider rule or approval reference)
               <input required minLength={20} name="evidence" />
             </label>
           </>
