@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { Sparkles } from "lucide-react";
 import { bookOrder, WaiverField } from "./booking";
 import { ConfirmedProgress } from "./ProgressGraph";
-import { db, money } from "./catalogue";
+import { db, money, type Catalogue } from "./catalogue";
 type Policy = {
   provider_capacity: number | null;
   service_id: number;
@@ -25,24 +25,25 @@ const fields: [
   number,
   number,
 ][] = [
-  ["slow_hourly", "Slow target (units per hour)", 1, 1000000000],
-  ["medium_hourly", "Medium / fastest allowed (units per hour)", 2, 1000000000],
-  ["batch_min", "Minimum units per batch", 1, 2147483647],
-  ["batch_max", "Maximum units per batch", 1, 2147483647],
-  ["target_gap", "Preferred spacing (minutes)", 1, 10080],
-  ["qty_variation", "Batch size variation (%)", 0, 90],
-  ["time_variation", "Interval variation (%)", 0, 90],
-  ["max_duration", "Longest Drip Feed (minutes)", 1, 525600],
-  ["fast_pace_fee", "Fast pace fee (INR)", 0, 99999999],
+  ["slow_hourly", "Slow delivery target · units per hour", 1, 1000000000],
+  ["medium_hourly", "Fastest allowed target · units per hour", 2, 1000000000],
+  ["batch_min", "Smallest order in a batch · units", 1, 2147483647],
+  ["batch_max", "Largest order in a batch · units", 1, 2147483647],
+  ["target_gap", "Usual time between orders · minutes", 1, 10080],
+  ["qty_variation", "Batch size randomization · %", 0, 90],
+  ["time_variation", "Timing randomization · %", 0, 90],
+  ["max_duration", "Maximum total delivery time · minutes", 1, 525600],
+  ["fast_pace_fee", "Extra fee for Fast · INR", 0, 99999999],
 ];
 type EditablePolicyKey = (typeof fields)[number][0];
-export function PaceAdmin({ service, open = false }: { service: number; open?: boolean }) {
+export function PaceAdmin({ service, providerMin, providerMax, open = false }: { service: number; providerMin: number; providerMax: number; open?: boolean }) {
   const [config, setConfig] = useState<Policy | null>(null),
     [message, tell] = useState(""),
     [ready, setReady] = useState(false);
   const [draft, setDraft] = useState<Partial<Record<EditablePolicyKey, number>>>({});
   const [activePreset, setActivePreset] = useState("");
   const [expanded, setExpanded] = useState(open);
+  const validProviderRange = Number.isSafeInteger(providerMin) && Number.isSafeInteger(providerMax) && providerMin >= 1 && providerMax >= providerMin;
   useEffect(() => { if (open) setExpanded(true); }, [open]);
   useEffect(() => {
     let active = true;
@@ -106,7 +107,7 @@ export function PaceAdmin({ service, open = false }: { service: number; open?: b
   }
   return (
     <details open={expanded} onToggle={(event) => setExpanded(event.currentTarget.open)}>
-      <summary>Timing &amp; batch controls</summary>
+      <summary>Set batch size, speed and timing</summary>
       {ready && (
         <form
           className="pace-admin-form"
@@ -119,9 +120,16 @@ export function PaceAdmin({ service, open = false }: { service: number; open?: b
             );
             if (
               data.medium_hourly <= data.slow_hourly ||
-              data.batch_max < data.batch_min
+              data.batch_max < data.batch_min ||
+              !validProviderRange ||
+              data.batch_min < providerMin ||
+              data.batch_max > providerMax
             ) {
-              tell("Medium must be faster than Slow. Check batch limits.");
+              tell(!validProviderRange
+                ? "The provider’s min/max order limits are unavailable for this service. Refresh the catalogue before saving."
+                : data.batch_min < providerMin || data.batch_max > providerMax || data.batch_max < data.batch_min
+                  ? `Set each batch order between ${providerMin.toLocaleString()} and ${providerMax.toLocaleString()} units, and keep the minimum below the maximum.`
+                  : "Set the fastest allowed target above the Slow target.");
               return;
             }
             const r = await db!
@@ -145,14 +153,14 @@ export function PaceAdmin({ service, open = false }: { service: number; open?: b
           }}
         >
           <p className="pace-admin-description">
-            These settings work together with the service’s run and interval limits above. Slow is the regular target; Medium is the fastest allowed target. VOXX also caps speed using provider capacity and recent completion data. Batch and interval variation add controlled changes to each run. The Drip Feed fee is charged once; Fast may add the configured fast-pace fee.
+            Each batch is a separate provider order. VOXX randomly splits the total across batches, while keeping every order inside the range below and the provider’s current limits. Slow, Balanced and Fast only change the pace within the service’s speed and timing limits.
           </p>
           <div className="pace-admin-presets" aria-label="Fill timing preset values">
             <span><Sparkles size={15} /> Fill a starting preset</span>
             <button type="button" className={activePreset === "safe" ? "selected" : ""} onClick={() => applyPreset("safe")}>Slow &amp; safe</button>
-            <button type="button" className={activePreset === "balanced" ? "selected" : ""} onClick={() => applyPreset("balanced")}>Balanced · 30% / 25%</button>
-            <button type="button" className={activePreset === "fast" ? "selected" : ""} onClick={() => applyPreset("fast")}>Fast · 45% / 40%</button>
-            <small>Slow &amp; safe uses 5% / 8%. Balanced and Fast allow wider variation. These fill editable fields only; save to apply. Provider limits still cap dispatch speed.</small>
+            <button type="button" className={activePreset === "balanced" ? "selected" : ""} onClick={() => applyPreset("balanced")}>Balanced</button>
+            <button type="button" className={activePreset === "fast" ? "selected" : ""} onClick={() => applyPreset("fast")}>Fast</button>
+            <small>Slow uses smaller changes; Balanced uses moderate changes; Fast uses wider changes and may add the Fast fee. Presets fill the fields—save to apply them.</small>
           </div>
           <label className="pace-enable-row">
             <input
@@ -163,7 +171,7 @@ export function PaceAdmin({ service, open = false }: { service: number; open?: b
             <span>Enable Smart Drip Feed and dispatch</span>
           </label>
           <label className="pace-admin-capacity">
-            Verified provider capacity (units/hour, optional)
+            Provider speed limit (units/hour, optional)
             <input
               name="capacity"
               type="number"
@@ -172,7 +180,13 @@ export function PaceAdmin({ service, open = false }: { service: number; open?: b
               defaultValue={config?.provider_capacity ?? ""}
             />
           </label>
-          {fields.map(([key, label, min, max]) => (
+          <section className="pace-admin-batch-range" aria-label="Allowed quantity in each provider order">
+            <div><strong>Quantity in each batch order</strong><span>Provider allows {providerMin.toLocaleString()}–{providerMax.toLocaleString()} units per order. VOXX randomizes between the limits you set here.</span></div>
+            <label>Smallest order · units<input required type="number" name="batch_min" min={providerMin} max={providerMax} step="1" value={draft.batch_min ?? config?.batch_min ?? ""} onChange={(event) => { setDraft((current) => ({ ...current, batch_min: Number(event.target.value) })); setActivePreset(""); }} /></label>
+            <label>Largest order · units<input required type="number" name="batch_max" min={providerMin} max={providerMax} step="1" value={draft.batch_max ?? config?.batch_max ?? ""} onChange={(event) => { setDraft((current) => ({ ...current, batch_max: Number(event.target.value) })); setActivePreset(""); }} /></label>
+            {validProviderRange && config && (config.batch_min < providerMin || config.batch_max > providerMax || config.batch_min > config.batch_max) && <p role="alert">The saved batch range no longer fits this provider’s current limits. Adjust it before saving.</p>}
+          </section>
+          {fields.filter(([key]) => key !== "batch_min" && key !== "batch_max").map(([key, label, min, max]) => (
             <label key={key}>
               {label}
               <input
@@ -248,6 +262,28 @@ export function PacedForm({
     [busy, setBusy] = useState(false),
     [booked, setBooked] = useState(false),
     [rev, reload] = useState(0);
+  const [batchLimits, setBatchLimits] = useState<{ providerMin: number; providerMax: number; min: number; max: number } | null>(null);
+  useEffect(() => {
+    let active = true;
+    Promise.all([
+      db!.rpc("voxx_catalogue", { manage: false }),
+      db!.from("voxx_pacing").select("batch_min,batch_max").eq("service_id", service).maybeSingle(),
+    ]).then(([catalogue, policy]) => {
+      if (!active) return;
+      const item = ((catalogue.data as Catalogue | null)?.items ?? []).find((entry) => entry.id === service);
+      if (catalogue.error || policy.error || !item || !policy.data) {
+        setBatchLimits(null);
+        return;
+      }
+      setBatchLimits({
+        providerMin: item.min,
+        providerMax: item.max,
+        min: Math.max(item.min, policy.data.batch_min),
+        max: Math.min(item.max, policy.data.batch_max),
+      });
+    }).catch(() => { if (active) setBatchLimits(null); });
+    return () => { active = false; };
+  }, [service]);
   useEffect(() => {
     let active = true;
     setIssue("");
@@ -352,15 +388,18 @@ export function PacedForm({
           {q && (
             <>
               <section className="jitter-controls" aria-label="Personalize delivery variation">
-                <h4>Personalize your delivery pattern</h4>
-                <p>VOXX varies batch sizes and gaps within this service’s enabled limits. The quote, graph, and submitted Drip Feed use the same pattern.</p>
+                <h4>Adjust batch size and timing</h4>
+                <p>VOXX splits your total into separate provider orders and creates a new random pattern for this quote.</p>
+                <p className="drip-batch-range-note">{batchLimits && batchLimits.min <= batchLimits.max
+                  ? <>Provider allows <b>{batchLimits.providerMin.toLocaleString()}–{batchLimits.providerMax.toLocaleString()}</b> units per order. This Drip Feed uses <b>{batchLimits.min.toLocaleString()}–{batchLimits.max.toLocaleString()}</b> per batch; every batch stays within that range.</>
+                  : "Each batch stays within the provider and admin quantity limits. The quote checks that the total can be split into valid orders."}</p>
                 <label>
-                  Batch quantity variation <strong>{quantityVariation ?? q.qtyVariation}%</strong>
+                  How much can each batch size vary? <strong>{quantityVariation ?? q.qtyVariation}%</strong>
                   <input type="range" min="0" max={q.maxQtyVariation} step="1" value={quantityVariation ?? q.qtyVariation} onChange={(e) => setQuantityVariation(Number(e.target.value))} />
-                  <small>Admin service limit: up to {q.maxQtyVariation}%. Set a higher Balanced/Fast preset in Drip Feed settings if you need wider patterns.</small>
+                  <small>0% makes batch sizes as even as possible. Higher values allow more random change, while keeping every order inside its quantity limits. Maximum for this service: {q.maxQtyVariation}%.</small>
                 </label>
                 <label>
-                  Time between batches variation <strong>{timeVariation ?? q.timeVariation}%</strong>
+                  How much can the gap between orders vary? <strong>{timeVariation ?? q.timeVariation}%</strong>
                   <input type="range" min="0" max={q.maxTimeVariation} step="1" value={timeVariation ?? q.timeVariation} onChange={(e) => setTimeVariation(Number(e.target.value))} />
                   <small>Admin service limit: up to {q.maxTimeVariation}%.</small>
                 </label>

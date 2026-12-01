@@ -222,10 +222,10 @@ export function DripFeedAdmin() {
         const policy = policyById.get(service.id);
         return <article className="drip-applied-card" id={`drip-pacing-${service.id}`} key={service.id}>
           <header><span className="drip-service-logo"><PlatformLogo name={platformSlug(platformFor(service))} /></span><div><small>{service.category} · ID {service.id}</small><h4>{service.name}</h4></div><span className={`drip-service-state${policy?.enabled ? " enabled" : " paused"}`}>{policy?.enabled ? "Customer enabled" : "Paused"}</span></header>
-          <div className="drip-applied-facts"><span><small>Allowed gap</small><b>{rule.min_minutes}–{rule.max_minutes} min</b></span><span><small>Max runs</small><b>{rule.max_runs}</b></span><span><small>Schedule fee</small><b>{money(Number(rule.fee_inr))}</b></span><span><small>Rate</small><b>{money(service.price)} / 1,000</b></span></div>
-          <div className="drip-policy-summary">{policy ? <><span>Slow {policy.slow_hourly.toLocaleString()} / hr</span><span>Fastest {policy.medium_hourly.toLocaleString()} / hr</span><span>Batch variation {policy.qty_variation}%</span><span>Time variation {policy.time_variation}%</span></> : <span>Timing policy is being created…</span>}</div>
+          <div className="drip-applied-facts"><span><small>Provider allows per order</small><b>{quantityRangeLabel(service)} units</b></span><span><small>Allowed gap</small><b>{rule.min_minutes}–{rule.max_minutes} min</b></span><span><small>Max runs</small><b>{rule.max_runs}</b></span><span><small>Schedule fee</small><b>{money(Number(rule.fee_inr))}</b></span><span><small>Rate</small><b>{money(service.price)} / 1,000</b></span></div>
+          <div className="drip-policy-summary">{policy ? <><span>Smallest batch order {Math.max(service.min, policy.batch_min).toLocaleString()}</span><span>Largest batch order {Math.min(service.max, policy.batch_max).toLocaleString()}</span><span>Slow target {policy.slow_hourly.toLocaleString()} units / hr</span><span>Fastest target {policy.medium_hourly.toLocaleString()} units / hr</span><span>Batch size changes up to {policy.qty_variation}%</span><span>Timing changes up to {policy.time_variation}%</span></> : <span>Timing policy is being created…</span>}</div>
           {policy && <DripQuotePreview service={service} rule={rule} policy={policy} />}
-          <div className="drip-applied-actions" id={`drip-pacing-${service.id}`}><PaceAdmin service={service.id} open={paceFocusId === service.id} /><button type="button" className="drip-remove-button" onClick={() => void removeRule(service)}>Remove from customer Drip Feed</button></div>
+          <div className="drip-applied-actions" id={`drip-pacing-${service.id}`}><PaceAdmin service={service.id} providerMin={service.min} providerMax={service.max} open={paceFocusId === service.id} /><button type="button" className="drip-remove-button" onClick={() => void removeRule(service)}>Remove from customer Drip Feed</button></div>
         </article>;
       })}</div>}
     </section>
@@ -234,8 +234,11 @@ export function DripFeedAdmin() {
 }
 
 function DripQuotePreview({ service, rule, policy }: { service: Service; rule: ScheduleRule; policy: Policy }) {
-  const minimum = Math.max(2, policy.batch_min * 2);
-  const maximum = Math.max(minimum, Math.min(Number.MAX_SAFE_INTEGER, policy.batch_max * rule.max_runs));
+  const batchMin = Math.max(service.min, policy.batch_min);
+  const batchMax = Math.min(service.max, policy.batch_max);
+  const limitsReady = batchMin <= batchMax;
+  const minimum = limitsReady ? Math.max(2, batchMin * 2) : 2;
+  const maximum = limitsReady ? Math.max(minimum, Math.min(Number.MAX_SAFE_INTEGER, batchMax * rule.max_runs)) : minimum;
   const [units, setUnits] = useState(String(Math.min(maximum, Math.max(minimum, policy.batch_min * 8))));
   const [pace, setPace] = useState("medium");
   const [quote, setQuote] = useState<Quote | null>(null);
@@ -273,12 +276,14 @@ function DripQuotePreview({ service, rule, policy }: { service: Service; rule: S
   const area = points.length ? `M${points[0].x},176 L${line} L${points[points.length - 1].x},176 Z` : "";
 
   return <details className="drip-live-graph">
-    <summary>Generate live schedule graph</summary>
-    <p>The VOXX quote function creates real run times and batch quantities for this service policy. Each preview uses a new pattern; it does not submit an order.</p>
+    <summary>Preview randomized batch orders</summary>
+    <p>Each batch is one provider order. VOXX splits the total into random amounts between the allowed per-order limits below. The total must fit whole orders inside the range.</p>
+    <div className="drip-batch-rule"><span>Provider allows <b>{service.min.toLocaleString()}–{service.max.toLocaleString()}</b> units per order</span><span>This Drip Feed uses <b>{limitsReady ? `${batchMin.toLocaleString()}–${batchMax.toLocaleString()}` : "no valid range"}</b> per batch</span></div>
+    {!limitsReady && <p className="drip-admin-alert" role="alert"><CircleAlert size={16} />The saved batch range does not overlap the provider’s current limits. Update the batch settings to enable preview.</p>}
     <div className="drip-graph-controls">
-      <label>Test quantity<input type="number" min={minimum} max={maximum} step="1" value={units} onChange={(event) => setUnits(event.target.value)} /></label>
+      <label>Total quantity to test<input type="number" min={minimum} max={maximum} step="1" value={units} onChange={(event) => setUnits(event.target.value)} /></label>
       <label>Preset<select value={pace} onChange={(event) => setPace(event.target.value)}><option value="slow">Slow &amp; safe</option><option value="medium">Balanced</option><option value="fast">Fast</option></select></label>
-      <button type="button" className="drip-primary-button" disabled={busy || !policy.enabled || Number(units) < minimum || Number(units) > maximum} onClick={() => void previewPattern()}>{busy ? "Building graph…" : quote ? "Generate another pattern" : "Generate live graph"}</button>
+      <button type="button" className="drip-primary-button" disabled={busy || !limitsReady || !policy.enabled || Number(units) < minimum || Number(units) > maximum} onClick={() => void previewPattern()}>{busy ? "Building preview…" : quote ? "Try another random pattern" : "Preview batch plan"}</button>
     </div>
     {error && <p className="drip-admin-alert" role="alert"><CircleAlert size={16} />{error}</p>}
     {quote && <div className="drip-graph-result">
