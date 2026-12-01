@@ -36,12 +36,14 @@ const fields: [
   ["fast_pace_fee", "Fast pace fee (INR)", 0, 99999999],
 ];
 type EditablePolicyKey = (typeof fields)[number][0];
-export function PaceAdmin({ service }: { service: number }) {
+export function PaceAdmin({ service, open = false }: { service: number; open?: boolean }) {
   const [config, setConfig] = useState<Policy | null>(null),
     [message, tell] = useState(""),
     [ready, setReady] = useState(false);
   const [draft, setDraft] = useState<Partial<Record<EditablePolicyKey, number>>>({});
   const [activePreset, setActivePreset] = useState("");
+  const [expanded, setExpanded] = useState(open);
+  useEffect(() => { if (open) setExpanded(true); }, [open]);
   useEffect(() => {
     let active = true;
     db!
@@ -103,7 +105,7 @@ export function PaceAdmin({ service }: { service: number }) {
     tell(`${name === "safe" ? "Slow & safe" : name === "fast" ? "Fast" : "Balanced"} values filled in. Review them and save to apply.`);
   }
   return (
-    <details>
+    <details open={expanded} onToggle={(event) => setExpanded(event.currentTarget.open)}>
       <summary>Timing &amp; batch controls</summary>
       {ready && (
         <form

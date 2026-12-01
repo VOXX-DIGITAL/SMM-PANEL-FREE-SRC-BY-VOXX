@@ -51,6 +51,7 @@ export function DripFeedAdmin() {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [revision, reload] = useState(0);
+  const [paceFocusId, setPaceFocusId] = useState<number | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -163,6 +164,7 @@ export function DripFeedAdmin() {
         <div><strong>{activeCount}</strong><span>enabled for customers</span></div>
       </div>
     </section>
+    <aside className="drip-dispatch-policy"><strong>How same-link delivery works</strong><span>VOXX sends one order at a time for the same service and target. If an order is still active, the next waits; after completion it sends when its planned gap is due, or immediately if that time has already passed. A provider-confirmed cancellation releases the next order immediately.</span></aside>
 
     {error && <p className="drip-admin-alert" role="alert"><CircleAlert size={17} />{error}</p>}
     {message && <p className="drip-admin-success" role="status"><Check size={17} />{message}</p>}
@@ -200,6 +202,7 @@ export function DripFeedAdmin() {
     {selectedService && <section className="drip-admin-section drip-editor" aria-labelledby="drip-editor-title">
       <div className="drip-section-heading"><div><span>02 · SET SERVICE LIMITS</span><h3 id="drip-editor-title">Selected service details</h3></div><small>{ruleById.has(selectedService.id) ? "Currently applied" : "New Drip Feed service"}</small></div>
       <div className="drip-selected-service"><span className="drip-service-logo large"><PlatformLogo name={platformSlug(platformFor(selectedService))} /></span><div><small>{selectedService.category} · Service ID {selectedService.id}</small><h4>{selectedService.name}</h4><p>{hasUsableQuantityRange(selectedService) ? `${quantityRangeLabel(selectedService)} units per run` : "Provider quantity limits unavailable"} · {money(selectedService.price)} per 1,000</p></div></div>
+      {policyById.get(selectedService.id) && <button type="button" className="drip-open-pacing" onClick={() => { setPaceFocusId(selectedService.id); const card = document.getElementById(`drip-pacing-${selectedService.id}`); card?.scrollIntoView({ behavior: "smooth", block: "center" }); requestAnimationFrame(() => { const controls = card?.querySelector("details"); if (controls) controls.open = true; }); }}>Open this service’s pace settings</button>}
       <form key={`${selectedService.id}-${revision}`} className="drip-limits-form" onSubmit={saveRule}>
         <label>Shortest time between runs <span>minutes</span><input name="min_minutes" required type="number" min="1" defaultValue={ruleById.get(selectedService.id)?.min_minutes ?? 15} /></label>
         <label>Longest time between runs <span>minutes</span><input name="max_minutes" required type="number" min="1" defaultValue={ruleById.get(selectedService.id)?.max_minutes ?? 65} /></label>
@@ -217,12 +220,12 @@ export function DripFeedAdmin() {
       {!applied.length ? <div className="drip-empty"><SlidersHorizontal size={20} /><strong>No services selected yet</strong><span>Choose a service above, set its limits, and save it to start configuring Drip Feed.</span></div> : <div className="drip-applied-grid">{applied.map((service) => {
         const rule = ruleById.get(service.id)!;
         const policy = policyById.get(service.id);
-        return <article className="drip-applied-card" key={service.id}>
+        return <article className="drip-applied-card" id={`drip-pacing-${service.id}`} key={service.id}>
           <header><span className="drip-service-logo"><PlatformLogo name={platformSlug(platformFor(service))} /></span><div><small>{service.category} · ID {service.id}</small><h4>{service.name}</h4></div><span className={`drip-service-state${policy?.enabled ? " enabled" : " paused"}`}>{policy?.enabled ? "Customer enabled" : "Paused"}</span></header>
           <div className="drip-applied-facts"><span><small>Allowed gap</small><b>{rule.min_minutes}–{rule.max_minutes} min</b></span><span><small>Max runs</small><b>{rule.max_runs}</b></span><span><small>Schedule fee</small><b>{money(Number(rule.fee_inr))}</b></span><span><small>Rate</small><b>{money(service.price)} / 1,000</b></span></div>
           <div className="drip-policy-summary">{policy ? <><span>Slow {policy.slow_hourly.toLocaleString()} / hr</span><span>Fastest {policy.medium_hourly.toLocaleString()} / hr</span><span>Batch variation {policy.qty_variation}%</span><span>Time variation {policy.time_variation}%</span></> : <span>Timing policy is being created…</span>}</div>
           {policy && <DripQuotePreview service={service} rule={rule} policy={policy} />}
-          <div className="drip-applied-actions"><PaceAdmin service={service.id} /><button type="button" className="drip-remove-button" onClick={() => void removeRule(service)}>Remove from customer Drip Feed</button></div>
+          <div className="drip-applied-actions" id={`drip-pacing-${service.id}`}><PaceAdmin service={service.id} open={paceFocusId === service.id} /><button type="button" className="drip-remove-button" onClick={() => void removeRule(service)}>Remove from customer Drip Feed</button></div>
         </article>;
       })}</div>}
     </section>

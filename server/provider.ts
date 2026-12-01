@@ -1,5 +1,12 @@
 const endpoint = "https://smmxpert.com/api/v2";
-export class SubmissionRejected extends Error {}
+export class SubmissionRejected extends Error {
+  constructor(
+    message: string,
+    readonly reason: "active_link" | "other" = "other",
+  ) {
+    super(message);
+  }
+}
 export class Provider {
   private key: string;
   private transport: typeof fetch;
@@ -27,8 +34,12 @@ export class Provider {
       typeof result?.error === "string" &&
       result.error.trim() &&
       !result.order
-    )
-      throw new SubmissionRejected("Provider rejected submission");
+    ) {
+      const reason = /active order.*link|wait until .*order.*completed/i.test(result.error)
+        ? "active_link"
+        : "other";
+      throw new SubmissionRejected("Provider rejected submission", reason);
+    }
     if (!result || typeof result !== "object" || "error" in result)
       throw Error("Provider rejected request");
     return result;

@@ -17,6 +17,8 @@ async function submitWithSafeRetry(api: Provider, order: { service_id: number; t
     try {
       return await api.submit(order.service_id, order.target, order.quantity);
     } catch (error) {
+      if (error instanceof SubmissionRejected && error.reason === "active_link")
+        throw error;
       // SMMXPERT returned an explicit add error and no order ID. This is a
       // confirmed rejection, so retrying cannot duplicate an accepted order.
       if (!(error instanceof SubmissionRejected) || attempt === 3) throw error;
@@ -59,6 +61,7 @@ export async function dispatch(id: string) {
       .update({
         provider_id,
         dispatched_at: new Date().toISOString(),
+        provider_status: null,
         state: "Submitted",
         updated_at: new Date().toISOString(),
       })
@@ -68,6 +71,26 @@ export async function dispatch(id: string) {
       .single();
     if (saved.error) throw Error("Reconciliation required");
   } catch (error) {
+    if (error instanceof SubmissionRejected && error.reason === "active_link") {
+      const deferredAt = new Date().toISOString();
+      const deferred = await db
+        .from("voxx_orders")
+        .update({
+          state: "Awaiting review",
+          provider_status: "Waiting for previous provider order",
+          submission_rejected: false,
+          updated_at: deferredAt,
+        })
+        .eq("id", id)
+        .eq("state", "Submitting")
+        .select("id")
+        .single();
+      if (deferred.error) {
+        console.error("Could not defer provider-locked order", id, deferred.error.message);
+        throw Error("Could not save provider wait state");
+      }
+      return { submitted: false, deferred: true };
+    }
     await db
       .from("voxx_orders")
       .update({
@@ -160,8 +183,10 @@ export async function dueCampaigns() {
   let failures = 0;
   for (const row of r.data ?? []) {
     try {
-      await dispatch(row.id);
-      console.info("Scheduled order submitted", row.id);
+      const result = await dispatch(row.id);
+      if (result.deferred)
+        console.info("Scheduled order waiting for prior same-link order", row.id);
+      else console.info("Scheduled order submitted", row.id);
     } catch (error) {
       console.error("Scheduled order dispatch failed", row.id, (error as Error).message);
       failures++;

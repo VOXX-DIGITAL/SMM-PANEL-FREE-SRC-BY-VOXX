@@ -16,12 +16,14 @@ export function ProgressGraph({
     right = W - 12,
     bottom = H - 28,
     top = 16;
+  const observedTop = Math.max(last.submitted, last.accepted, last.completed, 1);
+  const scaleTop = Math.max(1, Math.min(history.requested, Math.ceil(observedTop * 1.18)));
   const t0 = points[0].time,
     span = last.time - t0;
   const x = (p: Point) =>
     pad + (span ? ((p.time - t0) / span) * (right - pad) : 0);
   const y = (quantity: number) =>
-    bottom - (quantity / history.requested) * (bottom - top);
+    bottom - (Math.min(quantity, scaleTop) / scaleTop) * (bottom - top);
   const path = (key: "submitted" | "accepted" | "completed") =>
     points
       .map((p, i) =>
@@ -40,10 +42,10 @@ export function ProgressGraph({
   return (
     <section aria-label="Recorded order progress" className="order-progress">
       <h4 className="order-progress-title">Verified provider progress</h4>
-      <p>
+      <p className="order-progress-live-summary">
         <strong>{result.status}</strong> · {last.completed.toLocaleString()} /{" "}
         {history.requested.toLocaleString()} units fulfilled (
-        {pct(result.fulfilledPercent)})
+        {pct(result.fulfilledPercent)}) · Visible scale 0–{scaleTop.toLocaleString()}
       </p>
       <svg
         viewBox={"0 0 " + W + " " + H}
@@ -76,7 +78,7 @@ export function ProgressGraph({
         />
         <g fill="currentColor" fontSize="10">
           <text x={pad - 5} y={top + 4} textAnchor="end">
-            {history.requested}
+            {scaleTop.toLocaleString()}
           </text>
           <text x={pad - 5} y={bottom} textAnchor="end">
             0
@@ -93,13 +95,14 @@ export function ProgressGraph({
         {(["submitted", "accepted", "completed"] as const).map((key, i) => (
           <g key={key} fill={["#ff8738", "#5bc2ff", "#36c99e"][i]}>
             <path
+              className={`order-progress-series order-progress-${key}`}
               d={path(key)}
               fill="none"
               stroke={["#ff8738", "#5bc2ff", "#36c99e"][i]}
               strokeWidth={[5, 3, 2][i]}
               strokeDasharray={i === 1 ? "6 4" : undefined}
             />
-            <circle cx={x(last)} cy={y(last[key])} r={4 - i * 0.65} />
+            <circle className="order-progress-current-dot" cx={x(last)} cy={y(last[key])} r={4 - i * 0.65} />
           </g>
         ))}
       </svg>

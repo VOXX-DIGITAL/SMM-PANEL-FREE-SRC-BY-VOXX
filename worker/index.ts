@@ -24,7 +24,7 @@ const name = "voxx-maintenance",
 await queue.removeJobScheduler("campaigns");
 for (const [task, minutes] of [
   ["catalogue", 60],
-  ["statuses", 5],
+  ["statuses", 1],
 ] as const) {
   await queue.upsertJobScheduler(
     task,
