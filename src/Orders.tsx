@@ -38,10 +38,65 @@ type Order = {
   quantity: number;
   aftercare: string | null;
   campaign_id: string | null;
+  due_at: string | null;
+  gap_minutes: number | null;
 };
 function visibleOrderStatus(order: Order) {
   if (order.campaign_id && order.state === "Awaiting review") return "Scheduled";
   return order.provider_status ?? order.state;
+}
+function dispatchTime(value: string | null) {
+  if (!value) return "Dispatch time unavailable";
+  const date = new Date(value);
+  const minutes = Math.ceil((date.getTime() - Date.now()) / 60000);
+  const local = date.toLocaleString(undefined, { weekday: "short", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+  return minutes > 0 ? `${local} · in about ${minutes} min` : `${local} · due now`;
+}
+function CampaignTimeline({ orders }: { orders: Order[] }) {
+  const sorted = [...orders].sort((a, b) => Date.parse(a.due_at ?? "") - Date.parse(b.due_at ?? ""));
+  const total = sorted.reduce((sum, order) => sum + order.quantity, 0);
+  const first = Date.parse(sorted[0]?.due_at ?? "");
+  const last = Date.parse(sorted[sorted.length - 1]?.due_at ?? "");
+  const span = Number.isFinite(first) && Number.isFinite(last) ? Math.max(1, last - first) : 1;
+  let accumulated = 0;
+  const points = sorted.map((order, index) => {
+    accumulated += order.quantity;
+    return {
+      order,
+      index,
+      x: 52 + ((Date.parse(order.due_at ?? "") - first) / span) * 520,
+      y: 142 - (accumulated / Math.max(1, total)) * 112,
+      cumulative: accumulated,
+    };
+  });
+  const line = [{ x: 52, y: 142 }, ...points].map((point) => `${point.x.toFixed(1)},${point.y.toFixed(1)}`).join(" ");
+  const area = `${line} 572,142`;
+  const submitted = sorted.filter((order) => order.state !== "Awaiting review").length;
+  return <section className="campaign-delivery-timeline" aria-label="Campaign dispatch schedule and progress">
+    <div className="campaign-timeline-heading"><div><small>DRIP FEED DELIVERY PLAN</small><h4>Dispatch schedule &amp; progress</h4></div><span>{sorted.length} separate orders · {total.toLocaleString()} total units</span></div>
+    {points.length > 1 && <div className="campaign-timeline-chart">
+      <svg viewBox="0 0 590 166" role="img" aria-label={`${sorted.length} planned dispatches cumulatively deliver ${total.toLocaleString()} units.`} preserveAspectRatio="none">
+        <path d="M52 142 H572 M52 86 H572 M52 30 H572" className="campaign-timeline-grid" />
+        <text x="3" y="145" className="campaign-timeline-axis-label">0</text>
+        <text x="3" y="89" className="campaign-timeline-axis-label">{Math.round(total / 2).toLocaleString()}</text>
+        <text x="3" y="33" className="campaign-timeline-axis-label">{total.toLocaleString()}</text>
+        <polygon points={area} className="campaign-timeline-area" />
+        <polyline points={line} className="campaign-timeline-line" />
+        {points.map((point) => <g key={point.order.id}>
+          <line x1={point.x} y1={point.y} x2={point.x} y2="142" className="campaign-timeline-marker" />
+          <circle cx={point.x} cy={point.y} r="4" className="campaign-timeline-dot"><title>{`Order ${point.index + 1}: ${point.order.quantity.toLocaleString()} units, ${dispatchTime(point.order.due_at)}`}</title></circle>
+        </g>)}
+      </svg>
+      <div className="campaign-timeline-axis"><span>FIRST · {sorted[0]?.due_at ? new Date(sorted[0].due_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "—"}</span><span>LAST · {sorted.at(-1)?.due_at ? new Date(sorted.at(-1)!.due_at!).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "—"}</span></div>
+    </div>}
+    <div className="campaign-timeline-summary"><span><small>First dispatch</small><b>{dispatchTime(sorted[0]?.due_at ?? null)}</b></span><span><small>Last planned dispatch</small><b>{dispatchTime(sorted.at(-1)?.due_at ?? null)}</b></span><span><small>Progress</small><b>{submitted} / {sorted.length} submitted</b></span></div>
+    <ol className="campaign-timeline-list">{points.map((point) => <li key={point.order.id}>
+      <span className={`campaign-timeline-state${point.order.state === "Awaiting review" ? " is-waiting" : " is-sent"}`} />
+      <div><strong>Order {String(point.index + 1).padStart(2, "0")}</strong><small>{dispatchTime(point.order.due_at)}</small></div>
+      <b>{point.order.quantity.toLocaleString()} units</b><span>{visibleOrderStatus(point.order)}</span>
+    </li>)}</ol>
+    <p className="campaign-timeline-note">The graph shows planned cumulative units by scheduled dispatch time. Submitted and completed delivery progress appears as the provider reports updates.</p>
+  </section>;
 }
 export function Orders({
   manage,
@@ -66,7 +121,7 @@ export function Orders({
         let q = db!
           .from("voxx_orders")
           .select(
-            "id,service_name,total_inr,wallet_waived,state,provider_status,target,quantity,aftercare,campaign_id",
+            "id,service_name,total_inr,wallet_waived,state,provider_status,target,quantity,aftercare,campaign_id,due_at,gap_minutes",
           )
           .order("created_at", { ascending: false })
           .limit(detail ? 240 : 100);
@@ -153,13 +208,15 @@ export function Orders({
           {graphs[id] && (
             <ProgressGraph history={graphs[id]} expanded={!!detail} />
           )}
+          {detail && items[0]?.campaign_id && <CampaignTimeline orders={items} />}
           {!detail && (
             <p>
               <a href={(manage ? "/admin/orders/" : "/orders/") + id}>Full order details</a>
             </p>
           )}
-          {(detail || items.length === 1 ? items : []).map((o) => (
+          {(detail || items.length === 1 ? [...items].sort((a, b) => Date.parse(a.due_at ?? "") - Date.parse(b.due_at ?? "")) : []).map((o) => (
             <section key={o.id}>
+              {detail && o.campaign_id && <p><strong>Planned dispatch:</strong> {dispatchTime(o.due_at)} · gap after prior order: {o.gap_minutes == null || o.gap_minutes === 0 ? "First order" : `${o.gap_minutes} min`}</p>}
               <p>
                 {o.quantity} units · {o.wallet_waived ? "Retail value " + money(o.total_inr) : money(o.total_inr)} ·{" "}
                 {visibleOrderStatus(o)}

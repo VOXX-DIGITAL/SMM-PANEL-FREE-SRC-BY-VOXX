@@ -1697,6 +1697,48 @@ a { color: inherit; }
 .redesigned-app.light .admin-bulk-capacity span,.redesigned-app.light .admin-bulk-capacity p,.redesigned-app.light .admin-bulk-capacity dt { color:#50657d; }
 .redesigned-app.light .admin-bulk-capacity dl div { border-color:#d2deea; background:#fff9; }
 .redesigned-app.light .admin-bulk-capacity dd { color:#172d47; }
+
+.campaign-delivery-timeline { margin:14px 0 18px; padding:clamp(13px,2vw,20px); border:1px solid #365577; border-radius:14px; background:linear-gradient(145deg,#102845,#091a32 72%); }
+.campaign-timeline-heading { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; }
+.campaign-timeline-heading > div { display:grid; gap:4px; }
+.campaign-timeline-heading small { color:#ff9b56; font-size:.67rem; font-weight:800; letter-spacing:.1em; }
+.campaign-timeline-heading h4 { margin:0; color:#f5f8fc; font-size:1rem; }
+.campaign-timeline-heading > span { color:#aebdd0; font-size:.72rem; }
+.campaign-timeline-chart { margin:14px 0; padding:10px 12px 8px; border:1px solid #365577; border-radius:11px; background:#081a30; }
+.campaign-timeline-chart svg { display:block; width:100%; height:clamp(145px,24vw,220px); overflow:visible; }
+.campaign-timeline-grid { fill:none; stroke:#365577; stroke-dasharray:3 6; stroke-width:1; }
+.campaign-timeline-axis-label { fill:#9fb2c8; font-size:9px; }
+.campaign-timeline-area { fill:#ff69001c; }
+.campaign-timeline-line { fill:none; stroke:#ff8738; stroke-width:3; stroke-linecap:round; stroke-linejoin:round; }
+.campaign-timeline-marker { stroke:#ff943e70; stroke-width:1; stroke-dasharray:2 5; }
+.campaign-timeline-dot { fill:#ff8738; stroke:#fff; stroke-width:2; }
+.campaign-timeline-axis { display:flex; justify-content:space-between; gap:10px; color:#9fb2c8; font-size:.65rem; }
+.campaign-timeline-summary { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:9px; margin:12px 0; }
+.campaign-timeline-summary span { display:grid; gap:5px; min-width:0; padding:10px; border:1px solid #365577; border-radius:10px; background:#091a32; }
+.campaign-timeline-summary small { color:#9fb2c8; font-size:.66rem; }
+.campaign-timeline-summary b { color:#f5f8fc; font-size:.75rem; line-height:1.45; }
+.campaign-timeline-list { display:grid; gap:0; margin:10px 0 0; padding:0; list-style:none; }
+.campaign-timeline-list li { display:grid; grid-template-columns:10px minmax(140px,1fr) auto auto; gap:10px; align-items:center; padding:10px 2px; border-top:1px solid #36557780; }
+.campaign-timeline-list li > div { display:grid; gap:3px; }
+.campaign-timeline-list li strong { color:#f5f8fc; font-size:.78rem; }
+.campaign-timeline-list li small,.campaign-timeline-list li > span:last-child { color:#aebdd0; font-size:.7rem; }
+.campaign-timeline-list li > b { color:#ffb278; font-size:.75rem; }
+.campaign-timeline-state { width:8px; height:8px; border-radius:50%; background:#34c98f; box-shadow:0 0 0 3px #34c98f20; }
+.campaign-timeline-state.is-waiting { background:#ffac56; box-shadow:0 0 0 3px #ffac5620; }
+.campaign-timeline-note { margin:12px 0 0; color:#9fb2c8; font-size:.7rem; line-height:1.5; }
+.redesigned-app.light .campaign-delivery-timeline { border-color:#ccd8e6; background:linear-gradient(145deg,#f3f7fb,#fff 72%); }
+.redesigned-app.light .campaign-timeline-heading h4,.redesigned-app.light .campaign-timeline-summary b,.redesigned-app.light .campaign-timeline-list li strong { color:#172d47; }
+.redesigned-app.light .campaign-timeline-heading > span,.redesigned-app.light .campaign-timeline-axis,.redesigned-app.light .campaign-timeline-summary small,.redesigned-app.light .campaign-timeline-list li small,.redesigned-app.light .campaign-timeline-list li > span:last-child,.redesigned-app.light .campaign-timeline-note { color:#50657d; }
+.redesigned-app.light .campaign-timeline-chart,.redesigned-app.light .campaign-timeline-summary span { border-color:#d2deea; background:#f6f9fc; }
+.redesigned-app.light .campaign-timeline-grid { stroke:#c7d5e3; }
+.redesigned-app.light .campaign-timeline-axis-label { fill:#50657d; }
+.redesigned-app.light .campaign-timeline-list li { border-color:#d2deea; }
+@media(max-width:640px) {
+  .campaign-timeline-heading { flex-direction:column; }
+  .campaign-timeline-summary { grid-template-columns:1fr; }
+  .campaign-timeline-list li { grid-template-columns:10px minmax(0,1fr) auto; }
+  .campaign-timeline-list li > span:last-child { grid-column:2/-1; }
+}
 .redesigned-app.light .admin-bulk-table-wrap { border-color:#d2deea; }
 .redesigned-app.light .admin-bulk-table-wrap th,.redesigned-app.light .admin-bulk-table-wrap td { color:#304862; border-color:#dce5ee; }
 .redesigned-app.light .admin-bulk-table-wrap th { background:#f3f7fa; color:#526b84; }
