@@ -174,7 +174,14 @@ begin
 
   update public.voxx_orders set wallet_waived=true where campaign_id=request_id and owner_id=actor_id;
   update public.voxx_campaigns set wallet_waived=true where id=request_id;
-  perform public.voxx_campaign_state(request_id,'approve');
+  -- This RPC has already verified the actor is an admin. Activate only the
+  -- Review campaign created above; avoid re-entering the generic transition
+  -- function, whose separate role/state gate can reject this transaction.
+  update public.voxx_campaigns set state='Active'
+    where id=request_id and owner_id=actor_id and state='Review';
+  if not found then
+    raise exception 'The new bulk campaign was not in Review state, so it could not be activated';
+  end if;
   insert into voxx_private.admin_bookings(token,actor,kind,booking,result_id)
     values(request_id,actor_id,'bulk',booking,request_id);
   return request_id;
