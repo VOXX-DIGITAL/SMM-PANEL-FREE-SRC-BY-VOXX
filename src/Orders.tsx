@@ -43,13 +43,16 @@ type Order = {
   due_at: string | null;
   gap_minutes: number | null;
   dispatched_at: string | null;
+  updated_at: string;
 };
 function nextPacedAt(order: Order, campaignOrders: Order[]) {
   const gap = order.gap_minutes ?? order.campaign_minutes ?? 0;
   if (!gap) return null;
   const lastSent = campaignOrders
-    .filter((candidate) => candidate.id !== order.id && candidate.dispatched_at)
-    .map((candidate) => Date.parse(candidate.dispatched_at!))
+    .filter((candidate) => candidate.id !== order.id && (candidate.dispatched_at || (order.wallet_waived && candidate.state === "Needs reconciliation")))
+    .map((candidate) => candidate.state === "Needs reconciliation" && order.wallet_waived
+      ? Math.max(Date.parse(candidate.updated_at), Date.parse(candidate.dispatched_at ?? ""))
+      : Date.parse(candidate.dispatched_at!))
     .filter(Number.isFinite)
     .reduce((latest, value) => Math.max(latest, value), 0);
   return lastSent ? lastSent + gap * 60_000 : null;
@@ -124,6 +127,7 @@ function CampaignTimeline({ orders, manage, busy, act, refresh }: {
   const line = [{ x: 52, y: 142 }, ...points].map((point) => `${point.x.toFixed(1)},${point.y.toFixed(1)}`).join(" ");
   const area = `${line} 572,142`;
   const unresolved = sorted.filter((order) => order.state === "Needs reconciliation").length;
+  const adminBulk = sorted.length > 0 && sorted.every((order) => order.wallet_waived);
   const totals = sorted.reduce((all, order) => {
     all[orderTone(order, sorted)]++;
     return all;
@@ -157,11 +161,11 @@ function CampaignTimeline({ orders, manage, busy, act, refresh }: {
       <details className="campaign-order-more"><summary>Details</summary><div className="campaign-order-details"><p><b>Service</b>{point.order.service_name}</p><p><b>Order value</b>{point.order.wallet_waived ? "Admin order · " : ""}{money(point.order.total_inr)}</p><p><b>Target link</b><a href={point.order.target} target="_blank" rel="noreferrer">Open target</a></p>{point.order.dispatched_at && <p><b>Last sent to provider</b>{new Date(point.order.dispatched_at).toLocaleString()}</p>}{point.order.aftercare && <p><b>Latest update</b>{point.order.aftercare}</p>}
         {!point.order.aftercare && point.order.state === "Submitted" && <button disabled={busy} onClick={() => act("cancel", point.order.id)}>Request cancellation</button>}
         {!point.order.aftercare && ["Completed", "Partial"].includes(point.order.provider_status ?? "") && <button disabled={busy} onClick={() => act("refill", point.order.id)}>Request refill</button>}
-        {manage && ["Submitting", "Needs reconciliation"].includes(point.order.state) && <div className="campaign-reconcile"><p role="alert">This result is unclear, so later orders are paused to prevent a duplicate. Check provider history for this service, target, quantity and time before recording what happened.</p><Reconcile id={point.order.id} refresh={refresh} /></div>}
+        {manage && ["Submitting", "Needs reconciliation"].includes(point.order.state) && <div className="campaign-reconcile"><p role="alert">This order will not be retried automatically because the provider may already have accepted it. {adminBulk ? "Other planned batches continue after the configured spacing gap." : "Later orders remain paused until the provider result is checked."} Check provider history for this service, target, quantity and time before resolving this order.</p><Reconcile id={point.order.id} refresh={refresh} /></div>}
         {manage && !point.order.wallet_waived && point.order.state === "Closed" && ["partial", "canceled", "cancelled"].includes((point.order.provider_status ?? "").toLowerCase()) && <OrderCredit id={point.order.id} />}
       </div></details>
     </li>)}</ol>
-    <p className="campaign-timeline-note">The chart refreshes with provider updates. Its line shows planned cumulative units; marker colors show each order’s latest status. Dispatch does not wait for the previous order to complete, but it does respect the minimum gap after the previous provider submission. If an earlier send was late, the next safe send time can be later than its planned time. {unresolved ? ` ${unresolved} unclear result${unresolved === 1 ? " is" : "s are"} paused until checked, because skipping an unknown provider response could create a duplicate.` : ""}</p>
+    <p className="campaign-timeline-note">The chart refreshes with provider updates. Its line shows planned cumulative units; marker colors show each order’s latest status. Dispatch does not wait for the previous order to complete, but it respects the minimum gap after the last provider submission or unclear send attempt. {unresolved ? adminBulk ? ` ${unresolved} unclear order${unresolved === 1 ? " will not be resent" : "s will not be resent"}; later batches continue after the configured gap.` : ` ${unresolved} unclear result${unresolved === 1 ? " is" : "s are"} paused until checked.` : ""}</p>
   </section>;
 }
 export function Orders({
@@ -187,7 +191,7 @@ export function Orders({
         let q = db!
           .from("voxx_orders")
           .select(
-            "id,service_name,total_inr,wallet_waived,state,provider_status,target,quantity,aftercare,campaign_id,due_at,gap_minutes,dispatched_at",
+            "id,service_name,total_inr,wallet_waived,state,provider_status,target,quantity,aftercare,campaign_id,due_at,gap_minutes,dispatched_at,updated_at",
           )
           .order("created_at", { ascending: false })
           .limit(detail ? 240 : 100);
