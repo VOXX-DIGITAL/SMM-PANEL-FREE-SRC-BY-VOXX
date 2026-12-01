@@ -4,7 +4,7 @@ import { db, hasUsableQuantityRange, money, type Catalogue, type Service } from 
 import { PlatformLogo } from "./PlatformLogo";
 
 type Rule = { service_id: number; min_minutes: number; max_minutes: number; max_runs: number; fee_inr: number };
-type Policy = { service_id: number; enabled: boolean; batch_min: number; batch_max: number };
+type Policy = { service_id: number; enabled: boolean; batch_min: number; batch_max: number; medium_hourly: number; provider_capacity: number | null; max_duration: number };
 type PlannedOrder = { offset: number; quantity: number; amount: number };
 
 function platformFor(service: Service) {
@@ -45,7 +45,7 @@ export function AdminBulkOrders() {
     Promise.all([
       db!.rpc("voxx_catalogue", { manage: true }),
       db!.from("voxx_schedule_rules").select("service_id,min_minutes,max_minutes,max_runs,fee_inr"),
-      db!.from("voxx_pacing").select("service_id,enabled,batch_min,batch_max"),
+      db!.from("voxx_pacing").select("service_id,enabled,batch_min,batch_max,medium_hourly,provider_capacity,max_duration"),
     ]).then(([catalogue, schedule, pacing]) => {
       if (!active) return;
       if (catalogue.error || schedule.error || pacing.error) {
@@ -93,6 +93,9 @@ export function AdminBulkOrders() {
   const plannedTotal = plan.reduce((sum, item) => sum + item.amount, 0);
   const plannedUnits = plan.reduce((sum, item) => sum + item.quantity, 0);
   const chartDuration = plan.at(-1)?.offset ?? 0;
+  const capacityLimit = policy ? Math.min(policy.medium_hourly, policy.provider_capacity ?? policy.medium_hourly) : 0;
+  const requiredHourly = chartDuration > 0 ? plannedUnits * 60 / chartDuration : Number.POSITIVE_INFINITY;
+  const planFitsCapacity = !!policy && chartDuration > 0 && chartDuration <= policy.max_duration && plannedUnits * 60 <= capacityLimit * chartDuration;
   let chartCumulative = 0;
   const chartRows = plan.map((row, index) => {
     chartCumulative += row.quantity;
@@ -139,6 +142,10 @@ export function AdminBulkOrders() {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!service || !rule || !policy || plan.length < 2 || busy || !token) return;
+    if (!planFitsCapacity) {
+      setIssue(`This plan needs about ${Number.isFinite(requiredHourly) ? requiredHourly.toLocaleString(undefined, { maximumFractionDigits: 2 }) : "an invalid"} units/hour, while the service limit is ${capacityLimit.toLocaleString()} units/hour. Add more time between orders, lower the per-order quantities, or reduce the order count.`);
+      return;
+    }
     setBusy(true); setIssue(""); setMessage("");
     const booking = {
       token,
@@ -230,6 +237,11 @@ export function AdminBulkOrders() {
     {!!plan.length && service && rule && <section className="admin-bulk-panel admin-bulk-preview">
       <div className="admin-bulk-section-heading"><span>02</span><div><h3>Review separate provider orders</h3><p>Quantities are individual orders—not slices of one total. Times are offsets from the first order.</p></div></div>
       <div className="admin-bulk-summary"><span><small>Separate orders</small><b>{plan.length}</b></span><span><small>Total units</small><b>{plannedUnits.toLocaleString()}</b></span><span><small>VOXX listed value</small><b>{money(plannedTotal)}</b></span><span><small>First send</small><b>About 1 min</b></span></div>
+      <div className={`admin-bulk-capacity${planFitsCapacity ? " is-valid" : " is-blocked"}`} role="status">
+        <div><strong>{planFitsCapacity ? "Pacing capacity check passed" : "This plan exceeds the service pacing limit"}</strong><span>Adding separate full orders increases the combined delivery rate even when every order uses the same Drip Feed quantity and gap rules.</span></div>
+        <dl><div><dt>Plan average</dt><dd>{Number.isFinite(requiredHourly) ? `${requiredHourly.toLocaleString(undefined, { maximumFractionDigits: 2 })} units/hour` : "—"}</dd></div><div><dt>Service limit</dt><dd>{capacityLimit.toLocaleString()} units/hour</dd></div><div><dt>Planned span</dt><dd>{chartDuration} / {policy?.max_duration ?? 0} min</dd></div></dl>
+        {!planFitsCapacity && <p>Generate another random plan with wider gaps, or reduce the order quantity or number of separate orders.</p>}
+      </div>
       <section className="admin-bulk-chart" aria-label="Separate order quantities over planned time">
         <div className="admin-bulk-chart-heading"><div><small>BULK ORDER PREVIEW</small><strong>Separate orders over elapsed time</strong></div><span>{plan.length} orders · {chartDuration} min span</span></div>
         <svg viewBox="0 0 600 160" role="img" aria-label={`${plan.length} separate orders reach ${plannedUnits.toLocaleString()} total units over ${chartDuration} minutes.`} preserveAspectRatio="none">
@@ -251,7 +263,7 @@ export function AdminBulkOrders() {
       <form className="admin-bulk-submit" onSubmit={(event) => void submit(event)}>
         <label>Target URL for these orders<input type="url" name="target_url" required pattern="https://.*" placeholder="https://www.instagram.com/p/your-post/" value={target} onChange={(event) => setTarget(event.target.value)} /></label>
         <label>Admin payment-bypass keyword<input type="password" name="keyword" required autoComplete="off" value={keyword} onChange={(event) => setKeyword(event.target.value)} /></label>
-        <button type="submit" disabled={busy || !!campaignId || !target || !keyword}>{busy ? "Queueing separate orders…" : campaignId ? "Orders queued" : `Queue ${plan.length} separate orders`}</button>
+        <button type="submit" disabled={busy || !!campaignId || !target || !keyword || !planFitsCapacity}>{busy ? "Queueing separate orders…" : campaignId ? "Orders queued" : `Queue ${plan.length} separate orders`}</button>
       </form>
     </section>}
   </div>;

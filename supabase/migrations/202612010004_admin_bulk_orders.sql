@@ -37,6 +37,8 @@ declare
   accepted_batches jsonb := '[]'::jsonb;
   campaign_total numeric;
   duration_minutes integer;
+  capacity_limit numeric;
+  required_hourly numeric;
   result uuid;
   idx integer := 0;
   order_id uuid;
@@ -141,8 +143,11 @@ begin
   if duration_minutes > cfg.max_duration then
     raise exception 'Bulk order plan is longer than the service Drip Feed duration limit';
   end if;
-  if total_units::numeric*60 > least(cfg.medium_hourly,coalesce(cfg.provider_capacity,cfg.medium_hourly))::numeric*duration_minutes then
-    raise exception 'Bulk order plan exceeds the configured provider pacing capacity; increase gaps or lower quantities';
+  capacity_limit := least(cfg.medium_hourly,coalesce(cfg.provider_capacity,cfg.medium_hourly));
+  required_hourly := case when duration_minutes > 0 then round(total_units::numeric*60/duration_minutes,2) else null end;
+  if duration_minutes <= 0 or total_units::numeric*60 > capacity_limit*duration_minutes then
+    raise exception 'Bulk plan requires % units/hour; this service limit is % units/hour over % minutes. Increase the gaps, lower quantities, or reduce the number of orders.',
+      coalesce(required_hourly::text,'undefined'),capacity_limit,duration_minutes;
   end if;
   campaign_total := service_total+rule.fee_inr;
   insert into public.voxx_campaigns(id,owner_id,service_id,units,runs,start_at,minutes,fee_inr,pacing_quote)
@@ -152,6 +157,7 @@ begin
         'fee',rule.fee_inr,'total',campaign_total,'batches',accepted_batches));
 
   idx := 0;
+  previous_offset := 0;
   for batch in select value from jsonb_array_elements(accepted_batches) loop
     quantity := (batch->>'quantity')::bigint;
     offset_minutes := (batch->>'offset')::integer;
