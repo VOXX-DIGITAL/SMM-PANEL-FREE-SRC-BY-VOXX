@@ -12,6 +12,20 @@ function provider() {
     throw Error("Provider disabled");
   return new Provider(process.env.SMMXPERT_API_KEY!);
 }
+async function submitWithSafeRetry(api: Provider, order: { service_id: number; target: string; quantity: number }) {
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      return await api.submit(order.service_id, order.target, order.quantity);
+    } catch (error) {
+      // SMMXPERT returned an explicit add error and no order ID. This is a
+      // confirmed rejection, so retrying cannot duplicate an accepted order.
+      if (!(error instanceof SubmissionRejected) || attempt === 3) throw error;
+      console.warn("Provider explicitly rejected order; retrying safely", attempt);
+      await new Promise((resolve) => setTimeout(resolve, attempt * 1500));
+    }
+  }
+  throw Error("Provider submission retries exhausted");
+}
 export async function syncCatalogue() {
   const db = database(),
     generation = await db.rpc("voxx_sync_start");
@@ -39,11 +53,7 @@ export async function dispatch(id: string) {
   if (!data?.length) throw Error("Order is no longer eligible for dispatch");
   const order = data[0];
   try {
-    const provider_id = await api.submit(
-      order.service_id,
-      order.target,
-      order.quantity,
-    );
+    const provider_id = await submitWithSafeRetry(api, order);
     const saved = await db
       .from("voxx_orders")
       .update({
