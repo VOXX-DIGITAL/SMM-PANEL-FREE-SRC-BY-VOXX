@@ -1,4 +1,4 @@
-import { useEffect, useState, type WheelEvent } from "react";
+import { useEffect, useState } from "react";
 import "./catalogue.css";
 import { Schedule } from "./Controls";
 import { operation, OrderForm } from "./Orders";
@@ -82,8 +82,7 @@ export function Services({
   const [quantity, setQuantity] = useState(""),
     [busy, setBusy] = useState(false),
     [markup, setMarkup] = useState("");
-  const [page, setPage] = useState(0),
-    [draft, setDraft] = useState(false);
+  const [page, setPage] = useState(0);
   const [scheduledIds, setScheduledIds] = useState<Set<number> | null>(
     (dripFeed || campaign) && db ? null : new Set(),
   );
@@ -184,6 +183,7 @@ export function Services({
   const selected = list.find((s) => s.id === choice);
   useEffect(() => {
     if (!list.length) {
+      if (dripFeed && scheduledIds === null) return;
       if (choice !== null) select(null);
       return;
     }
@@ -191,25 +191,16 @@ export function Services({
       const first = list[0];
       select(first.id);
       setQuantity(String(first.min));
-      setDraft(false);
     }
-  }, [list, choice, selected]);
+  }, [list, choice, selected, dripFeed, scheduledIds]);
   useEffect(() => {
     const requestedService = Number(new URLSearchParams(location.search).get("service"));
     if (!campaign || dripFeed || !requestedService || selected?.id !== requestedService) return;
     requestAnimationFrame(() => document.getElementById("order-entry")?.scrollIntoView({ block: "start", behavior: "smooth" }));
   }, [campaign, dripFeed, selected?.id]);
-  const [delivery, setDelivery] = useState<"single" | "drip">(
-    dripFeed || campaign ? "drip" : "single",
-  );
-  useEffect(() => {
-    if (!campaign || dripFeed || !selected || scheduledIds === null) return;
-    setDelivery(scheduledIds.has(selected.id) ? "drip" : "single");
-  }, [campaign, dripFeed, selected?.id, scheduledIds]);
   const [internal, setInternal] = useState(false);
   const waived = canWaive && internal;
-  const scheduled =
-    data?.source === "live" && (campaign || draft) && delivery === "drip";
+  const scheduled = data?.source === "live" && dripFeed;
   const valid =
     selected &&
     quantity !== "" &&
@@ -219,24 +210,10 @@ export function Services({
   function pick(s: Service) {
     select(s.id);
     setQuantity(String(s.min));
-    setDraft(false);
     if (window.matchMedia("(max-width:1050px)").matches)
       requestAnimationFrame(() => document
         .getElementById(campaign && !dripFeed ? "order-entry" : "service-details")
         ?.scrollIntoView({ block: "start", behavior: "smooth" }));
-  }
-  function handoffScroll(event: WheelEvent<HTMLElement>, otherPanelId: string) {
-    if (window.matchMedia("(max-width:1050px)").matches || event.deltaY === 0) return;
-    const panel = event.currentTarget;
-    const other = document.getElementById(otherPanelId);
-    const atTop = panel.scrollTop <= 0;
-    const atBottom = panel.scrollTop + panel.clientHeight >= panel.scrollHeight - 1;
-    if (!other || !((event.deltaY < 0 && atTop) || (event.deltaY > 0 && atBottom))) return;
-    const otherAtTop = other.scrollTop <= 0;
-    const otherAtBottom = other.scrollTop + other.clientHeight >= other.scrollHeight - 1;
-    if ((event.deltaY < 0 && otherAtTop) || (event.deltaY > 0 && otherAtBottom)) return;
-    event.preventDefault();
-    other.scrollTop += event.deltaY;
   }
   return (
     <div className="catalog">
@@ -299,7 +276,7 @@ export function Services({
             </form>
           )}
           <div className="catalog-layout">
-            <section id="catalogue-services" className="panel" onWheel={(event) => handoffScroll(event, "service-details")}>
+            <section className="panel">
               <div className="platform-filter" role="group" aria-label="Filter services by platform">
                 <button type="button" className={!platform ? "selected" : ""} aria-pressed={!platform} onClick={() => { setPlatform(""); filter(""); setPage(0); select(null); }}>
                   <span className="platform-mark all">✳</span><span>All</span><b>{eligibleItems.length.toLocaleString()}</b>
@@ -374,7 +351,7 @@ export function Services({
                 </div>
               )}
             </section>
-            <section id="service-details" className="panel detail" onWheel={(event) => handoffScroll(event, "catalogue-services")}>
+            <section id="service-details" className="panel detail">
               <small className="eyebrow">{browseOnly ? "ABOUT THIS SERVICE" : "SERVICE DETAILS"}</small>
               {selected ? (
                 <>
@@ -412,7 +389,7 @@ export function Services({
                     <>
                       <div className="order-entry">
                       {!dripFeed && campaign && selected.type === "Default" && scheduledIds?.has(selected.id) && <aside className="drip-availability-card"><div><strong>Drip Feed available</strong><span>Spread this order across paced batches from the Drip Feed workspace.</span></div><button type="button" onClick={() => onDripFeed?.(selected.id)}>Open Drip Feed</button></aside>}
-                      {canWaive && selected.type === "Default" && data.source === "live" && (campaign || draft) && (
+                      {canWaive && selected.type === "Default" && data.source === "live" && campaign && (
                         <label>Billing
                           <select aria-label="Billing" value={waived ? "internal" : "wallet"} onChange={(e) => setInternal(e.target.value === "internal")}>
                             <option value="wallet">Standard wallet order</option>
@@ -420,26 +397,6 @@ export function Services({
                           </select>
                         </label>
                       )}
-                      {selected.type === "Default" &&
-                        data.source === "live" &&
-                        (campaign || draft) && (
-                          <label>
-                            Order type
-                            <select
-                              value={delivery}
-                              onChange={(e) =>
-                                setDelivery(
-                                  e.target.value as "single" | "drip",
-                                )
-                              }
-                            >
-                              <option value="drip">
-                                Drip Feed · smart pacing
-                              </option>
-                              <option value="single">Single order</option>
-                            </select>
-                          </label>
-                        )}
                       {selected.type === "Default" ? (
                         scheduled ? (
                           <Schedule
@@ -481,20 +438,10 @@ export function Services({
                           type-specific order requirements.
                         </p>
                       )}
-                      {!campaign && !draft && (
-                        <button
-                          onClick={() => {
-                            setDelivery("drip");
-                            setDraft(true);
-                          }}
-                        >
-                          Set up Drip Feed
-                        </button>
-                      )}
                       {data.source === "live" &&
                       !scheduled &&
                       valid &&
-                      (campaign || draft) &&
+                      campaign &&
                       selected.type === "Default" ? (
                         <>
                           <OrderForm

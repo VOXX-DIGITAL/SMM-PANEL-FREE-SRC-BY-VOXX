@@ -39,8 +39,8 @@ function navGroup(item: NavItem, admin: boolean) {
     return "SETTINGS";
   }
   if (item.href === "/dashboard") return "OVERVIEW";
-  if (["/services", "/new-order"].includes(item.href)) return "NEW ORDER";
-  if (["/orders", "/mass-order", "/drip-feed", "/refill", "/campaigns"].includes(item.href)) return "ORDERS";
+  if (["/services", "/new-order", "/drip-feed"].includes(item.href)) return "NEW ORDER";
+  if (["/orders", "/mass-order", "/refill", "/campaigns"].includes(item.href)) return "ORDERS";
   if (["/add-funds", "/transactions", "/affiliates"].includes(item.href)) return "MONEY";
   if (["/tickets", "/api", "/updates", "/blog"].includes(item.href)) return "SUPPORT";
   if (["/tutorials", "/faq", "/terms"].includes(item.href)) return "HELP";
@@ -53,9 +53,9 @@ const customerNav: NavItem[] = [
   { label: "Overview", href: "/dashboard", icon: LayoutDashboard },
   { label: "Service catalogue", href: "/services", icon: PackageSearch },
   { label: "New order", href: "/new-order", icon: ShoppingCart },
+  { label: "Drip Feed", href: "/drip-feed", icon: Droplets },
   { label: "My orders", href: "/orders", icon: Boxes },
   { label: "Mass order", href: "/mass-order", icon: FileStack },
-  { label: "Drip Feed", href: "/drip-feed", icon: Droplets },
   { label: "Refill", href: "/refill", icon: RotateCcw },
   { label: "Drip Feed history", href: "/campaigns", icon: CalendarClock },
   { label: "Add funds", href: "/add-funds", icon: Wallet },
@@ -260,7 +260,7 @@ export function RedesignedApp() {
     if (destination === "Overview") return <Overview admin={adminArea} user={session?.user.id ?? ""} welcome={welcome} navigate={go} />;
     if (destination === "Service catalogue") return <Services key={`catalogue-${session?.user.id}`} browseOnly onOrder={(serviceId) => navigateTo(`/new-order?service=${serviceId}`)} />;
     if (destination === "New order") return <Services key={`new-order-${session?.user.id}`} campaign canWaive={isAdmin} onDripFeed={(serviceId) => navigateTo(`/drip-feed?service=${serviceId}`)} />;
-    if (destination === "Drip Feed") return <Services campaign dripFeed canWaive={isAdmin} />;
+    if (destination === "Drip Feed") return <Services key={`drip-feed-${session?.user.id}-${location.search}`} campaign dripFeed canWaive={isAdmin} />;
     if (destination === "Mass order") return <MassOrder />;
     if (destination === "Refill") return <RefillPage user={session?.user.id ?? ""} />;
     if (destination === "My orders" || destination === "Orders") return <section className="panel"><div className="panel-title"><h2>{detailId ? "Order details" : "Order history"}</h2>{detailId && <a href={adminArea ? "/admin/orders" : "/orders"}>All orders</a>}</div><Orders key={[detailId, session?.user.id, isAdmin].join("-")} detail={detailId || undefined} manage={adminArea} user={session?.user.id} /></section>;

@@ -316,7 +316,7 @@ export function PacedForm({
           <li><b>Personalize</b><span>Adjust quantity and time variation where the service allows it.</span></li>
           <li><b>Review and submit</b><span>Check the price, batch times, quantities, and graph before confirming.</span></li>
         </ol>
-        <p className="drip-organic-note"><strong>About organic results:</strong> Drip Feed controls how VOXX spaces order batches. It does not guarantee organic reach, engagement, or platform results.</p>
+        <p className="drip-organic-note"><strong>Organic-style delivery:</strong> VOXX sends the order in a gradual flow using smaller, time-spaced batches. “Organic-style” describes the pacing; actual delivery and engagement depend on the selected service and platform.</p>
       </section>
       <h3>Choose your Drip Feed pace</h3>
       <p>Each option updates the quote and batch graph together. All times are measured from the first batch.</p>

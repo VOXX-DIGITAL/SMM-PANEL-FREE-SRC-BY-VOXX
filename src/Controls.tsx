@@ -127,6 +127,10 @@ export function Schedule({
       active = false;
     };
   }, [service]);
+  useEffect(() => {
+    if (adaptive !== true || ruleAvailable !== true) return;
+    requestAnimationFrame(() => document.getElementById("drip-feed-quantity")?.scrollIntoView({ block: "center", behavior: "smooth" }));
+  }, [service, adaptive, ruleAvailable]);
   if (adaptive === undefined) return <p>Loading pacing policy...</p>;
   if (ruleAvailable === null) return <p>Checking Drip Feed settings…</p>;
   if (!ruleAvailable || adaptive === false)
@@ -135,7 +139,7 @@ export function Schedule({
     return <><label>Total order quantity<input required type="number" step="1" min={minimum} value={qty} onChange={(event) => setQty(event.target.value)} /></label><p>Enter a whole quantity of at least {minimum.toLocaleString()} units.</p></>;
   return (
     <>
-      <label>Total order quantity<input required type="number" step="1" min={minimum} value={qty} onChange={(event) => setQty(event.target.value)} /></label>
+      <label id="drip-feed-quantity">Total order quantity<input required type="number" step="1" min={minimum} value={qty} onChange={(event) => setQty(event.target.value)} /></label>
       <PacedForm waived={waived} service={service} units={units} linkPlaceholder={linkPlaceholder} />
     </>
   );

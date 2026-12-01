@@ -1275,24 +1275,7 @@ a { color: inherit; }
   background: linear-gradient(125deg,#ff741724,#14304edc 60%,#091a31);
   box-shadow: inset 3px 0 #ff7417, 0 12px 26px #ff74171a;
 }
-.redesigned-app .catalog-layout > #catalogue-services,
-.redesigned-app .catalog-layout > #service-details { scrollbar-width:thin;scrollbar-color:#ff8a3a78 #091a31; }
-.redesigned-app #service-details,.redesigned-app #order-entry { scroll-margin-top:104px; }
-@media (min-width:1051px) {
-  .redesigned-app .catalog-layout { align-items:stretch; }
-  .redesigned-app .catalog-layout > #catalogue-services,
-  .redesigned-app .catalog-layout > #service-details {
-    max-height:calc(100dvh - 170px);
-    overflow-y:auto;
-    overscroll-behavior-y:contain;
-    scrollbar-gutter:stable;
-  }
-  .redesigned-app .catalog-layout > #service-details { position:relative;top:auto; }
-}
-@media (max-width:1050px) {
-  .redesigned-app .catalog-layout > #catalogue-services,
-  .redesigned-app .catalog-layout > #service-details { max-height:none;overflow:visible;overscroll-behavior:auto;scrollbar-gutter:auto; }
-}
+.redesigned-app #service-details,.redesigned-app #order-entry,.redesigned-app #drip-feed-quantity { scroll-margin-top:104px; }
 .redesigned-app .catalog .service-copy { min-width: 0; text-align: left; }
 .redesigned-app .catalog .service-copy small { color: #aebed1; font-size: .75rem; }
 .redesigned-app .catalog .service-copy strong { display: block; margin-top: 4px; color: #f2f6fc; font-size: .94rem; line-height: 1.45; }
