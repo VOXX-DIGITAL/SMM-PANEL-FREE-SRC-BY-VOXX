@@ -32,7 +32,11 @@ export async function dispatch(id: string) {
   const api = provider(),
     db = database();
   const { data, error } = await db.rpc("voxx_claim_order", { order_id: id });
-  if (error || !data?.length) throw Error("Order unavailable");
+  if (error) {
+    console.error("Scheduled order claim failed", id, error.message);
+    throw Error("Order claim failed");
+  }
+  if (!data?.length) throw Error("Order is no longer eligible for dispatch");
   const order = data[0];
   try {
     const provider_id = await api.submit(
@@ -132,18 +136,27 @@ export async function poll() {
 }
 
 export async function dueCampaigns() {
-  if (process.env.VOXX_ORDER_DISPATCH !== "true") return { attempted: 0 };
+  if (process.env.VOXX_ORDER_DISPATCH !== "true") {
+    console.warn("Campaign dispatch cycle skipped: VOXX_ORDER_DISPATCH is not true");
+    return { attempted: 0, skipped: "dispatch_disabled" };
+  }
   const db = database(),
     r = await db.rpc("voxx_due");
-  if (r.error) throw Error("Scheduled order query failed");
+  if (r.error) {
+    console.error("Scheduled order query failed", r.error.message);
+    throw Error("Scheduled order query failed");
+  }
+  console.info("Campaign dispatch cycle found due orders", r.data?.length ?? 0);
   let failures = 0;
   for (const row of r.data ?? []) {
     try {
       await dispatch(row.id);
-    } catch {
+      console.info("Scheduled order submitted", row.id);
+    } catch (error) {
+      console.error("Scheduled order dispatch failed", row.id, (error as Error).message);
       failures++;
     }
   }
   if (failures) throw Error("Scheduled orders require review");
-  return { attempted: r.data?.length ?? 0 };
+  return { attempted: r.data?.length ?? 0, failures };
 }

@@ -52,8 +52,8 @@ const worker = new Worker(
   },
   { connection, concurrency: 1 },
 );
-worker.on("failed", (job) =>
-  console.error("Maintenance failed", job?.name, job?.id),
+worker.on("failed", (job, error) =>
+  console.error("Maintenance failed", job?.name, job?.id, error.message),
 );
 for (const signal of ["SIGINT", "SIGTERM"])
   process.once(signal, async () => {
