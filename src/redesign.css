@@ -1716,10 +1716,12 @@ a { color: inherit; }
 .campaign-timeline-dot { fill:#ffad55; stroke:#fff; stroke-width:2; transition:fill .25s ease,r .25s ease; }
 .campaign-timeline-dot.is-scheduled,.campaign-timeline-legend i.is-scheduled { fill:#ffad55; background:#ffad55; }
 .campaign-timeline-dot.is-due,.campaign-timeline-legend i.is-due { fill:#ff8054; background:#ff8054; }
+.campaign-timeline-dot.is-waiting,.campaign-timeline-legend i.is-waiting { fill:#65b9ef; background:#65b9ef; }
 .campaign-timeline-dot.is-processing,.campaign-timeline-legend i.is-processing { fill:#ffd34e; background:#ffd34e; }
 .campaign-timeline-dot.is-completed,.campaign-timeline-legend i.is-completed { fill:#36c99e; background:#36c99e; }
 .campaign-timeline-dot.is-cancelled,.campaign-timeline-legend i.is-cancelled { fill:#ff5c67; background:#ff5c67; }
 .campaign-timeline-dot.is-uncertain,.campaign-timeline-legend i.is-uncertain { fill:#b78aff; background:#b78aff; }
+.campaign-timeline-dot.is-blocked,.campaign-timeline-legend i.is-blocked { fill:#e58aff; background:#e58aff; }
 .campaign-timeline-axis { display:flex; justify-content:space-between; gap:10px; color:#9fb2c8; font-size:.65rem; }
 .campaign-timeline-summary { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:9px; margin:12px 0; }
 .campaign-timeline-summary span { display:grid; gap:5px; min-width:0; padding:10px; border:1px solid #365577; border-radius:10px; background:#091a32; }
@@ -1734,10 +1736,12 @@ a { color: inherit; }
 .campaign-timeline-state { width:9px; height:9px; border-radius:50%; background:#ffad55; box-shadow:0 0 0 3px #ffad5520; }
 .campaign-timeline-state.is-scheduled { background:#ffad55; box-shadow:0 0 0 3px #ffad5520; }
 .campaign-timeline-state.is-due { background:#ff8054; box-shadow:0 0 0 3px #ff805420; }
+.campaign-timeline-state.is-waiting { background:#65b9ef; box-shadow:0 0 0 3px #65b9ef20; }
 .campaign-timeline-state.is-processing { background:#ffd34e; box-shadow:0 0 0 3px #ffd34e20; }
 .campaign-timeline-state.is-completed { background:#36c99e; box-shadow:0 0 0 3px #36c99e20; }
 .campaign-timeline-state.is-cancelled { background:#ff5c67; box-shadow:0 0 0 3px #ff5c6720; }
 .campaign-timeline-state.is-uncertain { background:#b78aff; box-shadow:0 0 0 3px #b78aff20; }
+.campaign-timeline-state.is-blocked { background:#e58aff; box-shadow:0 0 0 3px #e58aff20; }
 .campaign-timeline-totals { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0; }
 .campaign-timeline-totals span { display:flex; align-items:baseline; gap:7px; padding:8px 11px; border:1px solid #365577; border-radius:9px; background:#091a32; }
 .campaign-timeline-totals b { color:#f5f8fc; font-size:.9rem; }
@@ -1752,6 +1756,11 @@ a { color: inherit; }
 .campaign-timeline-badge.is-uncertain { color:#c4a4ff !important; }
 .campaign-timeline-badge.is-scheduled { color:#ffb76b !important; }
 .campaign-timeline-badge.is-due { color:#ff986f !important; }
+.campaign-timeline-badge.is-waiting { color:#85cbf6 !important; }
+.campaign-timeline-badge.is-blocked { color:#e5a0ff !important; }
+.campaign-state { text-transform:capitalize; color:#36c99e; }
+.campaign-state.is-paused,.campaign-state.is-canceled,.campaign-state.is-finished { color:#ffad55; }
+.campaign-state.is-unknown { color:#b78aff; }
 .campaign-order-more { grid-column:2/-1; min-width:0; }
 .campaign-order-more summary { width:max-content; color:#ffad55; font-size:.7rem; font-weight:700; cursor:pointer; }
 .campaign-order-details { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; padding:10px 0 4px; }
