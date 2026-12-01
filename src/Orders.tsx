@@ -39,6 +39,10 @@ type Order = {
   aftercare: string | null;
   campaign_id: string | null;
 };
+function visibleOrderStatus(order: Order) {
+  if (order.campaign_id && order.state === "Awaiting review") return "Scheduled";
+  return order.provider_status ?? order.state;
+}
 export function Orders({
   manage,
   user,
@@ -158,7 +162,7 @@ export function Orders({
             <section key={o.id}>
               <p>
                 {o.quantity} units · {o.wallet_waived ? "Retail value " + money(o.total_inr) : money(o.total_inr)} ·{" "}
-                {o.provider_status ?? o.state}
+                {visibleOrderStatus(o)}
               </p>
               <small>
                 {o.target} · {o.id}
@@ -184,7 +188,7 @@ export function Orders({
                 ["partial", "canceled", "cancelled"].includes(
                   (o.provider_status ?? "").toLowerCase(),
                 ) && <OrderCredit id={o.id} />}
-              {manage && o.state === "Awaiting review" && (
+              {manage && !o.wallet_waived && !o.campaign_id && o.state === "Awaiting review" && (
                 <button disabled={busy} onClick={() => act("dispatch", o.id)}>
                   Approve provider spend
                 </button>
