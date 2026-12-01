@@ -14,12 +14,17 @@ function platformFor(service: Service) {
 }
 function platformSlug(platform: string) { return platform === "Twitter/X" ? "twitter" : platform.toLowerCase(); }
 function randomInt(min: number, max: number) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+const bulkPlatforms = ["All", "Instagram", "YouTube", "TikTok", "Facebook", "Twitter/X", "Spotify", "Telegram", "Twitch", "Discord", "WhatsApp", "LinkedIn", "Threads", "SoundCloud", "Website traffic", "Other"];
 
 export function AdminBulkOrders() {
   const [services, setServices] = useState<Service[]>([]);
   const [rules, setRules] = useState<Rule[]>([]);
   const [policies, setPolicies] = useState<Policy[]>([]);
   const [serviceId, setServiceId] = useState("");
+  const [serviceSearch, setServiceSearch] = useState("");
+  const [servicePlatform, setServicePlatform] = useState("All");
+  const [serviceCategory, setServiceCategory] = useState("");
+  const [shownServices, setShownServices] = useState(24);
   const [loading, setLoading] = useState(true);
   const [issue, setIssue] = useState("");
   const [message, setMessage] = useState("");
@@ -47,11 +52,19 @@ export function AdminBulkOrders() {
         setIssue(catalogue.error?.message ?? schedule.error?.message ?? pacing.error?.message ?? "Could not load services.");
       } else {
         const items = ((catalogue.data as Catalogue | null)?.items ?? []).filter((service) => service.type === "Default");
+        const scheduleRows = (schedule.data ?? []) as Rule[];
+        const pacingRows = (pacing.data ?? []) as Policy[];
         setServices(items);
-        setRules((schedule.data ?? []) as Rule[]);
-        setPolicies((pacing.data ?? []) as Policy[]);
+        setRules(scheduleRows);
+        setPolicies(pacingRows);
         const requested = new URLSearchParams(location.search).get("service");
-        setServiceId(items.some((item) => String(item.id) === requested) ? requested! : "");
+        const requestedIsEnabled = items.some((item) => {
+          const pacingRule = pacingRows.find((entry) => entry.service_id === item.id);
+          return String(item.id) === requested && hasUsableQuantityRange(item) &&
+            !!scheduleRows.find((entry) => entry.service_id === item.id) && !!pacingRule?.enabled &&
+            Math.max(item.min, pacingRule.batch_min) <= Math.min(item.max, pacingRule.batch_max);
+        });
+        setServiceId(requestedIsEnabled ? requested! : "");
         setIssue("");
       }
       setLoading(false);
@@ -71,6 +84,12 @@ export function AdminBulkOrders() {
     return hasUsableQuantityRange(item) && !!ruleMap.get(item.id) && !!itemPolicy?.enabled &&
       Math.max(item.min, itemPolicy.batch_min) <= Math.min(item.max, itemPolicy.batch_max);
   });
+  const categories = [...new Set(available.filter((item) => servicePlatform === "All" || platformFor(item) === servicePlatform).map((item) => item.category))].sort((a, b) => a.localeCompare(b));
+  const filteredServices = available.filter((item) =>
+    (servicePlatform === "All" || platformFor(item) === servicePlatform) &&
+    (!serviceCategory || item.category === serviceCategory) &&
+    [item.name, item.category, String(item.id), platformFor(item)].some((value) => value.toLowerCase().includes(serviceSearch.trim().toLowerCase())),
+  );
   const plannedTotal = plan.reduce((sum, item) => sum + item.amount, 0);
   const plannedUnits = plan.reduce((sum, item) => sum + item.quantity, 0);
   const chartDuration = plan.at(-1)?.offset ?? 0;
@@ -157,9 +176,45 @@ export function AdminBulkOrders() {
     <section className="admin-bulk-panel">
       <div className="admin-bulk-section-heading"><span>01</span><div><h3>Choose service and order pattern</h3><p>Only live services enabled for Drip Feed appear here.</p></div></div>
       {loading ? <p>Loading eligible services…</p> : !available.length ? <p>No valid, enabled services are available. Enable Drip Feed for a service with valid provider limits first.</p> : <>
-        <label className="admin-bulk-service-select">Service catalogue<select value={serviceId} onChange={(event) => setServiceId(event.target.value)} required><option value="">Choose a service</option>{available.map((item) => <option key={item.id} value={item.id}>{platformFor(item)} · #{item.id} · {item.name}</option>)}</select></label>
+        <div className="admin-bulk-platforms" role="group" aria-label="Filter services by platform">
+          {bulkPlatforms.map((platform) => {
+            const count = platform === "All" ? available.length : available.filter((item) => platformFor(item) === platform).length;
+            if (platform !== "All" && count === 0) return null;
+            const active = servicePlatform === platform;
+            return <button type="button" key={platform} className={active ? "selected" : ""} aria-pressed={active} onClick={() => { setServicePlatform(platform); setServiceCategory(""); setShownServices(24); }}>
+              {platform !== "All" && <span className={`admin-bulk-platform-logo platform-mark ${platformSlug(platform)}`}><PlatformLogo name={platformSlug(platform)} /></span>}
+              <span>{platform}</span><b>{count.toLocaleString()}</b>
+            </button>;
+          })}
+        </div>
+        <div className="admin-bulk-catalog-tools">
+          <label>Search services<input type="search" value={serviceSearch} onChange={(event) => { setServiceSearch(event.target.value); setShownServices(24); }} placeholder="Name, platform or service ID" /></label>
+          <label>Category<select value={serviceCategory} onChange={(event) => { setServiceCategory(event.target.value); setShownServices(24); }}><option value="">All categories</option>{categories.map((category) => <option key={category} value={category}>{category}</option>)}</select></label>
+        </div>
+        <p className="admin-bulk-results" aria-live="polite">{filteredServices.length.toLocaleString()} matching enabled services</p>
+        <div className="admin-bulk-catalog-layout">
+          <div className="admin-bulk-service-list">
+            {filteredServices.slice(0, shownServices).map((item) => {
+              const active = String(item.id) === serviceId;
+              return <button type="button" key={item.id} className={`admin-bulk-service-card platform-service-${platformSlug(platformFor(item))}${active ? " selected" : ""}`} aria-pressed={active} onClick={() => setServiceId(String(item.id))}>
+                <span className={`admin-bulk-service-mark platform-mark ${platformSlug(platformFor(item))}`}><PlatformLogo name={platformSlug(platformFor(item))} /></span>
+                <span className="admin-bulk-service-copy"><small>{platformFor(item)} · #{item.id}</small><strong>{item.name}</strong><span>{item.min.toLocaleString()}–{item.max.toLocaleString()} units · Drip Feed enabled</span></span>
+                <span className="admin-bulk-service-rate">{money(item.price)}<small>/ 1,000</small></span>
+              </button>;
+            })}
+            {!filteredServices.length && <p className="admin-bulk-empty">No matching enabled services. Try another platform or search.</p>}
+            {filteredServices.length > shownServices && <button type="button" className="admin-bulk-show-more" onClick={() => setShownServices((count) => count + 24)}>Show 24 more services</button>}
+          </div>
+          <aside className="admin-bulk-service-detail" aria-live="polite">
+            <small className="admin-bulk-detail-kicker">SERVICE DETAILS</small>
+            {service && rule && policy ? <>
+              <div className="admin-bulk-detail-brand"><span className={`admin-bulk-service-mark platform-mark ${platformSlug(platformFor(service))}`}><PlatformLogo name={platformSlug(platformFor(service))} /></span><div><small>{platformFor(service)} · SERVICE #{service.id}</small><h4>{service.name}</h4></div></div>
+              <section><h5>About this service</h5><p>{service.description?.trim() || `Provider catalogue service for ${service.category}. This service is enabled for VOXX Bulk Order scheduling.`}</p></section>
+              <dl><div><dt>Platform</dt><dd>{platformFor(service)}</dd></div><div><dt>Type</dt><dd>{service.type}</dd></div><div><dt>Rate</dt><dd>{money(service.price)} / 1,000</dd></div><div><dt>Provider quantity</dt><dd>{service.min.toLocaleString()}–{service.max.toLocaleString()}</dd></div><div><dt>Per-order policy</dt><dd>{Math.max(service.min, policy.batch_min).toLocaleString()}–{Math.min(service.max, policy.batch_max).toLocaleString()}</dd></div><div><dt>Allowed gap</dt><dd>{rule.min_minutes}–{rule.max_minutes} min</dd></div><div><dt>Max orders</dt><dd>{rule.max_runs}</dd></div></dl>
+            </> : <p>Select a service card to see its details and enable the order settings.</p>}
+          </aside>
+        </div>
         {service && rule && policy && <>
-          <div className="admin-bulk-selected-service"><span className={`admin-bulk-logo platform-service-${platformSlug(platformFor(service))}`}><PlatformLogo name={platformSlug(platformFor(service))} /></span><div><small>{platformFor(service)} · SERVICE #{service.id}</small><strong>{service.name}</strong><span>Provider range {service.min.toLocaleString()}–{service.max.toLocaleString()} · policy batches {policy.batch_min.toLocaleString()}–{policy.batch_max.toLocaleString()}</span></div><b>{money(service.price)} / 1,000</b></div>
           <div className="admin-bulk-fields">
             <label>Separate orders<input type="number" min="2" max={rule.max_runs} step="1" value={ordersCount} onChange={(event) => { setOrdersCount(Number(event.target.value)); setPlan([]); setToken(""); }} /><small>Maximum for this service: {rule.max_runs}</small></label>
             <label>Minimum quantity per order<input type="number" min={Math.max(service.min, policy.batch_min)} max={Math.min(service.max, policy.batch_max)} step="1" value={quantityMin} onChange={(event) => { setQuantityMin(event.target.value); setPlan([]); setToken(""); }} /></label>
