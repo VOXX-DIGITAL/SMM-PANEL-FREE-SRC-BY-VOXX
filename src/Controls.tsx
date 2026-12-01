@@ -280,11 +280,17 @@ export function Schedule({
               runs,
               expected_fee: rule.fee_inr,
             }, f, waived);
-            if (!r.error) {
+            if (r.error) throw r.error;
+            if (r.sandbox) {
+              sessionStorage.removeItem(key);
+              tell("Sandbox preview complete. No payment, database schedule, or provider request was created.");
+            } else if (r.data) {
               sessionStorage.removeItem(key);
               confirmOrder({ id: r.data, units: units * runs });
+              tell("Schedule sent for approval.");
+            } else {
+              throw Error("Schedule response was empty.");
             }
-            tell(r.error?.message ?? (waived ? "Admin schedule created." : "Schedule sent for approval."));
           } catch (e) {
             tell((e as Error).message);
           } finally {
@@ -328,7 +334,7 @@ export function Schedule({
         </p>
         <BalanceAfter charge={waived ? 0 : perRun * runs + Number(rule.fee_inr)} />
         {waived && <WaiverField />}
-        <button disabled={busy}>{waived ? "Schedule admin order" : "Request schedule approval"}</button>
+        <button disabled={busy}>{waived ? "Preview admin sandbox schedule" : "Request schedule approval"}</button>
         <p>{msg}</p>
       </form>
       {confirmed && (

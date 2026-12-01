@@ -1,6 +1,6 @@
 import {
-  ArrowDown, ArrowRight, ArrowUpRight, CalendarClock, Check, ChevronLeft,
-  ChevronRight, CircleHelp, Layers3, LockKeyhole, Search, ShieldCheck,
+  ArrowDown, ArrowRight, ArrowUpRight, Boxes, CalendarClock, Check, ChevronLeft,
+  ChevronRight, CircleHelp, Layers3, LockKeyhole, Search, ShieldCheck, Store,
   Sparkles, WalletCards,
 } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent, type PointerEvent } from "react";
@@ -130,6 +130,8 @@ const carouselSlides = [
   { kicker: "A CATALOGUE THAT CONNECTS", title: "Services, details and limits in one view", copy: "Browse real entries from the connected VOXX catalogue.", kind: "catalogue" },
   { kicker: "SCHEDULE WITH CONTEXT", title: "See every planned delivery step", copy: "Build a schedule from eligible services and preview its timing before placing the order.", kind: "schedule" },
   { kicker: "ORDER ACTIVITY", title: "Keep the order trail close", copy: "Return to one workspace for status, timestamps and recorded quantity updates.", kind: "tracking" },
+  { kicker: "YOUR SMM PANEL", title: "Move between platforms in one workspace", copy: "Find services for the platforms you use, then review each listing before choosing an order.", kind: "platforms" },
+  { kicker: "PANEL OPERATOR TOOLS", title: "Keep the panel workflow connected", copy: "Use catalogue, orders, schedules, storefront tools and support from your VOXX workspace.", kind: "operator" },
 ] as const;
 
 export function FeatureBanner({ browse }: { browse: () => void }) {
@@ -137,17 +139,25 @@ export function FeatureBanner({ browse }: { browse: () => void }) {
     <a href="/" className="landing-brand" aria-label="VOXX home">
       <img src="/brand/voxx-wordmark-light-orange.png" alt="VOXX" width="150" height="50" />
     </a>
-    <HeroCarousel browse={browse} />
+    <HeroCarousel browse={browse} autoRotate />
   </section>;
 }
 
-function HeroCarousel({ count, browse }: { count?: number; browse: () => void }) {
+function HeroCarousel({ count, browse, autoRotate = false }: { count?: number; browse: () => void; autoRotate?: boolean }) {
   const [active, setActive] = useState(0);
+  const [paused, setPaused] = useState(false);
   const reduceMotion = useRef(false);
   useEffect(() => {
     reduceMotion.current = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   }, []);
+  useEffect(() => {
+    if (!autoRotate || paused || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const timer = window.setInterval(() => {
+      if (!document.hidden) setActive((current) => (current + 1) % carouselSlides.length);
+    }, 6000);
+    return () => window.clearInterval(timer);
+  }, [autoRotate, paused]);
   const slide = carouselSlides[active];
   const tilt = (event: PointerEvent<HTMLDivElement>) => {
     if (reduceMotion.current || event.pointerType !== "mouse") return;
@@ -160,13 +170,13 @@ function HeroCarousel({ count, browse }: { count?: number; browse: () => void })
     event.currentTarget.style.setProperty("--tilt-y", "0deg");
   };
   return <div className="hero-visual-stack">
-    <div className="hero-scene" onPointerMove={tilt} onPointerLeave={resetTilt}>
+    <div className="hero-scene" onPointerMove={tilt} onPointerLeave={resetTilt} onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} onFocusCapture={() => setPaused(true)} onBlurCapture={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setPaused(false); }}>
       <div className="hero-orbit hero-orbit-one" /><div className="hero-orbit hero-orbit-two" />
       <div className="hero-feature-card" key={slide.kind}>
         <div className="hero-feature-top"><span><i /> {slide.kicker}</span><span className="hero-live-count">{count ? `${count.toLocaleString()} services` : "VOXX SMM"}</span></div>
         <div className="hero-feature-body">
           <div className="hero-feature-copy"><h2>{slide.title}</h2><p>{slide.copy}</p></div>
-          {slide.kind === "catalogue" ? <div className="hero-platform-cloud">{platformList.slice(0, 8).map((item, index) => <span key={item.slug} className={`hero-platform-token token-${index}`}><PlatformLogo name={item.slug} /></span>)}</div> : slide.kind === "schedule" ? <div className="hero-mini-chart"><svg viewBox="0 0 420 150" aria-label="Sample schedule curve with variable batch timing"><path d="M10 126H410 M10 82H410 M10 38H410" /><path className="mini-chart-area" d="M14 116 L78 105 L142 109 L206 70 L270 82 L334 39 L406 26 L406 136 L14 136Z"/><polyline className="mini-chart-line" points="14,116 78,105 142,109 206,70 270,82 334,39 406,26"/>{[[14,116],[78,105],[142,109],[206,70],[270,82],[334,39],[406,26]].map(([x,y], index) => <circle key={index} cx={x} cy={y} r="4" />)}</svg><div><span>12:00</span><span>12:35</span><span>13:10</span><span>13:45</span></div></div> : <div className="hero-event-stack"><span><b className="event-pulse" /> Order queued <small>Review requested</small></span><span><b className="event-pulse blue" /> Delivery update <small>Quantity recorded</small></span><span><b className="event-pulse dim" /> Timeline saved <small>Open order details</small></span></div>}
+          {slide.kind === "catalogue" ? <div className="hero-platform-cloud">{platformList.slice(0, 8).map((item, index) => <span key={item.slug} className={`hero-platform-token token-${index}`}><PlatformLogo name={item.slug} /></span>)}</div> : slide.kind === "schedule" ? <div className="hero-mini-chart"><svg viewBox="0 0 420 150" aria-label="Sample schedule curve with variable batch timing"><path d="M10 126H410 M10 82H410 M10 38H410" /><path className="mini-chart-area" d="M14 116 L78 105 L142 109 L206 70 L270 82 L334 39 L406 26 L406 136 L14 136Z"/><polyline className="mini-chart-line" points="14,116 78,105 142,109 206,70 270,82 334,39 406,26"/>{[[14,116],[78,105],[142,109],[206,70],[270,82],[334,39],[406,26]].map(([x,y], index) => <circle key={index} cx={x} cy={y} r="4" />)}</svg><div><span>12:00</span><span>12:35</span><span>13:10</span><span>13:45</span></div></div> : slide.kind === "tracking" ? <div className="hero-event-stack"><span><b className="event-pulse" /> Order queued <small>Review requested</small></span><span><b className="event-pulse blue" /> Delivery update <small>Quantity recorded</small></span><span><b className="event-pulse dim" /> Timeline saved <small>Open order details</small></span></div> : slide.kind === "platforms" ? <div className="hero-platform-cloud hero-panel-platforms">{platformList.slice(0, 6).map((item, index) => <span key={item.slug} className={`hero-platform-token token-${index}`}><PlatformLogo name={item.slug} /><small>{item.name}</small></span>)}</div> : <div className="hero-operator-cards"><span><Layers3 size={19} /><b>Services</b><small>Browse the catalog</small></span><span><Boxes size={19} /><b>Orders</b><small>Follow updates</small></span><span><Store size={19} /><b>Storefront</b><small>Reseller tools</small></span></div>}
         </div>
         <div className="hero-feature-bottom"><span>{String(active + 1).padStart(2, "0")} <i>/</i> {String(carouselSlides.length).padStart(2, "0")}</span><span className="hero-slide-progress"><i style={{ width: `${((active + 1) / carouselSlides.length) * 100}%` }} /></span><button onClick={browse}>Open catalogue <ArrowUpRight size={14} /></button></div>
       </div>

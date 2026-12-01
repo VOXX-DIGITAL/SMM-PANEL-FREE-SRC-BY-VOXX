@@ -173,7 +173,7 @@ function MissingPage({ signedIn }: { signedIn: boolean }) {
 function Overview({ admin, user, welcome, navigate }: { admin: boolean; user: string; welcome: string; navigate: (label: string) => void }) {
   return <div className="workspace-overview">
     <div className="workspace-overview-top"><section className="hero glass-hero"><div><span className="eyebrow">{admin ? "ADMIN WORKSPACE" : "YOUR VOXX SMM WORKSPACE"}</span><h2>{admin ? "Operations, in one view." : welcome}</h2><p>{admin ? "Review customer orders and manage the VOXX services connected to this workspace." : "Browse the live service catalogue, place orders, and follow verified delivery updates."}</p><a className="glass-action" href={admin ? "/admin/orders" : "/new-order"}>{admin ? "Review orders" : "Place a new order"}<ArrowRight size={15} /></a></div><img className="glass-hero-mark" src="/brand/voxx-mark-light-orange.png" alt="" /></section><OverviewMetrics user={user} admin={admin} navigate={navigate} /></div>
-    <FeatureBanner browse={() => window.location.assign("/services")} />
+    <FeatureBanner browse={() => navigate("Service catalogue")} />
     <section className="panel"><div className="panel-title"><h3>{admin ? "Latest order activity" : "Your latest orders"}</h3><a href={admin ? "/admin/orders" : "/orders"}>View all <ArrowRight size={14} /></a></div><Orders manage={admin} user={user} /></section>
   </div>;
 }
@@ -307,13 +307,14 @@ export function RedesignedApp() {
           <a href={adminArea ? "/admin/notifications" : "/updates"} className="glass-action" aria-label="Workspace updates"><Bell size={16} /></a>
           <button className="glass-action" aria-label="Particle background" title={space ? "Turn particles off" : "Turn particles on"} aria-pressed={space} onClick={() => { setSpace(!space); localStorage.setItem("voxx-space", space ? "off" : "on"); }}>{space ? <Orbit size={17} /> : <Sparkles size={17} />}</button>
           <button className="glass-action theme-action" aria-label={light ? "Switch to dark theme" : "Switch to light theme"} onClick={() => { const next = !light; setLight(next); localStorage.setItem("voxx-theme", next ? "light" : "dark"); }}>{light ? <Moon size={16} /> : <Sun size={16} />}<span>{light ? "Dark" : "Light"}</span></button>
-          {isAdmin && <a className="glass-action" href={adminArea ? "/dashboard" : "/admin"} onClick={(event) => { event.preventDefault(); navigateTo(adminArea ? "/dashboard" : "/admin"); }}><ShieldCheck size={16} /><span>{adminArea ? "Customer view" : "Admin controls"}</span></a>}
+          {isAdmin && <a className="glass-action admin-controls-action" href={adminArea ? "/dashboard" : "/admin"} onClick={(event) => { event.preventDefault(); navigateTo(adminArea ? "/dashboard" : "/admin"); }}><ShieldCheck size={16} /><span>{adminArea ? "Customer view" : "Admin controls"}</span></a>}
           <details className="workspace-account-menu" key={path}>
             <summary className="glass-action" aria-label="Account menu"><Settings size={16} /><span>Account</span></summary>
             <nav aria-label="Account options">
-              <a href="/account">Account settings</a>
-              <a href="/add-funds">My wallet</a>
-              <a href="/tickets">Support tickets</a>
+              <a href="/account" onClick={(event) => { event.preventDefault(); navigateTo("/account"); }}>Account settings</a>
+              <a href="/add-funds" onClick={(event) => { event.preventDefault(); navigateTo("/add-funds"); }}>My wallet</a>
+              <a href="/tickets" onClick={(event) => { event.preventDefault(); navigateTo("/tickets"); }}>Support tickets</a>
+              {isAdmin && <a href={adminArea ? "/dashboard" : "/admin"} onClick={(event) => { event.preventDefault(); navigateTo(adminArea ? "/dashboard" : "/admin"); }}>{adminArea ? "Customer workspace" : "Admin controls"}</a>}
             </nav>
           </details>
         </div>

@@ -3,26 +3,22 @@ import { db } from "./catalogue";
 export function WaiverField() {
   return (
     <label>
-      Enter VOXX-COMP to authorize provider spend with a zero wallet charge
+      Admin sandbox keyword (VOXX-COMP). This is a local preview only; it does not create an order or contact a provider.
       <input name="keyword" required autoComplete="off" spellCheck={false} />
     </label>
   );
 }
 
-const bookingModes = {
-  voxx_request_order: "single",
-  voxx_schedule: "fixed",
-  voxx_book_paced: "smart",
-  voxx_book_paced_editable: "smart",
-} as const;
-
 export function bookOrder(
-  rpc: keyof typeof bookingModes,
+  rpc: "voxx_request_order" | "voxx_schedule" | "voxx_book_paced" | "voxx_book_paced_editable",
   booking: Record<string, unknown>,
   form: FormData,
   waived: boolean,
 ) {
-  return waived
-    ? db!.rpc("voxx_admin_booking", { kind: bookingModes[rpc], booking, keyword: String(form.get("keyword") ?? "") })
-    : db!.rpc(rpc, booking);
+  if (waived) {
+    if (String(form.get("keyword") ?? "").trim().toUpperCase() !== "VOXX-COMP")
+      return Promise.resolve({ data: null, error: { message: "Enter the admin sandbox keyword to preview this order." }, sandbox: true });
+    return Promise.resolve({ data: null, error: null, sandbox: true });
+  }
+  return db!.rpc(rpc, booking).then((result) => ({ ...result, sandbox: false }));
 }

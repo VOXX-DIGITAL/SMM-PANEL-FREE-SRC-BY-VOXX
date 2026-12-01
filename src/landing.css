@@ -257,6 +257,17 @@
 .hero-platform-cloud { position: relative; width: min(100%,400px); height: 94px; margin: 3px auto 0; }
 .hero-platform-token { position: absolute; display: grid; width: 47px; height: 47px; place-items: center; border: 1px solid #91b9e531; border-radius: 15px; background: linear-gradient(145deg,#223b5d,#10213c); box-shadow: 0 12px 20px #0309166b; animation: token-float 5s ease-in-out infinite; }
 .hero-platform-token .platform-logo { width: 22px; height: 22px; }
+.hero-panel-platforms { height: 96px; max-width: 360px; }
+.hero-panel-platforms .hero-platform-token { width: 30%; height: 42px; grid-template-rows: 19px 12px; gap: 1px; border-radius: 10px; transform: none; animation-duration: 4s; }
+.hero-panel-platforms .hero-platform-token .platform-logo { width: 17px; height: 17px; }
+.hero-panel-platforms .hero-platform-token small { color: #d8e5f4; font-size: 7px; line-height: 1; }
+.hero-panel-platforms .token-0 { top: 0; left: 0; }.hero-panel-platforms .token-1 { top: 0; left: 35%; }.hero-panel-platforms .token-2 { top: 0; left: 70%; }
+.hero-panel-platforms .token-3 { top: 51px; left: 0; }.hero-panel-platforms .token-4 { top: 51px; left: 35%; }.hero-panel-platforms .token-5 { top: 51px; left: 70%; }
+.hero-operator-cards { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:min(100%,390px);margin:8px auto 0; }
+.hero-operator-cards > span { display:grid;justify-items:start;align-content:center;gap:5px;min-height:74px;padding:9px;border:1px solid #8aabd127;border-radius:10px;background:#08182dd9;color:#dce7f3; }
+.hero-operator-cards svg { color:#ff9a58; }
+.hero-operator-cards b { font-size:8px; }
+.hero-operator-cards small { color:#879cb5;font-size:7px; }
 .token-0 { top: 14px; left: 4%; transform: rotate(-13deg) translateZ(42px); }.token-1 { top: 5px; left: 20%; animation-delay: -.7s; }.token-2 { top: 24px; left: 37%; animation-delay: -1.4s; }.token-3 { top: 0; left: 54%; animation-delay: -2.1s; }.token-4 { top: 27px; left: 72%; animation-delay: -2.8s; }.token-5 { top: 2px; left: 88%; animation-delay: -3.5s; }.token-6 { top: 54px; left: 16%; animation-delay: -1.1s; }.token-7 { top: 51px; left: 64%; animation-delay: -2.4s; }
 .hero-mini-chart { width: min(100%,470px); margin: 2px auto 0; padding: 7px 10px 4px; border: 1px solid #90b4dc22; border-radius: 13px; background: #06152a88; }
 .hero-mini-chart svg { width: 100%; height: 101px; overflow: visible; }

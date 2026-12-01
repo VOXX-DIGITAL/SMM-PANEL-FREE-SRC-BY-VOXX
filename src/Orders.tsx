@@ -236,7 +236,7 @@ export function OrderForm({
             const token =
               sessionStorage.getItem(storageKey) ?? crypto.randomUUID();
             sessionStorage.setItem(storageKey, token);
-            const { data, error } = await bookOrder("voxx_request_order", {
+            const { data, error, sandbox } = await bookOrder("voxx_request_order", {
               service_number: service,
               target_url: link,
               units,
@@ -246,8 +246,13 @@ export function OrderForm({
             if (error) throw error;
             sessionStorage.removeItem(storageKey);
             setDone(true);
-            setConfirmed(data);
-            setMessage(waived ? "Admin order queued for dispatch." : "Order " + data + " is awaiting administrator review.");
+            if (sandbox) {
+              setMessage("Sandbox preview complete. No payment, database order, or provider request was created.");
+            } else {
+              if (!data) throw Error("Order response was empty.");
+              setConfirmed(data);
+              setMessage("Order " + data + " is awaiting administrator review.");
+            }
           } catch (e) {
             setMessage((e as Error).message);
           } finally {
@@ -271,7 +276,7 @@ export function OrderForm({
           />
         </label>
         {waived && <WaiverField />}
-        <button disabled={busy || done}>{waived ? "Queue admin order" : "Request order for review"}</button>
+        <button disabled={busy || done}>{waived ? "Preview admin sandbox" : "Request order for review"}</button>
         {done && (
           <button
             type="button"

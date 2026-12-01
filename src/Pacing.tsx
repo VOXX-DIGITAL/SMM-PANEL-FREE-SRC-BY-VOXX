@@ -375,7 +375,9 @@ export function PacedForm({
                     }, f, waived);
                     if (r.error) throw r.error;
                     setBooked(true);
-                    tell(waived ? "Admin schedule created." : "Schedule " + r.data + " is awaiting approval.");
+                    tell(r.sandbox
+                      ? "Sandbox preview complete. No payment, database schedule, or provider request was created."
+                      : "Schedule " + r.data + " is awaiting approval.");
                   } catch (e) {
                     tell((e as Error).message);
                   } finally {
@@ -390,7 +392,7 @@ export function PacedForm({
                 <p className="drip-start-note">VOXX starts the schedule automatically when you place the order. No date or start time is needed.</p>
                 {waived && <WaiverField />}
                 <div className="drip-actions"><button disabled={busy || booked || updating || !!issue}>
-                  {waived ? "Schedule admin order · " + money(0) : "Confirm " + money(q.total) + " schedule"}
+                  {waived ? "Preview admin sandbox" : "Confirm " + money(q.total) + " schedule"}
                 </button></div>
               </form>
             </>
@@ -405,7 +407,7 @@ export function PacedForm({
             </button>
             </div>
           )}
-          {booked && (
+          {booked && !waived && (
             <ConfirmedProgress key={seed} id={seed} requested={units} />
           )}
           {booked && (
