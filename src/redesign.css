@@ -1523,3 +1523,58 @@ a { color: inherit; }
 .redesigned-app.light .catalog .service-copy strong { color:#172d47; text-shadow:none; }
 .redesigned-app.light .catalog .service-copy small { color:#50657d; }
 .redesigned-app.light .catalog .service .service-rate { color:#a84d0e; text-shadow:none; }
+
+/* Keep admin catalogue cards platform-tinted; the logo remains on its own clean tile. */
+.redesigned-app .redesigned-content .drip-admin .drip-service-card {
+  border-color: color-mix(in srgb,var(--service-glow,#ff7417) 34%,#294867) !important;
+  color: #eaf1f8 !important;
+  background:
+    linear-gradient(108deg,color-mix(in srgb,var(--service-glow,#ff7417) 40%,transparent),transparent 74%),
+    linear-gradient(135deg,#142d4a,#0b1d35 82%) !important;
+  box-shadow: inset 0 1px #ffffff12, 0 8px 20px #02091626;
+}
+.redesigned-app .redesigned-content .drip-admin .drip-service-card:hover {
+  border-color: color-mix(in srgb,var(--service-glow,#ff7417) 58%,#7694b3) !important;
+  background:
+    linear-gradient(108deg,color-mix(in srgb,var(--service-glow,#ff7417) 44%,transparent),transparent 76%),
+    linear-gradient(135deg,#183653,#0b1d35 82%) !important;
+}
+.redesigned-app .redesigned-content .drip-admin .drip-service-card.is-selected {
+  border-color: color-mix(in srgb,var(--service-glow,#ff7417) 68%,#dce7f3) !important;
+  background:
+    linear-gradient(108deg,color-mix(in srgb,var(--service-glow,#ff7417) 42%,transparent),transparent 76%),
+    linear-gradient(135deg,#183653,#0b1d35 82%) !important;
+  box-shadow: inset 3px 0 var(--service-glow,#ff7417), inset 0 1px #ffffff18, 0 8px 20px #02091626;
+}
+.redesigned-app .redesigned-content .drip-admin .drip-service-copy small { color:#b9c9da; }
+.redesigned-app .redesigned-content .drip-admin .drip-service-copy strong { color:#f5f8fc; }
+.redesigned-app .redesigned-content .drip-admin .drip-service-copy > span { color:#c4d3e2; }
+.redesigned-app .redesigned-content .drip-admin .drip-service-logo { background:#071a30; }
+.redesigned-app .redesigned-content .drip-admin .drip-platform-filters button {
+  border-color:#365577 !important;
+  color:#c4d3e2 !important;
+  background:linear-gradient(145deg,#173452,#0b2039) !important;
+  box-shadow:inset 0 1px #ffffff12;
+}
+.redesigned-app .redesigned-content .drip-admin .drip-platform-filters button.selected {
+  border-color:#ff9a55 !important;
+  color:#fff4e9 !important;
+  background:linear-gradient(145deg,#ff741538,#122c49) !important;
+}
+.redesigned-app.light .redesigned-content .drip-admin .drip-service-card {
+  border-color:color-mix(in srgb,var(--service-glow,#ff7417) 28%,#d3deea) !important;
+  color:#233b57 !important;
+  background:
+    linear-gradient(108deg,color-mix(in srgb,var(--service-glow,#ff7417) 40%,transparent),transparent 74%),
+    linear-gradient(135deg,#fff,#f1f5fa) !important;
+}
+.redesigned-app.light .redesigned-content .drip-admin .drip-service-card.is-selected {
+  border-color:color-mix(in srgb,var(--service-glow,#ff7417) 60%,#fff) !important;
+  background:
+    linear-gradient(108deg,color-mix(in srgb,var(--service-glow,#ff7417) 42%,transparent),transparent 76%),
+    linear-gradient(135deg,#fff,#edf3f9) !important;
+  box-shadow:inset 3px 0 var(--service-glow,#ff7417),0 8px 20px #122b4812;
+}
+.redesigned-app.light .redesigned-content .drip-admin .drip-service-copy small { color:#50657d; }
+.redesigned-app.light .redesigned-content .drip-admin .drip-service-copy strong { color:#172d47; }
+.redesigned-app.light .redesigned-content .drip-admin .drip-service-copy > span { color:#526b84; }

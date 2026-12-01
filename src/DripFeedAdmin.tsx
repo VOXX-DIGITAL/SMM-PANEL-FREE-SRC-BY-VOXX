@@ -187,7 +187,7 @@ export function DripFeedAdmin() {
           const isSelected = bulkMode ? bulkSelected.has(service.id) : selected === service.id;
           const rule = ruleById.get(service.id);
           const enabled = !!rule && !!policyById.get(service.id)?.enabled;
-          return <button type="button" key={service.id} className={`drip-service-card${isSelected ? " is-selected" : ""}`} aria-pressed={isSelected} onClick={() => bulkMode ? setBulkSelected((current) => { const next = new Set(current); next.has(service.id) ? next.delete(service.id) : next.add(service.id); return next; }) : setSelected(service.id)}>
+          return <button type="button" key={service.id} className={`drip-service-card platform-service-${platformSlug(platformFor(service))}${isSelected ? " is-selected" : ""}`} aria-pressed={isSelected} onClick={() => bulkMode ? setBulkSelected((current) => { const next = new Set(current); next.has(service.id) ? next.delete(service.id) : next.add(service.id); return next; }) : setSelected(service.id)}>
             <span className="drip-service-logo"><PlatformLogo name={platformSlug(platformFor(service))} /></span>
             <span className="drip-service-copy"><small>{service.category} · ID {service.id}</small><strong>{service.name}</strong><span>{service.min.toLocaleString()}–{service.max.toLocaleString()} units · {money(service.price)} / 1,000</span></span>
             <span className={`drip-service-state${enabled ? " enabled" : rule ? " paused" : ""}`}>{enabled ? "Enabled" : rule ? "Paused" : "Not selected"}</span>
