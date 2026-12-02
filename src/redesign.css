@@ -2204,3 +2204,49 @@ a { color: inherit; }
   .admin-bundle-services article { align-items:flex-start; flex-direction:column; }
   .admin-bundle-services article > strong { text-align:left; }
 }
+.admin-bulk-intro { max-width:82ch; margin:0 0 14px; color:#aebdd0; font-size:.82rem; line-height:1.55; }
+.bundle-platform-mapping { margin-bottom:16px; }
+.bundle-mapping-form { display:grid; grid-template-columns:minmax(0,1.25fr) minmax(200px,.8fr) auto; align-items:end; gap:13px; }
+.bundle-mapping-form label,.bundle-builder-head label,.bundle-service-quantity { display:grid; gap:7px; min-width:0; color:#c9d5e2; font-size:.76rem; font-weight:700; }
+.bundle-mapping-form select,.bundle-builder-head input,.bundle-service-quantity input { min-height:44px; margin:0; }
+.bundle-mapping-form button,.bundle-builder-actions > button:first-child,.bundle-service-toggle { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:44px; padding:10px 16px; border:1px solid #ff8b42; border-radius:10px; color:#151c26; background:linear-gradient(110deg,#ff9b55,#ff7417); font-weight:800; cursor:pointer; white-space:nowrap; }
+.bundle-builder { display:grid; gap:13px; }
+.bundle-builder-head { display:grid; grid-template-columns:minmax(0,1fr) auto auto; align-items:end; gap:13px; }
+.bundle-builder-head > div { display:grid; gap:4px; min-width:92px; padding:8px 11px; border:1px solid #365577; border-radius:10px; background:#0b2039; }
+.bundle-builder-head > div small { color:#9fb2c8; font-size:.66rem; }
+.bundle-builder-head > div strong { color:#ffad68; font-size:.95rem; }
+.bundle-platforms { margin:0 !important; }
+.bundle-catalog-tools { margin-bottom:0; }
+.bundle-service-list { max-height:680px; overflow:auto; padding-right:4px; overscroll-behavior:contain; scrollbar-width:thin; }
+.bundle-service-list .admin-bulk-service-card { width:100%; text-align:left; }
+.bundle-service-list .admin-bulk-service-card.is-focused { outline:2px solid #ff9b56; outline-offset:1px; }
+.bundle-service-detail { position:sticky; top:14px; }
+.bundle-service-detail .bundle-service-toggle { width:100%; margin-top:13px; }
+.bundle-service-detail .bundle-service-toggle.selected { border-color:#8b6670; color:#ffe2e4; background:linear-gradient(120deg,#482b35,#281d2b); }
+.bundle-service-quantity { margin-top:12px; }
+.bundle-builder-actions { display:flex; flex-wrap:wrap; gap:10px; padding-top:7px; border-top:1px solid #294867; }
+.bundle-builder-actions .admin-bulk-show-more { min-height:44px; }
+.saved-bundles { margin-top:16px; }
+.saved-bundle-row { display:flex; align-items:center; justify-content:space-between; gap:14px; padding:12px 14px; border:1px solid #294867; border-radius:11px; background:#0b2039; }
+.saved-bundle-row + .saved-bundle-row { margin-top:8px; }
+.saved-bundle-row > div:first-child { display:grid; gap:4px; min-width:0; }
+.saved-bundle-row > div:first-child strong { color:#f1f5fa; font-size:.82rem; }
+.saved-bundle-row > div:first-child span { color:#9fb2c8; font-size:.7rem; }
+.saved-bundle-row > div:last-child { display:flex; flex:0 0 auto; gap:8px; }
+.saved-bundle-row button { min-height:36px; padding:7px 11px; border:1px solid #ff9b56; border-radius:9px; color:#121e2b; background:linear-gradient(110deg,#ff9b55,#ff7417); font-size:.72rem; font-weight:800; cursor:pointer; }
+.saved-bundle-row button.is-secondary { border-color:#496584; color:#dbe5ef; background:#102744; }
+.redesigned-app.light .admin-bulk-intro { color:#526b84; }
+.redesigned-app.light .bundle-builder-head > div,.redesigned-app.light .saved-bundle-row { border-color:#d2deea; background:#f6f9fc; }
+.redesigned-app.light .bundle-builder-head > div small,.redesigned-app.light .saved-bundle-row > div:first-child span { color:#526b84; }
+.redesigned-app.light .saved-bundle-row > div:first-child strong { color:#172d47; }
+.redesigned-app.light .bundle-mapping-form label,.redesigned-app.light .bundle-builder-head label,.redesigned-app.light .bundle-service-quantity { color:#354c66; }
+.redesigned-app.light .bundle-service-detail .bundle-service-toggle.selected { border-color:#d6b3b6; color:#812832; background:#fff1f2; }
+@media(max-width:800px) {
+  .bundle-mapping-form,.bundle-builder-head { grid-template-columns:minmax(0,1fr); }
+  .bundle-mapping-form button,.bundle-builder-head > button,.bundle-builder-actions > button { width:100%; }
+  .bundle-service-list { max-height:420px; }
+  .bundle-service-detail { position:static; }
+  .saved-bundle-row { align-items:flex-start; flex-direction:column; }
+  .saved-bundle-row > div:last-child { width:100%; }
+  .saved-bundle-row button { flex:1; }
+}
