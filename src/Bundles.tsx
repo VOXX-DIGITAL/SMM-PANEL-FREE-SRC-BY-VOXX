@@ -72,6 +72,7 @@ export function Bundles({ manage, user }: { manage: boolean; user?: string }) {
   }, [manage, user, revision]);
 
   if (!user || !db) return <p>Sign in to browse Smart Bundles.</p>;
+  if (manage && !location.pathname.startsWith("/admin/")) return <p>Bundle configuration is available only in the administrator workspace.</p>;
   const client = db;
   const services = catalogue?.source === "live" ? catalogue.items : [];
   const assignable = services.filter((service) =>
@@ -124,9 +125,10 @@ export function Bundles({ manage, user }: { manage: boolean; user?: string }) {
 
   return (
     <section className="panel form-panel catalog">
-      <h2>Smart Bundles</h2>
+      <h2>{manage ? "Bundle services" : "Smart Bundles"}</h2>
       {manage ? (
         <>
+          <p>Admin-only configuration for multi-service bundles. Choose listed services, set a quantity for each, and save a reusable bundle. Customers cannot change these configurations.</p>
           <form onSubmit={async (event) => {
             event.preventDefault();
             const data = new FormData(event.currentTarget);
@@ -137,7 +139,7 @@ export function Bundles({ manage, user }: { manage: boolean; user?: string }) {
             setMessage(result.error?.message ?? "Category assigned.");
             if (!result.error) refresh((value) => value + 1);
           }}>
-            <h3>Provider category platforms</h3>
+            <h3>Platform mapping</h3>
             <label>Provider category
               <select name="category" required>
                 <option value="">Choose a category</option>
@@ -185,14 +187,17 @@ export function Bundles({ manage, user }: { manage: boolean; user?: string }) {
                       : parts.filter((item) => item.service_id !== service.id))} />
                   {service.name}
                 </label>
-                {part && <label>Quantity for {service.name}
-                  <input type="number" min={1} required value={part.quantity}
+                {part && <label>Quantity for {service.name} ({service.min.toLocaleString()}–{service.max.toLocaleString()} allowed)
+                  <input type="number" min={service.min} max={service.max} required value={part.quantity}
                     onChange={(event) => setParts(parts.map((item) => item.service_id === service.id
                       ? { ...item, quantity: Number(event.target.value) } : item))} />
                 </label>}
               </div>;
             })}
-            <button disabled={busy || parts.length < 2}>Save bundle</button>
+            <button disabled={busy || parts.length < 2 || parts.some((part) => {
+              const service = assignable.find((item) => item.id === part.service_id);
+              return !service || !Number.isInteger(part.quantity) || part.quantity < service.min || part.quantity > service.max;
+            })}>Save bundle</button>
             {editing && <button type="button" onClick={() => {
               setEditing(null);
               setBundleName("");
@@ -208,6 +213,14 @@ export function Bundles({ manage, user }: { manage: boolean; user?: string }) {
               setPlatform(item.platform);
               setParts(item.components);
             }}>Edit</button>
+            <button type="button" disabled={busy} onClick={async () => {
+              if (!window.confirm(`Delete the bundle “${item.name}”?`)) return;
+              setBusy(true);
+              const result = await client.from("voxx_bundles").delete().eq("id", item.id);
+              setMessage(result.error?.message ?? "Bundle deleted.");
+              if (!result.error) refresh((value) => value + 1);
+              setBusy(false);
+            }}>Delete</button>
           </p>)}
         </>
       ) : (
