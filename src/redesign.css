@@ -2151,6 +2151,7 @@ a { color: inherit; }
 .admin-bundle-scheduler > header > span { display:inline-flex; align-items:center; gap:7px; color:#ffab70; font-size:.68rem; font-weight:850; letter-spacing:.1em; }
 .admin-bundle-scheduler h3 { margin:8px 0 4px; color:#f4f7fc; font-size:1.05rem; }
 .admin-bundle-scheduler > header p { max-width:80ch; margin:0; color:#aebdd0; font-size:.77rem; line-height:1.55; }
+.admin-bundle-scheduler > header .admin-bundle-draft-note { color:#ffbd87; font-size:.72rem; }
 .admin-bundle-scheduler label { display:grid; gap:7px; min-width:0; color:#c9d5e2; font-size:.76rem; font-weight:700; }
 .admin-bundle-scheduler :is(input,select) { min-width:0; min-height:43px; }
 .admin-bundle-services { display:grid; gap:8px; }
@@ -2221,6 +2222,7 @@ a { color: inherit; }
 .redesigned-app.light .admin-bundle-scheduler { color:#18324e; border-color:#d0dce8; background:linear-gradient(145deg,#fff,#f2f6fa); }
 .redesigned-app.light .admin-bundle-scheduler h3,.redesigned-app.light .admin-bundle-services b,.redesigned-app.light .admin-bundle-preview-head strong { color:#18324e; }
 .redesigned-app.light .admin-bundle-scheduler > header p,.redesigned-app.light .admin-bundle-shared-range p { color:#526b84; }
+.redesigned-app.light .admin-bundle-scheduler > header .admin-bundle-draft-note { color:#a84b00; }
 .redesigned-app.light .admin-bundle-services article,.redesigned-app.light .admin-bundle-preview { border-color:#d2deea; background:#f6f9fc; }
 .redesigned-app.light .admin-bundle-shared-range { border-color:#d2deea; background:#f2f6fa; }
 .redesigned-app.light .admin-bundle-shared-range b { color:#18324e; }
