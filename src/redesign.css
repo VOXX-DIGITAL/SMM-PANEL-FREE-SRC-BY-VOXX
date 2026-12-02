@@ -1311,23 +1311,29 @@ a { color: inherit; }
 .redesigned-app .worker-health-chart > header > div { display:flex; align-items:center; gap:8px; color:#ffad68; }
 .redesigned-app .worker-health-chart h3 { margin:0; color:#f3f7fc; font-size:.9rem; }
 .redesigned-app .worker-health-chart > header > span { color:#9fb2c8; font-size:.68rem; }
-.redesigned-app .worker-health-chart svg { display:block; width:100%; height:230px; }
-.redesigned-app .worker-health-chart svg > line { stroke:#365577; stroke-dasharray:4 7; }
+.redesigned-app .worker-health-chart svg { display:block; width:100%; min-width:640px; height:auto; overflow:visible; }
+.redesigned-app .worker-health-gridline { stroke:#7391ae33; stroke-dasharray:3 8; stroke-width:1; }
 .redesigned-app .worker-health-chart svg text { fill:#9fb2c8; font-size:10px; }
-.redesigned-app .worker-health-series path { fill:none; stroke-width:2.5; stroke-linecap:round; stroke-linejoin:round; }
-.redesigned-app .worker-health-series circle { stroke:#0a1c32; stroke-width:2; }
-.redesigned-app .worker-health-series.is-due path,.redesigned-app .worker-health-chart footer i.due { stroke:#ff9b55; background:#ff9b55; }
-.redesigned-app .worker-health-series.is-active path,.redesigned-app .worker-health-chart footer i.active { stroke:#36c99e; background:#36c99e; }
-.redesigned-app .worker-health-series.is-unclear path,.redesigned-app .worker-health-chart footer i.unclear { stroke:#ff5c67; background:#ff5c67; }
-.redesigned-app .worker-health-series.is-scheduled path,.redesigned-app .worker-health-chart footer i.scheduled { stroke:#62b7ec; background:#62b7ec; }
-.redesigned-app .worker-health-series.is-due circle { fill:#ff9b55; }
-.redesigned-app .worker-health-series.is-active circle { fill:#36c99e; }
-.redesigned-app .worker-health-series.is-unclear circle { fill:#ff5c67; }
-.redesigned-app .worker-health-series.is-scheduled circle { fill:#62b7ec; }
+.redesigned-app .worker-health-series .worker-health-area { fill-opacity:1; stroke:none; }
+.redesigned-app .worker-health-series .worker-health-glow,.redesigned-app .worker-health-series .worker-health-line { fill:none; stroke-width:2.7; stroke-linecap:round; stroke-linejoin:round; }
+.redesigned-app .worker-health-series .worker-health-glow { stroke-width:10; opacity:.17; filter:blur(4px); }
+.redesigned-app .worker-health-series .worker-health-line { filter:drop-shadow(0 0 5px currentColor); }
+.redesigned-app .worker-health-series circle { stroke:#0a1c32; stroke-width:1.5; }
+.redesigned-app .worker-health-series.is-due .worker-health-glow,.redesigned-app .worker-health-series.is-due .worker-health-line,.redesigned-app .worker-health-series.is-due circle { stroke:#ff9b55; }.redesigned-app .worker-health-series.is-due circle { fill:#fff2e8; }
+.redesigned-app .worker-health-series.is-active .worker-health-glow,.redesigned-app .worker-health-series.is-active .worker-health-line,.redesigned-app .worker-health-series.is-active circle { stroke:#36c99e; }.redesigned-app .worker-health-series.is-active circle { fill:#e5fff4; }
+.redesigned-app .worker-health-series.is-unclear .worker-health-glow,.redesigned-app .worker-health-series.is-unclear .worker-health-line,.redesigned-app .worker-health-series.is-unclear circle { stroke:#ff5c67; }.redesigned-app .worker-health-series.is-unclear circle { fill:#fff0f1; }
+.redesigned-app .worker-health-series.is-scheduled .worker-health-glow,.redesigned-app .worker-health-series.is-scheduled .worker-health-line,.redesigned-app .worker-health-series.is-scheduled circle { stroke:#62b7ec; }.redesigned-app .worker-health-series.is-scheduled circle { fill:#eef8ff; }
+.redesigned-app .worker-health-series .worker-health-area { stroke:none; }
+.redesigned-app .worker-health-series .worker-health-glow { opacity:.2; }
+.redesigned-app .worker-health-gradient-due { stop-color:#ff9b55; }.redesigned-app .worker-health-gradient-active { stop-color:#36c99e; }.redesigned-app .worker-health-gradient-unclear { stop-color:#ff5c67; }.redesigned-app .worker-health-gradient-scheduled { stop-color:#62b7ec; }
 .redesigned-app .worker-health-chart > p,.redesigned-app .worker-health-note { margin:0; color:#aebdd0; font-size:.75rem; line-height:1.55; }
 .redesigned-app .worker-health-chart footer { display:flex; align-items:center; flex-wrap:wrap; gap:12px; padding-top:8px; border-top:1px solid #36557766; color:#aebdd0; font-size:.68rem; }
 .redesigned-app .worker-health-chart footer span { display:inline-flex; align-items:center; gap:6px; }
 .redesigned-app .worker-health-chart footer i { width:8px; height:8px; border-radius:50%; }
+.redesigned-app .worker-health-chart footer i.due { background:#ff9b55; }.redesigned-app .worker-health-chart footer i.active { background:#36c99e; }.redesigned-app .worker-health-chart footer i.unclear { background:#ff5c67; }.redesigned-app .worker-health-chart footer i.scheduled { background:#62b7ec; }
+.redesigned-app .worker-health-chart footer .worker-health-refresh { margin-left:auto; }
+.redesigned-app .worker-health-empty { display:grid; min-height:185px; place-content:center; justify-items:center; gap:9px; color:#aebdd0; text-align:center; }
+.redesigned-app .worker-health-empty svg { color:#ff9b55; }.redesigned-app .worker-health-empty strong { color:#f3f7fc; }.redesigned-app .worker-health-empty span { max-width:52ch; font-size:.76rem; line-height:1.5; }
 .redesigned-app .worker-health-error { display:flex; align-items:flex-start; gap:8px; padding:10px 12px; border:1px solid #86535a; border-radius:9px; color:#ffd9dc; background:#371f2a; font-size:.8rem; }
 .redesigned-app.light .worker-health-status,.redesigned-app.light .worker-health-chart { border-color:#d0dce8; background:linear-gradient(145deg,#fff,#f2f6fa); }
 .redesigned-app.light .worker-health-status > div strong,.redesigned-app.light .worker-health-chart h3 { color:#18324e; }
@@ -1336,8 +1342,10 @@ a { color: inherit; }
 .redesigned-app.light .worker-health-metrics small,.redesigned-app.light .worker-health-metrics span { color:#526b84; }
 .redesigned-app.light .worker-health-metrics strong { color:#18324e; }
 .redesigned-app.light .worker-health-metrics .has-warning { border-color:#e4b7bc; background:#fff3f3; }
-.redesigned-app.light .worker-health-chart svg > line,.redesigned-app.light .worker-health-chart footer { border-color:#d5e0ea; }
+.redesigned-app.light .worker-health-gridline { stroke:#23496b22; }.redesigned-app.light .worker-health-chart footer { border-color:#d5e0ea; }
 .redesigned-app.light .worker-health-chart svg text { fill:#526b84; }
+.redesigned-app.light .worker-health-series circle { stroke:#f5f8fb; }
+.redesigned-app.light .worker-health-empty strong { color:#18324e; }.redesigned-app.light .worker-health-empty { color:#526b84; }
 .redesigned-app.light .worker-health-error { border-color:#e4b7bc; color:#872631; background:#fff1f2; }
 @media(max-width:700px) {
   .redesigned-app .worker-health-heading,.redesigned-app .campaign-history-heading { flex-direction:column; }
