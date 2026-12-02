@@ -102,11 +102,16 @@ function orderTone(order: Order, campaignOrders: Order[] = [order]) {
   if (order.state === "Awaiting review" && Date.parse(order.due_at ?? "") <= Date.now()) return "due";
   return "scheduled";
 }
-function CampaignTimeline({ orders, manage, busy, act, refresh }: {
+function canArchiveOrder(order: Order) {
+  const status = (order.provider_status ?? "").toLowerCase();
+  return order.state === "Voided" || (order.state === "Closed" && ["completed", "partial", "canceled", "cancelled", "failed"].includes(status));
+}
+function CampaignTimeline({ orders, manage, busy, act, archive, refresh }: {
   orders: Order[];
   manage: boolean;
   busy: boolean;
   act: (action: string, id?: string) => void;
+  archive: (order: Order) => void;
   refresh: () => void;
 }) {
   const graphId = useId().replace(/:/g, "");
@@ -214,6 +219,7 @@ function CampaignTimeline({ orders, manage, busy, act, refresh }: {
           ? <p className="campaign-outcome-note" role="status">{point.order.state === "Submitting" ? "Waiting for the provider response. This batch will not be sent twice." : "Provider result unknown. This batch will not be resent; later batches continue after the safe gap."}</p>
           : <div className="campaign-reconcile"><p role="alert">This result is unclear, so later orders are paused. Check provider history for this service, target, quantity and time before resolving this order.</p><Reconcile id={point.order.id} refresh={refresh} /></div>)}
         {manage && !point.order.wallet_waived && point.order.state === "Closed" && ["partial", "canceled", "cancelled"].includes((point.order.provider_status ?? "").toLowerCase()) && <OrderCredit id={point.order.id} />}
+        {!manage && canArchiveOrder(point.order) && <button className="order-history-delete" type="button" disabled={busy} onClick={() => archive(point.order)}>Delete from my history</button>}
       </div></details>
     </li>)}</ol>
     <p className="campaign-timeline-note">The chart refreshes with provider updates. Tap a graph dot for its order details. Same-link orders wait until the provider marks the active order complete; if that takes past the next planned time, the next batch becomes due immediately. A provider-confirmed cancellation skips the remaining gap and releases the next batch now. {unresolved ? adminBulk ? ` ${unresolved} unclear order${unresolved === 1 ? " will not be resent" : "s will not be resent"}; the provider result remains protected against duplicate sends.` : ` ${unresolved} unclear result${unresolved === 1 ? " is" : "s are"} paused until checked.` : ""}</p>
@@ -237,6 +243,7 @@ export function Orders({
   const [graphs, setGraphs] = useState<Record<string, History>>({});
   const [hasMoreHistory, setHasMoreHistory] = useState(false);
   const [loadingHistory, setLoadingHistory] = useState(false);
+  const [archiving, setArchiving] = useState(false);
   const historyInitialized = useRef(false);
   useEffect(() => {
     let active = true;
@@ -257,6 +264,7 @@ export function Orders({
           q = q.or("id.eq." + detail + ",campaign_id.eq." + detail);
         }
         if (!manage) q = q.eq("owner_id", user);
+        if (!manage) q = q.eq("hidden_from_history", false);
         const r = await q;
         if (r.error) throw r.error;
         const rows = r.data ?? [];
@@ -344,6 +352,7 @@ export function Orders({
         .order("id", { ascending: false })
         .limit(pageSize);
       if (!manage) query = query.eq("owner_id", user);
+      if (!manage) query = query.eq("hidden_from_history", false);
       const response = await query;
       if (response.error) throw response.error;
       const rows = response.data ?? [];
@@ -368,6 +377,22 @@ export function Orders({
       setLoadingHistory(false);
     }
   }
+  async function archiveOrder(order: Order) {
+    if (!db || manage || archiving || !canArchiveOrder(order)) return;
+    if (!window.confirm("Remove this finished order from your history? Its provider and payment records will remain saved.")) return;
+    setArchiving(true);
+    setMessage("");
+    try {
+      const result = await db.rpc("voxx_archive_order", { order_id: order.id });
+      if (result.error) throw result.error;
+      setOrders((current) => current.filter((item) => item.id !== order.id));
+      setMessage("Order removed from your history. Provider and payment records remain saved.");
+    } catch (error) {
+      setMessage((error as Error).message || "Order could not be removed from your history.");
+    } finally {
+      setArchiving(false);
+    }
+  }
   if (!user) return <p>Sign in to view your orders.</p>;
   return (
     <div className="catalog">
@@ -388,7 +413,7 @@ export function Orders({
           {graphs[id] && (
             <ProgressGraph history={graphs[id]} expanded={!!detail} batchDetails={items.map((order) => ({ id: order.id, quantity: order.quantity, service_name: order.service_name, target: order.target, dispatched_at: order.dispatched_at }))} />
           )}
-          {detail && items[0]?.campaign_id && <CampaignTimeline orders={items} manage={manage} busy={busy} act={act} refresh={() => refresh((v) => v + 1)} />}
+          {detail && items[0]?.campaign_id && <CampaignTimeline orders={items} manage={manage} busy={busy || archiving} act={act} archive={(order) => void archiveOrder(order)} refresh={() => refresh((v) => v + 1)} />}
           {!detail && (
             <p>
               <a href={(manage ? "/admin/orders/" : "/orders/") + id}>Full order details</a>
@@ -405,6 +430,7 @@ export function Orders({
                 {o.target} · {o.id}
               </small>
               {o.aftercare && <p>{o.aftercare}</p>}
+              {!manage && canArchiveOrder(o) && <button className="order-history-delete" type="button" disabled={archiving} onClick={() => void archiveOrder(o)}>Delete from my history</button>}
               {!o.aftercare && o.state === "Submitted" && (
                 <button disabled={busy} onClick={() => act("cancel", o.id)}>
                   Request cancellation

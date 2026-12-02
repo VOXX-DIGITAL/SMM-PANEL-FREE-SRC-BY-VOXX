@@ -60,6 +60,7 @@ export function AccountProfile({ session, role, wallet }: {
         <div><dt>Email</dt><dd>{user.email ?? "Unavailable"}</dd></div>
         <div><dt>Role</dt><dd>{role ? role.replace(/_/g, " ") : "Checking access"}</dd></div>
         <div><dt>Member since</dt><dd><time dateTime={user.created_at}>{new Date(user.created_at).toLocaleDateString()}</time></dd></div>
+        <div><dt>Last sign-in</dt><dd>{user.last_sign_in_at ? <time dateTime={user.last_sign_in_at}>{new Date(user.last_sign_in_at).toLocaleString()}</time> : "Not available"}</dd></div>
         <div><dt>Sign-in providers</dt><dd>{user.identities?.map(({ provider }) => provider).join(", ") || "Unavailable"}</dd></div>
       </dl>
       <details><summary>Account ID</summary><code>{user.id}</code></details>

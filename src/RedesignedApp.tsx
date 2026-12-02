@@ -22,6 +22,7 @@ import { RefillPage } from "./RefillPage";
 import { WorkspaceInfo } from "./WorkspaceInfo";
 import { AdminKeyword } from "./AdminKeyword";
 import { AdminBulkOrders } from "./AdminBulkOrders";
+import { WorkerHealth } from "./WorkerHealth";
 import { db } from "./catalogue";
 import "./ultra-glass.css";
 import "./workspace-layout.css";
@@ -272,6 +273,7 @@ export function RedesignedApp() {
     if (destination === "Reseller keys") return <PartnerAdmin />;
     if (destination === "Payment bypass" && adminArea) return <AdminKeyword />;
     if (destination === "Drip Feed settings" || destination === "Pricing") return <Rules schedule={destination === "Drip Feed settings"} />;
+    if (destination === "Worker health" && adminArea) return <WorkerHealth />;
     if (destination === "Reseller") return <Partner key={session?.user.id} user={session?.user.id ?? ""} />;
     if (destination === "API guide") return <section className="panel reseller-api"><ResellerApiGuide endpoint={`${location.origin}/api/reseller`} /></section>;
     if (destination === "API") return <section className="panel reseller-api"><ResellerApiGuide endpoint={`${location.origin}/api/reseller`} /></section>;

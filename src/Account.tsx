@@ -2,6 +2,7 @@ import { useState, useEffect, type FormEvent } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { Security } from "./Security";
 import { db } from "./catalogue";
+import { AccountProfile } from "./AccountProfile";
 
 export function useAccount() {
   const [session, setSession] = useState<Session | null>(null),
@@ -46,7 +47,14 @@ export function useAccount() {
 export function Account({ session }: { session: Session | null }) {
   const [signup, toggle] = useState(false),
     [busy, setBusy] = useState(false),
-    [message, setMessage] = useState("");
+    [message, setMessage] = useState(""),
+    [role, setRole] = useState("");
+  useEffect(() => {
+    let active = true;
+    setRole("");
+    if (session && db) void Promise.resolve(db.rpc("voxx_role")).then(({ data }) => { if (active) setRole(data ?? ""); }).catch(() => { if (active) setRole(""); });
+    return () => { active = false; };
+  }, [session?.user.id]);
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!db) return;
@@ -85,7 +93,7 @@ export function Account({ session }: { session: Session | null }) {
       </h3>
       {session ? (
         <>
-          <p>{session.user.email}</p>
+          <AccountProfile session={session} role={role} wallet={() => location.assign("/add-funds")} />
           <button
             onClick={async () => {
               const result = await db!.auth.signOut();

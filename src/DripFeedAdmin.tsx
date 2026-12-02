@@ -19,8 +19,13 @@ type Policy = {
   medium_hourly: number;
   batch_min: number;
   batch_max: number;
+  target_gap: number;
   qty_variation: number;
   time_variation: number;
+  max_duration: number;
+  hourly_fee: number;
+  fast_pace_fee: number;
+  provider_capacity: number | null;
 };
 type Quote = { duration: number; quantity: number; pace: string; batches: { offset: number; quantity: number; amount: number }[] };
 const platforms = ["All", "Instagram", "YouTube", "TikTok", "Facebook", "Twitter/X", "Spotify", "Telegram", "Other"];
@@ -59,7 +64,7 @@ export function DripFeedAdmin() {
     Promise.all([
       db!.rpc("voxx_catalogue", { manage: true }),
       db!.from("voxx_schedule_rules").select("service_id,min_minutes,max_minutes,max_runs,fee_inr,evidence"),
-      db!.from("voxx_pacing").select("service_id,enabled,slow_hourly,medium_hourly,batch_min,batch_max,qty_variation,time_variation"),
+      db!.from("voxx_pacing").select("*"),
     ]).then(([catalogue, schedule, pacing]) => {
       if (!active) return;
       if (catalogue.error || schedule.error || pacing.error) {
@@ -127,6 +132,34 @@ export function DripFeedAdmin() {
       setMessage(`${service.name} was removed from customer Drip Feed.`);
       reload((value) => value + 1);
     }
+  }
+
+  async function reusePacing(target: Service, sourceId: number) {
+    const source = policyById.get(sourceId);
+    const targetPolicy = policyById.get(target.id);
+    if (!source || !hasUsableQuantityRange(target)) { setError("A saved source and valid provider quantity limits are required."); return; }
+    const clamp = (value: number) => Math.max(target.min, Math.min(target.max, value));
+    const batchMin = clamp(source.batch_min);
+    const batchMax = Math.max(batchMin, clamp(source.batch_max));
+    setSaving(true); setError(""); setMessage("");
+    const result = await db!.from("voxx_pacing").upsert({
+      service_id: target.id,
+      enabled: targetPolicy?.enabled ?? false,
+      slow_hourly: source.slow_hourly,
+      medium_hourly: source.medium_hourly,
+      target_gap: source.target_gap,
+      batch_min: batchMin,
+      batch_max: batchMax,
+      qty_variation: source.qty_variation,
+      time_variation: source.time_variation,
+      max_duration: source.max_duration,
+      hourly_fee: targetPolicy?.hourly_fee ?? source.hourly_fee,
+      fast_pace_fee: targetPolicy?.fast_pace_fee ?? source.fast_pace_fee,
+      provider_capacity: targetPolicy?.provider_capacity ?? null,
+    });
+    if (result.error) setError(result.error.message);
+    else { setMessage(`Pacing settings copied to ${target.name}. Batch quantities were fitted to its ${quantityRangeLabel(target)} provider range. Enable the service separately if needed.`); reload((value) => value + 1); }
+    setSaving(false);
   }
 
   async function saveBulk(event: FormEvent<HTMLFormElement>) {
@@ -224,6 +257,7 @@ export function DripFeedAdmin() {
           <header><span className="drip-service-logo"><PlatformLogo name={platformSlug(platformFor(service))} /></span><div><small>{service.category} · ID {service.id}</small><h4>{service.name}</h4></div><span className={`drip-service-state${policy?.enabled ? " enabled" : " paused"}`}>{policy?.enabled ? "Customer enabled" : "Paused"}</span></header>
           <div className="drip-applied-facts"><span><small>Provider allows per order</small><b>{quantityRangeLabel(service)} units</b></span><span><small>Allowed gap</small><b>{rule.min_minutes}–{rule.max_minutes} min</b></span><span><small>Max runs</small><b>{rule.max_runs}</b></span><span><small>Schedule fee</small><b>{money(Number(rule.fee_inr))}</b></span><span><small>Rate</small><b>{money(service.price)} / 1,000</b></span></div>
           <div className="drip-policy-summary">{policy ? <><span>Smallest batch order {Math.max(service.min, policy.batch_min).toLocaleString()}</span><span>Largest batch order {Math.min(service.max, policy.batch_max).toLocaleString()}</span><span>Slow target {policy.slow_hourly.toLocaleString()} units / hr</span><span>Fastest target {policy.medium_hourly.toLocaleString()} units / hr</span><span>Batch size changes up to {policy.qty_variation}%</span><span>Timing changes up to {policy.time_variation}%</span></> : <span>Timing policy is being created…</span>}</div>
+          {policy && <PacingReuse target={service} sources={applied.filter((candidate) => candidate.id !== service.id && policyById.has(candidate.id))} onCopy={(sourceId) => void reusePacing(service, sourceId)} busy={saving} />}
           {policy && <DripQuotePreview service={service} rule={rule} policy={policy} />}
           <div className="drip-applied-actions" id={`drip-pacing-${service.id}`}><PaceAdmin service={service.id} providerMin={service.min} providerMax={service.max} open={paceFocusId === service.id} /><button type="button" className="drip-remove-button" onClick={() => void removeRule(service)}>Remove from customer Drip Feed</button></div>
         </article>;
@@ -231,6 +265,17 @@ export function DripFeedAdmin() {
     </section>
     <section className="drip-admin-footnote"><Sparkles size={17} /><p>Slow, Balanced and Fast are presets, not delivery promises. VOXX still applies provider capacity and recent completion limits. The graph preview is generated by the live VOXX quote function using a new pattern each time.</p></section>
   </div>;
+}
+
+function PacingReuse({ target, sources, onCopy, busy }: { target: Service; sources: Service[]; onCopy: (serviceId: number) => void; busy: boolean }) {
+  const [sourceId, setSourceId] = useState("");
+  useEffect(() => { setSourceId(""); }, [target.id]);
+  if (!sources.length) return <p className="drip-pacing-reuse-note">Save Drip Feed settings for another service first; you can reuse its speed, timing and variation here.</p>;
+  return <form className="drip-pacing-reuse" onSubmit={(event) => { event.preventDefault(); if (sourceId) onCopy(Number(sourceId)); }}>
+    <div><strong>Reuse saved settings</strong><span>Copy speed, timing and variation from another saved service. Batch quantities are adjusted to this service’s provider limits. Fees and customer availability stay as they are.</span></div>
+    <label>Copy settings from<select required value={sourceId} onChange={(event) => setSourceId(event.target.value)}><option value="">Choose a saved service</option>{sources.map((service) => <option key={service.id} value={service.id}>{service.category} · {service.name} · ID {service.id}</option>)}</select></label>
+    <button type="submit" disabled={busy || !sourceId}>{busy ? "Copying…" : "Copy settings to this service"}</button>
+  </form>;
 }
 
 function DripQuotePreview({ service, rule, policy }: { service: Service; rule: ScheduleRule; policy: Policy }) {

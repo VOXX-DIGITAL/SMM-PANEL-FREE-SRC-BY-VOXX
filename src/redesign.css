@@ -1218,6 +1218,136 @@ a { color: inherit; }
 .redesigned-app.light .pace-admin-batch-range > p { color: #8a3907; }
 .redesigned-app.light .drip-batch-range-note { color: #506780; border-color: #cfdae6; background: #f5f8fb; }
 .redesigned-app.light .drip-batch-range-note b { color: #18324e; }
+.redesigned-app .drip-pacing-reuse,
+.redesigned-app .drip-pacing-reuse-note { display:grid; gap:10px; margin:12px 0; padding:13px; border:1px solid #496584; border-radius:11px; background:#0b2038; }
+.redesigned-app .drip-pacing-reuse > div { display:grid; gap:4px; }
+.redesigned-app .drip-pacing-reuse > div strong { color:#f2f6fb; font-size:.84rem; }
+.redesigned-app .drip-pacing-reuse > div span,.redesigned-app .drip-pacing-reuse-note { color:#aec2d7; font-size:.74rem; line-height:1.55; }
+.redesigned-app .drip-pacing-reuse-note { margin:10px 0; }
+.redesigned-app .drip-pacing-reuse label { display:grid; gap:6px; color:#c8d5e3; font-size:.75rem; }
+.redesigned-app .drip-pacing-reuse select { min-height:42px; width:100%; padding:8px 10px; border:1px solid #46617f; border-radius:8px; color:#f2f6fb; background:#07182c; }
+.redesigned-app .drip-pacing-reuse button { justify-self:start; min-height:40px; padding:9px 13px; border:1px solid #ff9447; border-radius:8px; color:#fff; background:#b64e12; font:inherit; font-size:.75rem; font-weight:750; cursor:pointer; }
+.redesigned-app .drip-pacing-reuse button:disabled { opacity:.55; cursor:wait; }
+.redesigned-app.light .drip-pacing-reuse,.redesigned-app.light .drip-pacing-reuse-note { border-color:#d0dce8; background:#f5f8fb; }
+.redesigned-app.light .drip-pacing-reuse > div strong { color:#18324e; }
+.redesigned-app.light .drip-pacing-reuse > div span,.redesigned-app.light .drip-pacing-reuse-note,.redesigned-app.light .drip-pacing-reuse label { color:#506780; }
+.redesigned-app.light .drip-pacing-reuse select { color:#18324e; background:#fff; border-color:#c5d4e2; }
+.redesigned-app .campaign-history { display:grid; gap:14px; }
+.redesigned-app .campaign-history-heading { display:flex; justify-content:space-between; align-items:flex-start; gap:14px; }
+.redesigned-app .campaign-history-heading h2 { margin:0; font-size:1.3rem; }
+.redesigned-app .campaign-history-heading p { margin:4px 0 0; color:var(--voxx-muted); font-size:.82rem; }
+.redesigned-app .campaign-history-heading button,.redesigned-app .campaign-history-actions button { min-height:40px; padding:8px 13px; border:1px solid #ff9447; border-radius:9px; color:#fff; background:#a94e1c; font:inherit; font-size:.78rem; font-weight:750; cursor:pointer; }
+.redesigned-app .campaign-history-card { display:grid; gap:13px; padding:16px; border:1px solid #365577; border-radius:13px; background:linear-gradient(145deg,#122b49,#0a1c32 80%); }
+.redesigned-app .campaign-history-card > header { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; }
+.redesigned-app .campaign-history-card header small { color:#9fb2c8; font-size:.68rem; }
+.redesigned-app .campaign-history-card h3 { margin:3px 0 0; font-size:1rem; }
+.redesigned-app .campaign-history-state { padding:5px 9px; border:1px solid #3b5573; border-radius:999px; color:#d7e3ef; background:#07182c; font-size:.7rem; font-weight:750; }
+.redesigned-app .campaign-history-state.is-active { color:#5dd6a7; border-color:#2a8064; }
+.redesigned-app .campaign-history-state.is-review,.redesigned-app .campaign-history-state.is-paused { color:#ffc37b; border-color:#88603b; }
+.redesigned-app .campaign-history-state.is-cancelled,.redesigned-app .campaign-history-state.is-failed { color:#ff9292; border-color:#8e4148; }
+.redesigned-app .campaign-history-admin { margin:0; color:#ffb278; font-size:.78rem; }
+.redesigned-app .campaign-history-card dl { display:grid; grid-template-columns:repeat(auto-fit,minmax(145px,1fr)); gap:8px; margin:0; }
+.redesigned-app .campaign-history-card dl > div { display:grid; gap:4px; padding:9px 10px; border:1px solid #36557788; border-radius:9px; background:#07182c77; }
+.redesigned-app .campaign-history-card dt { color:#9fb2c8; font-size:.66rem; }
+.redesigned-app .campaign-history-card dd { margin:0; color:#f2f6fb; font-size:.78rem; font-weight:700; }
+.redesigned-app .campaign-history-batches summary { color:#ffb278; font-size:.78rem; font-weight:750; cursor:pointer; }
+.redesigned-app .campaign-history-batches ol { display:grid; gap:0; margin:8px 0 0; padding:0; list-style:none; }
+.redesigned-app .campaign-history-batches li { display:grid; grid-template-columns:minmax(90px,1fr) minmax(80px,1fr) auto; gap:10px; padding:8px 3px; border-top:1px solid #36557766; font-size:.74rem; }
+.redesigned-app .campaign-history-batches li span { color:#ffad68; }
+.redesigned-app .campaign-history-batches li time { color:#aebdd0; }
+.redesigned-app .campaign-history-card > footer { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; padding-top:10px; border-top:1px solid #36557766; }
+.redesigned-app .campaign-history-card > footer > a { color:#ffad68; font-size:.78rem; font-weight:750; }
+.redesigned-app .campaign-history-actions { display:flex; gap:8px; flex-wrap:wrap; }
+.redesigned-app .campaign-history-actions button.is-secondary { color:#f2c5bc; border-color:#765452; background:#351d26; }
+.redesigned-app .campaign-history-actions button:disabled { opacity:.55; cursor:wait; }
+.redesigned-app .campaign-history-empty { display:grid; gap:4px; padding:20px; border:1px dashed #496584; border-radius:12px; }
+.redesigned-app .campaign-history-empty span { color:var(--voxx-muted); font-size:.8rem; }
+.redesigned-app .order-history-delete { margin:6px 0; padding:7px 10px; border:1px solid #99505a; border-radius:8px; color:#ffd9dc; background:#571f2a; font:inherit; font-size:.72rem; font-weight:700; cursor:pointer; }
+.redesigned-app .order-history-delete:disabled { opacity:.55; cursor:wait; }
+.redesigned-app .pricing-rule { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:13px; border:1px solid #365577; border-radius:11px; background:#0a1d34; }
+.redesigned-app .pricing-rule-description { display:flex; align-items:center; gap:11px; min-width:0; }
+.redesigned-app .pricing-rule-description > span:not(.platform-logo-fallback) { display:grid; gap:3px; min-width:0; }
+.redesigned-app .pricing-rule-description strong { text-transform:capitalize; color:#f2f6fb; font-size:.82rem; }
+.redesigned-app .pricing-rule-description small { color:#afc2d5; font-size:.74rem; overflow-wrap:anywhere; }
+.redesigned-app .pricing-rule-description > b { color:#ffad68; white-space:nowrap; }
+.redesigned-app .pricing-rule > button { min-height:36px; padding:7px 10px; border:1px solid #765452; border-radius:8px; color:#ffd9dc; background:#351d26; font:inherit; font-size:.7rem; font-weight:700; cursor:pointer; }
+.redesigned-app.light .campaign-history-card,.redesigned-app.light .pricing-rule { color:#172d47; border-color:#d0dce8; background:linear-gradient(145deg,#fff,#f4f7fb); }
+.redesigned-app.light .campaign-history-heading p,.redesigned-app.light .campaign-history-empty span { color:#526b84; }
+.redesigned-app.light .campaign-history-card header small,.redesigned-app.light .campaign-history-card dt,.redesigned-app.light .campaign-history-batches li time { color:#526b84; }
+.redesigned-app.light .campaign-history-card h3,.redesigned-app.light .campaign-history-card dd,.redesigned-app.light .pricing-rule-description strong { color:#18324e; }
+.redesigned-app.light .campaign-history-card dl > div { border-color:#d4deea; background:#f6f9fc; }
+.redesigned-app.light .campaign-history-batches li,.redesigned-app.light .campaign-history-card > footer { border-color:#d5e0ea; }
+.redesigned-app.light .campaign-history-state { color:#405a74; border-color:#d2deea; background:#f2f6fa; }
+.redesigned-app.light .campaign-history-state.is-active { color:#12694e; }
+.redesigned-app.light .campaign-history-state.is-review,.redesigned-app.light .campaign-history-state.is-paused { color:#8b4a10; }
+.redesigned-app.light .campaign-history-state.is-cancelled,.redesigned-app.light .campaign-history-state.is-failed { color:#a32431; }
+.redesigned-app.light .campaign-history-batches li span { color:#a95617; }
+.redesigned-app.light .campaign-history-empty { border-color:#cbd7e4; }
+.redesigned-app.light .order-history-delete { color:#8f2630; border-color:#e1b5b9; background:#fff1f2; }
+.redesigned-app.light .pricing-rule-description small { color:#526b84; }
+.redesigned-app.light .pricing-rule-description > b { color:#b95612; }
+.redesigned-app.light .pricing-rule > button { color:#8f2630; border-color:#e1b5b9; background:#fff1f2; }
+.redesigned-app .worker-health-page { display:grid; gap:15px; }
+.redesigned-app .worker-health-heading { display:flex; justify-content:space-between; align-items:flex-start; gap:14px; }
+.redesigned-app .worker-health-heading h2 { margin:0; font-size:1.35rem; }
+.redesigned-app .worker-health-heading p { max-width:68ch; margin:5px 0 0; color:var(--voxx-muted); font-size:.82rem; line-height:1.5; }
+.redesigned-app .worker-health-heading button { display:inline-flex; align-items:center; gap:7px; min-height:40px; padding:8px 12px; border:1px solid #496584; border-radius:9px; color:#e7eef7; background:#102845; font:inherit; font-size:.75rem; font-weight:700; cursor:pointer; }
+.redesigned-app .worker-health-status { display:flex; align-items:center; gap:12px; padding:13px 15px; border:1px solid #365577; border-radius:12px; background:linear-gradient(120deg,#112b48,#0a1d34); }
+.redesigned-app .worker-health-indicator { display:grid; place-items:center; width:36px; height:36px; flex:0 0 36px; border-radius:50%; }
+.redesigned-app .worker-health-indicator.is-online { color:#43d2a1; background:#43d2a11c; }
+.redesigned-app .worker-health-indicator.is-offline { color:#ff8c8c; background:#ff62621c; }
+.redesigned-app .worker-health-status > div { display:grid; gap:3px; min-width:0; }
+.redesigned-app .worker-health-status > div strong { color:#f3f7fc; font-size:.86rem; }
+.redesigned-app .worker-health-status > div span,.redesigned-app .worker-health-status > small { color:#aebdd0; font-size:.72rem; overflow-wrap:anywhere; }
+.redesigned-app .worker-health-status > small { margin-left:auto; white-space:nowrap; }
+.redesigned-app .worker-health-metrics { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; }
+.redesigned-app .worker-health-metrics article { display:grid; gap:4px; padding:12px; border:1px solid #365577; border-radius:11px; background:#0b2039; }
+.redesigned-app .worker-health-metrics small { color:#aebdd0; font-size:.7rem; }
+.redesigned-app .worker-health-metrics strong { color:#f4f7fc; font-size:1.35rem; font-variant-numeric:tabular-nums; }
+.redesigned-app .worker-health-metrics span { color:#9fb2c8; font-size:.67rem; line-height:1.4; }
+.redesigned-app .worker-health-metrics .has-warning { border-color:#875057; background:#291d2b; }
+.redesigned-app .worker-health-chart { display:grid; gap:8px; padding:14px; border:1px solid #365577; border-radius:13px; background:linear-gradient(150deg,#102744,#091a30); }
+.redesigned-app .worker-health-chart > header { display:flex; justify-content:space-between; align-items:center; gap:10px; }
+.redesigned-app .worker-health-chart > header > div { display:flex; align-items:center; gap:8px; color:#ffad68; }
+.redesigned-app .worker-health-chart h3 { margin:0; color:#f3f7fc; font-size:.9rem; }
+.redesigned-app .worker-health-chart > header > span { color:#9fb2c8; font-size:.68rem; }
+.redesigned-app .worker-health-chart svg { display:block; width:100%; height:230px; }
+.redesigned-app .worker-health-chart svg > line { stroke:#365577; stroke-dasharray:4 7; }
+.redesigned-app .worker-health-chart svg text { fill:#9fb2c8; font-size:10px; }
+.redesigned-app .worker-health-series path { fill:none; stroke-width:2.5; stroke-linecap:round; stroke-linejoin:round; }
+.redesigned-app .worker-health-series circle { stroke:#0a1c32; stroke-width:2; }
+.redesigned-app .worker-health-series.is-due path,.redesigned-app .worker-health-chart footer i.due { stroke:#ff9b55; background:#ff9b55; }
+.redesigned-app .worker-health-series.is-active path,.redesigned-app .worker-health-chart footer i.active { stroke:#36c99e; background:#36c99e; }
+.redesigned-app .worker-health-series.is-unclear path,.redesigned-app .worker-health-chart footer i.unclear { stroke:#ff5c67; background:#ff5c67; }
+.redesigned-app .worker-health-series.is-scheduled path,.redesigned-app .worker-health-chart footer i.scheduled { stroke:#62b7ec; background:#62b7ec; }
+.redesigned-app .worker-health-series.is-due circle { fill:#ff9b55; }
+.redesigned-app .worker-health-series.is-active circle { fill:#36c99e; }
+.redesigned-app .worker-health-series.is-unclear circle { fill:#ff5c67; }
+.redesigned-app .worker-health-series.is-scheduled circle { fill:#62b7ec; }
+.redesigned-app .worker-health-chart > p,.redesigned-app .worker-health-note { margin:0; color:#aebdd0; font-size:.75rem; line-height:1.55; }
+.redesigned-app .worker-health-chart footer { display:flex; align-items:center; flex-wrap:wrap; gap:12px; padding-top:8px; border-top:1px solid #36557766; color:#aebdd0; font-size:.68rem; }
+.redesigned-app .worker-health-chart footer span { display:inline-flex; align-items:center; gap:6px; }
+.redesigned-app .worker-health-chart footer i { width:8px; height:8px; border-radius:50%; }
+.redesigned-app .worker-health-error { display:flex; align-items:flex-start; gap:8px; padding:10px 12px; border:1px solid #86535a; border-radius:9px; color:#ffd9dc; background:#371f2a; font-size:.8rem; }
+.redesigned-app.light .worker-health-status,.redesigned-app.light .worker-health-chart { border-color:#d0dce8; background:linear-gradient(145deg,#fff,#f2f6fa); }
+.redesigned-app.light .worker-health-status > div strong,.redesigned-app.light .worker-health-chart h3 { color:#18324e; }
+.redesigned-app.light .worker-health-status > div span,.redesigned-app.light .worker-health-status > small,.redesigned-app.light .worker-health-chart > header > span,.redesigned-app.light .worker-health-chart > p,.redesigned-app.light .worker-health-note,.redesigned-app.light .worker-health-chart footer { color:#526b84; }
+.redesigned-app.light .worker-health-metrics article { border-color:#d0dce8; background:#f5f8fb; }
+.redesigned-app.light .worker-health-metrics small,.redesigned-app.light .worker-health-metrics span { color:#526b84; }
+.redesigned-app.light .worker-health-metrics strong { color:#18324e; }
+.redesigned-app.light .worker-health-metrics .has-warning { border-color:#e4b7bc; background:#fff3f3; }
+.redesigned-app.light .worker-health-chart svg > line,.redesigned-app.light .worker-health-chart footer { border-color:#d5e0ea; }
+.redesigned-app.light .worker-health-chart svg text { fill:#526b84; }
+.redesigned-app.light .worker-health-error { border-color:#e4b7bc; color:#872631; background:#fff1f2; }
+@media(max-width:700px) {
+  .redesigned-app .worker-health-heading,.redesigned-app .campaign-history-heading { flex-direction:column; }
+  .redesigned-app .worker-health-heading button,.redesigned-app .campaign-history-heading button { width:100%; justify-content:center; }
+  .redesigned-app .worker-health-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .redesigned-app .campaign-history-batches li { grid-template-columns:1fr auto; }
+  .redesigned-app .campaign-history-batches li time { grid-column:1/-1; }
+  .redesigned-app .worker-health-status { align-items:flex-start; }
+  .redesigned-app .worker-health-status > small { display:none; }
+}
 .redesigned-app.light .pace-admin-form > label:not(.pace-enable-row) { color: #304862; }
 .redesigned-app.light .pace-admin-form input:not([type="checkbox"]) { color: #172d47; background: #fff; border-color: #c6d4e2; }
 .redesigned-app.light .pace-admin-form .pace-enable-row { color: #304862; background: #f5f8fb; border-color: #d2deea; }
