@@ -60,7 +60,7 @@ export function AdminBundleScheduler({ bundles }: { bundles: Bundle[] }) {
     return { part, service, rule, policy };
   }) ?? [], [selectedBundle, services, rules, policies]);
   const validServices = configured.filter((part): part is typeof part & { service: Service; rule: Rule; policy: Policy } => !!part.service && !!part.rule && !!part.policy);
-  const fullyEligible = configured.length >= 2 && configured.length === validServices.length && validServices.length <= 6;
+  const fullyEligible = configured.length >= 2 && configured.length === validServices.length && validServices.length <= 10;
   const common = fullyEligible ? {
     min: Math.max(...validServices.map(({ service, policy }) => Math.max(service.min, policy.batch_min))),
     max: Math.min(...validServices.map(({ service, policy }) => Math.min(service.max, policy.batch_max))),
@@ -129,7 +129,7 @@ export function AdminBundleScheduler({ bundles }: { bundles: Bundle[] }) {
   }
 
   return <section className="admin-bundle-scheduler">
-    <header><span><ShieldCheck size={16} /> ADMIN ONLY · SYNCHRONIZED SERVICE BATCHES</span><h3>Schedule a service bundle</h3><p>Choose a saved bundle. VOXX reads the live catalogue and each service’s Drip Feed limits, finds the shared quantity and timing range, then schedules every selected service together through the Redis worker.</p></header>
+    <header><span><ShieldCheck size={16} /> ADMIN ONLY · SYNCHRONIZED SERVICE BATCHES</span><h3>Schedule a service bundle</h3><p>Choose a saved bundle. VOXX reads the live catalogue and each service’s enabled batch rules, finds the shared quantity and timing range, then schedules every selected service together through the Redis worker.</p></header>
     {issue && <p className="admin-bundle-alert" role="alert"><CircleAlert size={16} />{issue}</p>}
     {message && <div className="admin-bundle-success" role="status"><span>{message}</span>{result && <><small>Bundle reference {result.bundle_id}</small><nav aria-label="Bundle service campaign progress">{result.campaign_ids.map((campaignId, index) => <a key={campaignId} href={`/admin/orders/${campaignId}`}>View service campaign {index + 1} progress</a>)}</nav></>}</div>}
     {loading ? <p>Loading live services and pacing limits…</p> : !bundles.length ? <p>Save a bundle configuration above before scheduling it.</p> : <>
@@ -153,7 +153,7 @@ export function AdminBundleScheduler({ bundles }: { bundles: Bundle[] }) {
             <div className="admin-bundle-batch-list">{plan.map((batch, index) => <article key={`${batch.offset}-${index}`}><b>Batch {String(index + 1).padStart(2, "0")}</b><span>{index === 0 ? "About 1 minute from confirmation" : `+${batch.offset} minutes`}</span><strong>{batch.quantity.toLocaleString()} units × {validServices.length} services</strong></article>)}</div>
             <form onSubmit={(event) => void submit(event)}><button disabled={busy || !capacityFits || !keyword.trim()}><LockKeyhole size={15} />{busy ? "Queueing bundle…" : "Queue synchronized bundle"}</button></form>
           </div>}
-        </> : <p className="admin-bundle-alert"><CircleAlert size={16} />This saved bundle has unavailable services or no common quantity and gap range. Edit it above or enable Drip Feed policies for every service.</p>}
+        </> : <p className="admin-bundle-alert"><CircleAlert size={16} />This saved bundle has unavailable services or no common quantity and gap range. Edit it above or enable batch policies for every service.</p>}
       </>}
     </>}
   </section>;
