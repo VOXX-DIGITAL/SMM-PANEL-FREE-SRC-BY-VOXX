@@ -84,6 +84,10 @@
 .landing-section-heading > p { max-width: 350px; margin: 0; color: #8fa0aa; font-size: 12px; }
 .landing-section-heading > button, .landing-tool-grid article > button, .landing-text-link { display: inline-flex; align-items: center; gap: 7px; padding: 0; color: var(--land-accent); font-size: 11px; font-weight: 650; white-space: nowrap; }
 .landing-section-heading > button:hover, .landing-tool-grid article > button:hover, .landing-text-link:hover { color: #76edaf; }
+.landing-service-actions { display:flex; align-items:end; gap:14px; }
+.landing-service-actions label { display:grid; gap:5px; color:#9fb0c6; font-size:10px; }
+.landing-service-actions select { min-height:38px; padding:7px 30px 7px 10px; border:1px solid #30475e; border-radius:9px; color:#e8eff7; background:#0b1d30; font:inherit; font-size:11px; }
+.landing-section-heading .landing-service-actions > button { display:inline-flex; align-items:center; gap:7px; padding:0; color:var(--land-accent); font-size:11px; font-weight:650; white-space:nowrap; }
 .landing-categories { padding: 34px 0 40px; border-top: 1px solid var(--land-line); }
 .landing-categories ul { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; list-style: none; padding: 0; margin: 0; }
 .landing-categories li { display: flex; align-items: center; gap: 9px; min-height: 43px; padding: 9px 12px; border: 1px solid #2c3945; border-radius: 6px; background: #141e28; color: #c3cdd2; font-size: 11px; overflow-wrap: anywhere; }

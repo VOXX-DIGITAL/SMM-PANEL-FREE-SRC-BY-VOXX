@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import "./catalogue.css";
 import { Schedule } from "./Controls";
 import { operation, OrderForm } from "./Orders";
-import { db, hasUsableQuantityRange, money, preview, quantityRangeLabel, type Service, type Catalogue } from "./catalogue";
+import { db, hasUsableQuantityRange, money, preview, quantityRangeLabel, sortCatalogueItems, type CatalogueSort, type Service, type Catalogue } from "./catalogue";
 import { BalanceAfter } from "./WalletDisplay";
 import { PlatformLogo } from "./PlatformLogo";
 
@@ -83,6 +83,7 @@ export function Services({
     [busy, setBusy] = useState(false),
     [markup, setMarkup] = useState("");
   const [page, setPage] = useState(0);
+  const [priceSort, setPriceSort] = useState<CatalogueSort>("default");
   const [scheduledIds, setScheduledIds] = useState<Set<number> | null>(
     (dripFeed || campaign) && db ? null : new Set(),
   );
@@ -176,23 +177,24 @@ export function Services({
         v.toLowerCase().includes(query.trim().toLowerCase()),
       ),
   );
+  const sortedList = sortCatalogueItems(list, priceSort);
   const platformCounts = data ? [
     ...platforms.map(([name, , , className]) => ({ name, className, count: eligibleItems.filter((service) => servicePlatform(service) === name).length })),
     { name: "Other" as const, className: "other", count: eligibleItems.filter((service) => servicePlatform(service) === "Other").length },
   ].filter((item) => item.count > 0).sort((a, b) => b.count - a.count) : [];
-  const selected = list.find((s) => s.id === choice);
+  const selected = sortedList.find((s) => s.id === choice);
   useEffect(() => {
-    if (!list.length) {
+    if (!sortedList.length) {
       if (dripFeed && scheduledIds === null) return;
       if (choice !== null) select(null);
       return;
     }
     if (!selected) {
-      const first = list[0];
+      const first = sortedList[0];
       select(first.id);
       setQuantity(String(first.min));
     }
-  }, [list, choice, selected, dripFeed, scheduledIds]);
+  }, [sortedList, choice, selected, dripFeed, scheduledIds]);
   useEffect(() => {
     const requestedService = Number(new URLSearchParams(location.search).get("service"));
     if (!campaign || dripFeed || !requestedService || selected?.id !== requestedService) return;
@@ -309,11 +311,16 @@ export function Services({
                     {Array.from(new Set(eligibleItems.filter((service) => !platform || servicePlatform(service) === platform).map((service) => service.category))).sort().map((name) => <option key={name} value={name}>{name}</option>)}
                   </select>
                 </label>
+                <label className="service-sort">Sort by price
+                  <select value={priceSort} onChange={(e) => { setPriceSort(e.target.value as CatalogueSort); setPage(0); }}>
+                    <option value="default">Catalogue order</option><option value="price-ascending">Lowest first</option><option value="price-descending">Highest first</option>
+                  </select>
+                </label>
               </div>
               {(dripFeed || campaign) && scheduledIds === null && <p role="status">Checking Drip Feed availability…</p>}
               {scheduleError && <p role="alert">{scheduleError}</p>}
-              <p aria-live="polite">{list.length} matching {dripFeed ? "Drip Feed services" : "services"}</p>
-              {list.slice(page * 24, page * 24 + 24).map((s) => (
+              <p aria-live="polite">{sortedList.length} matching {dripFeed ? "Drip Feed services" : "services"}</p>
+              {sortedList.slice(page * 24, page * 24 + 24).map((s) => (
                 <button
                   className={`service platform-service platform-service-${servicePlatformSlug(s)}`}
                   aria-pressed={s.id === choice}
@@ -336,15 +343,15 @@ export function Services({
                   </span>
                 </button>
               ))}
-              {!list.length && scheduledIds !== null && <p>{dripFeed ? "No services are currently enabled for Drip Feed." : "Try another name or category."}</p>}
-              {list.length > 24 && (
+              {!sortedList.length && scheduledIds !== null && <p>{dripFeed ? "No services are currently enabled for Drip Feed." : "Try another name or category."}</p>}
+              {sortedList.length > 24 && (
                 <div className="pager">
                   <button disabled={!page} onClick={() => setPage(page - 1)}>
                     Previous
                   </button>{" "}
-                  {page + 1} / {Math.ceil(list.length / 24)}{" "}
+                  {page + 1} / {Math.ceil(sortedList.length / 24)}{" "}
                   <button
-                    disabled={(page + 1) * 24 >= list.length}
+                    disabled={(page + 1) * 24 >= sortedList.length}
                     onClick={() => setPage(page + 1)}
                   >
                     Next

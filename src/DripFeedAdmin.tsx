@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Check, ChevronDown, CircleAlert, Clock3, Search, SlidersHorizontal, Sparkles } from "lucide-react";
-import { db, hasUsableQuantityRange, money, quantityRangeLabel, type Catalogue, type Service } from "./catalogue";
+import { db, hasUsableQuantityRange, money, quantityRangeLabel, sortCatalogueItems, type CatalogueSort, type Catalogue, type Service } from "./catalogue";
 import { PlatformLogo } from "./PlatformLogo";
 import { PaceAdmin } from "./Pacing";
 
@@ -51,6 +51,7 @@ export function DripFeedAdmin() {
   const [query, setQuery] = useState("");
   const [platform, setPlatform] = useState("All");
   const [shown, setShown] = useState(12);
+  const [priceSort, setPriceSort] = useState<CatalogueSort>("default");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
@@ -94,6 +95,7 @@ export function DripFeedAdmin() {
     (platform === "All" || platformFor(service) === platform) &&
     [service.name, service.category, String(service.id)].some((value) => value.toLowerCase().includes(query.trim().toLowerCase())),
   );
+  const sortedServices = sortCatalogueItems(filtered, priceSort);
   const activeCount = rules.filter((rule) => policyById.get(rule.service_id)?.enabled).length;
   const applied = rules.map((rule) => services.find((service) => service.id === rule.service_id)).filter((service): service is Service => !!service);
 
@@ -203,9 +205,10 @@ export function DripFeedAdmin() {
     {message && <p className="drip-admin-success" role="status"><Check size={17} />{message}</p>}
 
     <section className="drip-admin-section" aria-labelledby="drip-catalogue-title">
-      <div className="drip-section-heading"><div><span>01 · SELECT A SERVICE</span><h3 id="drip-catalogue-title">Live service catalogue</h3></div><small>{filtered.length.toLocaleString()} results</small></div>
+      <div className="drip-section-heading"><div><span>01 · SELECT A SERVICE</span><h3 id="drip-catalogue-title">Live service catalogue</h3></div><small>{sortedServices.length.toLocaleString()} results</small></div>
       <div className="drip-catalogue-tools">
         <label className="drip-search"><Search size={17} /><input value={query} onChange={(event) => { setQuery(event.target.value); setShown(12); }} placeholder="Search service name, platform or ID" aria-label="Search live services" /></label>
+        <label className="drip-price-sort">Sort by price<select value={priceSort} onChange={(event) => { setPriceSort(event.target.value as CatalogueSort); setShown(12); }}><option value="default">Catalogue order</option><option value="price-ascending">Lowest first</option><option value="price-descending">Highest first</option></select></label>
         <div className="drip-platform-filters" aria-label="Filter by platform">{platforms.map((name) => <button key={name} type="button" className={platform === name ? "selected" : ""} onClick={() => { setPlatform(name); setShown(12); }}>{name !== "All" && <PlatformLogo name={platformSlug(name)} />}{name}</button>)}</div>
       </div>
       <div className="drip-bulk-toolbar"><div><strong>Bulk add services</strong><span>Select multiple catalogue entries and apply the same interval, run limit and fee.</span></div><button type="button" className={bulkMode ? "selected" : ""} onClick={() => { setBulkMode((value) => !value); setBulkSelected(new Set()); }}>{bulkMode ? "Exit bulk selection" : "Select services"}</button>{bulkMode && <span className="drip-bulk-count">{bulkSelected.size} selected</span>}</div>
@@ -217,8 +220,8 @@ export function DripFeedAdmin() {
         <label className="drip-bulk-evidence">Provider approval reference <small>At least 20 characters</small><input name="bulk_evidence" minLength={20} required placeholder="Verified provider policy or approval reference" /></label>
         <button className="drip-primary-button" disabled={saving || !bulkSelected.size}>{saving ? "Adding services…" : `Add ${bulkSelected.size || "selected"} services`}</button>
       </form>}
-      {loading ? <p className="drip-loading">Loading live service catalogue…</p> : !filtered.length ? <p className="drip-loading">No matching services. Try another search or platform.</p> : <div className="drip-service-grid">
-        {filtered.slice(0, shown).map((service) => {
+      {loading ? <p className="drip-loading">Loading live service catalogue…</p> : !sortedServices.length ? <p className="drip-loading">No matching services. Try another search or platform.</p> : <div className="drip-service-grid">
+        {sortedServices.slice(0, shown).map((service) => {
           const isSelected = bulkMode ? bulkSelected.has(service.id) : selected === service.id;
           const rule = ruleById.get(service.id);
           const enabled = !!rule && !!policyById.get(service.id)?.enabled;
@@ -229,7 +232,7 @@ export function DripFeedAdmin() {
           </button>;
         })}
       </div>}
-      {filtered.length > shown && <button type="button" className="drip-more" onClick={() => setShown((value) => value + 12)}>Show 12 more services <ChevronDown size={16} /></button>}
+      {sortedServices.length > shown && <button type="button" className="drip-more" onClick={() => setShown((value) => value + 12)}>Show 12 more services <ChevronDown size={16} /></button>}
     </section>
 
     {selectedService && <section className="drip-admin-section drip-editor" aria-labelledby="drip-editor-title">

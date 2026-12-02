@@ -181,16 +181,22 @@ export async function dueCampaigns() {
   }
   console.info("Campaign dispatch cycle found due orders", r.data?.length ?? 0);
   let failures = 0;
-  for (const row of r.data ?? []) {
-    try {
-      const result = await dispatch(row.id);
-      if (result.deferred)
-        console.info("Scheduled order waiting for prior same-link order", row.id);
-      else console.info("Scheduled order submitted", row.id);
-    } catch (error) {
-      console.error("Scheduled order dispatch failed", row.id, (error as Error).message);
-      failures++;
-    }
+  const due = r.data ?? [];
+  // A synchronized bundle has one order per service due at each offset. Claim
+  // those service orders concurrently, while capping Redis worker fan-out.
+  for (let start = 0; start < due.length; start += 6) {
+    const results = await Promise.allSettled(due.slice(start, start + 6).map(async (row) => {
+      try {
+        const result = await dispatch(row.id);
+        if (result.deferred)
+          console.info("Scheduled order waiting for prior same-link order", row.id);
+        else console.info("Scheduled order submitted", row.id);
+      } catch (error) {
+        console.error("Scheduled order dispatch failed", row.id, (error as Error).message);
+        throw error;
+      }
+    }));
+    failures += results.filter((result) => result.status === "rejected").length;
   }
   if (failures) throw Error("Scheduled orders require review");
   return { attempted: r.data?.length ?? 0, failures };

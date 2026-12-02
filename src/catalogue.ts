@@ -23,6 +23,15 @@ export interface Catalogue {
   markup: number | null;
   items: Service[];
 }
+export type CatalogueSort = "default" | "price-ascending" | "price-descending";
+export function sortCatalogueItems<T extends Pick<Service, "id" | "name" | "price">>(
+  items: readonly T[],
+  sort: CatalogueSort,
+) {
+  if (sort === "default") return [...items];
+  const direction = sort === "price-ascending" ? 1 : -1;
+  return [...items].sort((a, b) => direction * (a.price - b.price) || a.name.localeCompare(b.name) || a.id - b.id);
+}
 const INT32_MAX = 2_147_483_647;
 export function hasUsableQuantityRange(service: Pick<Service, "min" | "max">) {
   return Number.isSafeInteger(service.min) && Number.isSafeInteger(service.max) &&

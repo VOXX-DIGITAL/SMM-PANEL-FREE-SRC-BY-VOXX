@@ -4,7 +4,7 @@ import {
   Sparkles, WalletCards,
 } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent, type PointerEvent } from "react";
-import { db, money, preview, quantityRangeLabel, type Catalogue, type Service } from "./catalogue";
+import { db, money, preview, quantityRangeLabel, sortCatalogueItems, type CatalogueSort, type Catalogue, type Service } from "./catalogue";
 import { PlatformLogo } from "./PlatformLogo";
 import "./landing.css";
 
@@ -216,6 +216,7 @@ export function Landing({ browse, signIn, register, support, forgotPassword, onS
 }) {
   const [catalogue, setCatalogue] = useState<Catalogue>(db ? { ...preview, items: [] } : preview);
   const [catalogueError, setCatalogueError] = useState(false);
+  const [cataloguePriceSort, setCataloguePriceSort] = useState<CatalogueSort>("default");
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
@@ -257,7 +258,7 @@ export function Landing({ browse, signIn, register, support, forgotPassword, onS
     count: items.filter((service) => platform.match.test(`${service.category} ${service.name}`)).length,
   }));
   const categoryCount = new Set(items.map((service) => service.category)).size;
-  const servicePreview = items.slice(0, 6);
+  const servicePreview = sortCatalogueItems(items, cataloguePriceSort).slice(0, 6);
 
   return <div className="landing">
     <ParticleField stars />
@@ -303,7 +304,7 @@ export function Landing({ browse, signIn, register, support, forgotPassword, onS
       </section>
 
       <section className="landing-service-section" id="service-details">
-        <div className="landing-section-heading"><div><span className="landing-section-label">SERVICE CATALOGUE</span><h2>See service details before you order</h2></div><button onClick={() => browse()}>Browse all services <ArrowRight size={15} /></button></div>
+        <div className="landing-section-heading"><div><span className="landing-section-label">SERVICE CATALOGUE</span><h2>See service details before you order</h2></div><div className="landing-service-actions"><label>Sort by price<select value={cataloguePriceSort} onChange={(event) => setCataloguePriceSort(event.target.value as CatalogueSort)}><option value="default">Catalogue order</option><option value="price-ascending">Lowest first</option><option value="price-descending">Highest first</option></select></label><button onClick={() => browse()}>Browse all services <ArrowRight size={15} /></button></div></div>
         <p className="landing-section-intro">The cards below come from the connected VOXX catalogue. Service names, categories, rates and limits reflect the current catalogue response.</p>
         {catalogueError && <p className="landing-data-note" role="status">Live services are temporarily unavailable. Open the catalogue to retry.</p>}
         {servicePreview.length ? <div className="landing-service-grid">{servicePreview.map((service) => {

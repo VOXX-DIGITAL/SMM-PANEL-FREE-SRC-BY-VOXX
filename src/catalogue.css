@@ -158,7 +158,7 @@
 .light td, .light th { color: #354b65; border-color: #cdd7e2; }
 .light .mobile-menu, .light .mobile-close { color: #142b49; }
 
-.catalog-filters { display:grid; grid-template-columns:minmax(0,1fr) minmax(190px,.42fr); align-items:end; gap:12px; margin:8px 0 14px; }
+.catalog-filters { display:grid; grid-template-columns:minmax(0,1fr) minmax(180px,.42fr) minmax(170px,.38fr); align-items:end; gap:12px; margin:8px 0 14px; }
 .catalog-filters label { min-width:0; }
 .catalog-filters input:not([type="checkbox"]), .catalog-filters select { margin-bottom:0; }
 .catalog-data-note { margin: 0 0 10px; font-size: .72rem!important; color: #9eafc5!important; }

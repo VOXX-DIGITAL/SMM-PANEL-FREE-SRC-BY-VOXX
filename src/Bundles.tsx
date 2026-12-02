@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { db, money, type Catalogue } from "./catalogue";
+import { db, money, sortCatalogueItems, type CatalogueSort, type Catalogue } from "./catalogue";
+import { AdminBundleScheduler } from "./AdminBundleScheduler";
 
 type Component = { service_id: number; quantity: number };
 type Bundle = { id: string; name: string; platform: string; components: Component[] };
@@ -28,6 +29,7 @@ export function Bundles({ manage, user }: { manage: boolean; user?: string }) {
   const [catalogue, setCatalogue] = useState<Catalogue | null>(null);
   const [platforms, setPlatforms] = useState<Platform[]>([]);
   const [platform, setPlatform] = useState("");
+  const [priceSort, setPriceSort] = useState<CatalogueSort>("default");
   const [parts, setParts] = useState<Component[]>([]);
   const [bundleName, setBundleName] = useState("");
   const [editing, setEditing] = useState<Bundle | null>(null);
@@ -79,6 +81,7 @@ export function Bundles({ manage, user }: { manage: boolean; user?: string }) {
     service.visible && service.type === "Default" &&
     platforms.some((item) => item.category === service.category && item.platform === platform),
   );
+  const sortedAssignable = sortCatalogueItems(assignable, priceSort);
   const availablePlatforms = [...new Set(platforms.map((item) => item.platform))].sort();
   const quote = quotes[pace];
   const fastFee = quote?.parts.reduce((total, part) => total + (part.plan.fastFee ?? 0), 0) ?? 0;
@@ -172,12 +175,13 @@ export function Bundles({ manage, user }: { manage: boolean; user?: string }) {
                 {availablePlatforms.map((item) => <option key={item}>{item}</option>)}
               </select>
             </label>
+            <label>Sort services by price<select value={priceSort} onChange={(event) => setPriceSort(event.target.value as CatalogueSort)}><option value="default">Catalogue order</option><option value="price-ascending">Lowest first</option><option value="price-descending">Highest first</option></select></label>
             {!editing && platform && (
               <button type="button" disabled={busy || assignable.length < 2} onClick={draftBundle}>
                 {busy ? "Finding services…" : "Auto-create bundle draft"}
               </button>
             )}
-            {assignable.map((service) => {
+            {sortedAssignable.map((service) => {
               const part = parts.find((item) => item.service_id === service.id);
               return <div key={service.id}>
                 <label>
@@ -222,6 +226,7 @@ export function Bundles({ manage, user }: { manage: boolean; user?: string }) {
               setBusy(false);
             }}>Delete</button>
           </p>)}
+          <AdminBundleScheduler bundles={bundles} />
         </>
       ) : (
         <>

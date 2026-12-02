@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Check, CircleAlert, Dices, ExternalLink, Layers3, LockKeyhole, ShieldCheck } from "lucide-react";
-import { db, hasUsableQuantityRange, money, type Catalogue, type Service } from "./catalogue";
+import { db, hasUsableQuantityRange, money, sortCatalogueItems, type CatalogueSort, type Catalogue, type Service } from "./catalogue";
 import { PlatformLogo } from "./PlatformLogo";
 
 type Rule = { service_id: number; min_minutes: number; max_minutes: number; max_runs: number; fee_inr: number };
@@ -25,6 +25,7 @@ export function AdminBulkOrders() {
   const [servicePlatform, setServicePlatform] = useState("All");
   const [serviceCategory, setServiceCategory] = useState("");
   const [shownServices, setShownServices] = useState(24);
+  const [priceSort, setPriceSort] = useState<CatalogueSort>("default");
   const [loading, setLoading] = useState(true);
   const [issue, setIssue] = useState("");
   const [message, setMessage] = useState("");
@@ -90,6 +91,7 @@ export function AdminBulkOrders() {
     (!serviceCategory || item.category === serviceCategory) &&
     [item.name, item.category, String(item.id), platformFor(item)].some((value) => value.toLowerCase().includes(serviceSearch.trim().toLowerCase())),
   );
+  const sortedServices = sortCatalogueItems(filteredServices, priceSort);
   const plannedTotal = plan.reduce((sum, item) => sum + item.amount, 0);
   const plannedUnits = plan.reduce((sum, item) => sum + item.quantity, 0);
   const chartDuration = plan.at(-1)?.offset ?? 0;
@@ -197,11 +199,12 @@ export function AdminBulkOrders() {
         <div className="admin-bulk-catalog-tools">
           <label>Search services<input type="search" value={serviceSearch} onChange={(event) => { setServiceSearch(event.target.value); setShownServices(24); }} placeholder="Name, platform or service ID" /></label>
           <label>Category<select value={serviceCategory} onChange={(event) => { setServiceCategory(event.target.value); setShownServices(24); }}><option value="">All categories</option>{categories.map((category) => <option key={category} value={category}>{category}</option>)}</select></label>
+          <label>Sort by price<select value={priceSort} onChange={(event) => { setPriceSort(event.target.value as CatalogueSort); setShownServices(24); }}><option value="default">Catalogue order</option><option value="price-ascending">Lowest first</option><option value="price-descending">Highest first</option></select></label>
         </div>
-        <p className="admin-bulk-results" aria-live="polite">{filteredServices.length.toLocaleString()} matching enabled services</p>
+        <p className="admin-bulk-results" aria-live="polite">{sortedServices.length.toLocaleString()} matching enabled services</p>
         <div className="admin-bulk-catalog-layout">
           <div className="admin-bulk-service-list">
-            {filteredServices.slice(0, shownServices).map((item) => {
+            {sortedServices.slice(0, shownServices).map((item) => {
               const active = String(item.id) === serviceId;
               return <button type="button" key={item.id} className={`admin-bulk-service-card platform-service-${platformSlug(platformFor(item))}${active ? " selected" : ""}`} aria-pressed={active} onClick={() => setServiceId(String(item.id))}>
                 <span className={`admin-bulk-service-mark platform-mark ${platformSlug(platformFor(item))}`}><PlatformLogo name={platformSlug(platformFor(item))} /></span>
@@ -210,7 +213,7 @@ export function AdminBulkOrders() {
               </button>;
             })}
             {!filteredServices.length && <p className="admin-bulk-empty">No matching enabled services. Try another platform or search.</p>}
-            {filteredServices.length > shownServices && <button type="button" className="admin-bulk-show-more" onClick={() => setShownServices((count) => count + 24)}>Show 24 more services</button>}
+            {sortedServices.length > shownServices && <button type="button" className="admin-bulk-show-more" onClick={() => setShownServices((count) => count + 24)}>Show 24 more services</button>}
           </div>
           <aside className="admin-bulk-service-detail" aria-live="polite">
             <small className="admin-bulk-detail-kicker">SERVICE DETAILS</small>
