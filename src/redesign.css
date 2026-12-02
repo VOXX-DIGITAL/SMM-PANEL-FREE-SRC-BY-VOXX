@@ -2188,6 +2188,20 @@ a { color: inherit; }
 .admin-bundle-price-breakdown span { color:#dce7f2; font-size:.7rem; }
 .admin-bundle-price-breakdown small { color:#9fb2c8; font-size:.67rem; }
 .admin-bundle-price-breakdown b { color:#ffb177; font-size:.72rem; text-align:right; }
+.admin-bundle-service-targets { display:grid; gap:8px; padding:13px; border:1px solid #365577; border-radius:12px; background:#0a1d34; }
+.admin-bundle-service-targets > strong { color:#eef3f9; font-size:.82rem; }
+.admin-bundle-service-targets > label { display:grid; grid-template-columns:minmax(0,1fr) minmax(190px,.42fr); align-items:center; gap:14px; padding:10px; border:1px solid #2d4b6b; border-radius:10px; background:linear-gradient(105deg,rgba(255,116,23,.13),transparent 36%),#0d223b; }
+.admin-bundle-service-targets > label > span:first-child { display:grid; gap:5px; }
+.admin-bundle-service-targets > label b { color:#edf3fa; font-size:.76rem; }
+.admin-bundle-service-targets > label small { color:#9fb2c8; font-size:.66rem; line-height:1.45; }
+.admin-bundle-target-input { display:grid; gap:4px; }
+.admin-bundle-target-input input { min-height:40px !important; margin:0; }
+.admin-bundle-batch-list article { grid-template-columns:.6fr 1fr 1fr; }
+.admin-bundle-batch-service-details { display:grid; grid-column:1/-1; gap:4px; padding:7px 8px; border:1px solid #294867; border-radius:8px; background:rgba(7,24,43,.55); }
+.admin-bundle-batch-service-details > div { display:flex; justify-content:space-between; gap:10px; padding:4px 0; border-bottom:1px solid rgba(84,119,153,.24); }
+.admin-bundle-batch-service-details > div:last-child { border-bottom:0; }
+.admin-bundle-batch-service-details span { color:#aebdd0; font-size:.66rem; }
+.admin-bundle-batch-service-details b { color:#ffb177; font-size:.68rem; }
 .admin-bundle-preview { display:grid; gap:12px; padding:14px; border:1px solid #365577; border-radius:13px; background:#0a1d34; }
 .admin-bundle-preview-head { display:flex; justify-content:space-between; align-items:flex-end; gap:12px; }
 .admin-bundle-preview-head > div { display:grid; gap:4px; }
@@ -2215,6 +2229,12 @@ a { color: inherit; }
 .redesigned-app.light .admin-bundle-local-planner p,.redesigned-app.light .admin-bundle-price-summary span,.redesigned-app.light .admin-bundle-price-summary small,.redesigned-app.light .admin-bundle-price-summary label,.redesigned-app.light .admin-bundle-price-breakdown small { color:#526b84; }
 .redesigned-app.light .admin-bundle-random { color:#23405e; border-color:#cbd8e5; background:#f2f6fa; }
 .redesigned-app.light .admin-bundle-price-breakdown > div { border-color:#d2deea; }
+.redesigned-app.light .admin-bundle-service-targets { border-color:#d2deea; background:#f6f9fc; }
+.redesigned-app.light .admin-bundle-service-targets > strong,.redesigned-app.light .admin-bundle-service-targets > label b { color:#18324e; }
+.redesigned-app.light .admin-bundle-service-targets > label { border-color:#d2deea; background:linear-gradient(105deg,rgba(255,116,23,.09),transparent 36%),#fff; }
+.redesigned-app.light .admin-bundle-service-targets > label small,.redesigned-app.light .admin-bundle-batch-service-details span { color:#526b84; }
+.redesigned-app.light .admin-bundle-batch-service-details { border-color:#d2deea; background:#fff; }
+.redesigned-app.light .admin-bundle-batch-service-details > div { border-color:#d2deea; }
 .saved-bundle-inline-editor { display:grid; gap:13px; padding:12px; border:1px solid #294867; border-top:0; border-radius:0 0 11px 11px; background:rgba(7,24,43,.72); }
 .saved-bundle-current-services { display:grid; gap:8px; }
 .saved-bundle-current-services > strong { color:#ffab6e; font-size:.77rem; }
@@ -2247,6 +2267,7 @@ a { color: inherit; }
   .admin-bundle-services article { align-items:flex-start; flex-direction:column; }
   .admin-bundle-services article > strong { text-align:left; }
   .admin-bundle-planner-actions > button { flex:1 1 100%; width:100%; }
+  .admin-bundle-service-targets > label { grid-template-columns:minmax(0,1fr); }
   .admin-bundle-price-breakdown > div { grid-template-columns:minmax(0,1fr) auto; }
   .admin-bundle-price-breakdown small { grid-column:1; }
   .admin-bundle-price-breakdown b { grid-column:2; grid-row:1/3; }

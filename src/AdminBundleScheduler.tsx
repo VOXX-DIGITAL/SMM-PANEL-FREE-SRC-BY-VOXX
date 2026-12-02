@@ -5,17 +5,27 @@ import { db, hasUsableQuantityRange, money, type Catalogue, type Service } from 
 type Bundle = { id: string; name: string; platform: string; components: { service_id: number; quantity: number }[] };
 type Rule = { service_id: number; min_minutes: number; max_minutes: number; max_runs: number; fee_inr: number };
 type Policy = { service_id: number; enabled: boolean; batch_min: number; batch_max: number; medium_hourly: number; provider_capacity: number | null; max_duration: number };
-type Batch = { offset: number; quantity: number };
+type Batch = { offset: number; quantities: Record<number, number> };
 type BookingResult = { bundle_id: string; campaign_ids: string[] };
 const randomInt = (min: number, max: number) => Math.floor(Math.random() * (max - min + 1)) + min;
+function splitTotal(total: number, min: number, max: number, count: number) {
+  let remaining = total - min * count;
+  const capacity = max - min;
+  return Array.from({ length: count }, (_, index) => {
+    const minExtra = Math.max(0, remaining - capacity * (count - index - 1));
+    const maxExtra = Math.min(capacity, remaining);
+    const extra = index === count - 1 ? remaining : randomInt(minExtra, maxExtra);
+    remaining -= extra;
+    return min + extra;
+  });
+}
 
 export function AdminBundleScheduler({ bundles }: { bundles: Bundle[] }) {
   const [services, setServices] = useState<Service[]>([]);
   const [rules, setRules] = useState<Rule[]>([]);
   const [policies, setPolicies] = useState<Policy[]>([]);
   const [bundleId, setBundleId] = useState("");
-  const [quantityMin, setQuantityMin] = useState("");
-  const [quantityMax, setQuantityMax] = useState("");
+  const [serviceTotals, setServiceTotals] = useState<Record<number, number>>({});
   const [gapMin, setGapMin] = useState("");
   const [gapMax, setGapMax] = useState("");
   const [runs, setRuns] = useState(5);
@@ -62,92 +72,85 @@ export function AdminBundleScheduler({ bundles }: { bundles: Bundle[] }) {
     const policy = policies.find((item) => item.service_id === part.service_id && item.enabled);
     return { part, service, rule, policy };
   }) ?? [], [selectedBundle, services, rules, policies]);
-  const validServices = configured.filter((part): part is typeof part & { service: Service; rule: Rule; policy: Policy } => !!part.service && !!part.rule && !!part.policy);
+  const validServices = configured.filter((part): part is typeof part & { service: Service; rule: Rule; policy: Policy } => !!part.service && !!part.rule && !!part.policy).map((part) => ({ ...part, batchMin: Math.max(part.service.min, part.policy.batch_min), batchMax: Math.min(part.service.max, part.policy.batch_max) }));
   const fullyEligible = configured.length >= 2 && configured.length === validServices.length && validServices.length <= 10;
   const common = fullyEligible ? {
-    min: Math.max(...validServices.map(({ service, policy }) => Math.max(service.min, policy.batch_min))),
-    max: Math.min(...validServices.map(({ service, policy }) => Math.min(service.max, policy.batch_max))),
     gapMin: Math.max(...validServices.map(({ rule }) => rule.min_minutes)),
     gapMax: Math.min(...validServices.map(({ rule }) => rule.max_minutes)),
     runs: Math.min(...validServices.map(({ rule }) => rule.max_runs)),
     duration: Math.min(...validServices.map(({ policy }) => policy.max_duration)),
   } : null;
-  const totalUnits = plan.reduce((sum, batch) => sum + batch.quantity, 0);
+  const totalUnits = plan.reduce((sum, batch) => sum + Object.values(batch.quantities).reduce((subtotal, quantity) => subtotal + quantity, 0), 0);
   const duration = plan.at(-1)?.offset ?? 0;
   const serviceCapacity = validServices.map(({ service, policy }) => ({
     service,
     limit: Math.min(policy.medium_hourly, policy.provider_capacity ?? policy.medium_hourly),
-    required: duration > 0 ? totalUnits * 60 / duration : Number.POSITIVE_INFINITY,
+    total: plan.reduce((sum, batch) => sum + (batch.quantities[service.id] ?? 0), 0),
+    required: duration > 0 ? plan.reduce((sum, batch) => sum + (batch.quantities[service.id] ?? 0), 0) * 60 / duration : Number.POSITIVE_INFINITY,
   }));
   const capacityFits = !!common && duration > 0 && duration <= common.duration && serviceCapacity.every((row) => row.required <= row.limit);
-  const totalValue = plan.reduce((total, batch) => total + validServices.reduce((subtotal, row) => subtotal + row.service.price * batch.quantity / 1000, 0), 0);
+  const totalValue = plan.reduce((total, batch) => total + validServices.reduce((subtotal, row) => subtotal + row.service.price * (batch.quantities[row.service.id] ?? 0) / 1000, 0), 0);
   const bundleRatePerThousand = validServices.reduce((total, row) => total + row.service.price, 0);
   const scheduleFees = validServices.reduce((total, row) => total + Number(row.rule.fee_inr || 0), 0);
   const fullEstimate = totalValue + scheduleFees;
   const priceBatch = plan[selectedPriceBatch] ?? plan[0];
-  const priceBatchValue = priceBatch ? validServices.reduce((total, row) => total + row.service.price * priceBatch.quantity / 1000, 0) : 0;
+  const priceBatchValue = priceBatch ? validServices.reduce((total, row) => total + row.service.price * (priceBatch.quantities[row.service.id] ?? 0) / 1000, 0) : 0;
+  const serviceTotalFits = validServices.every(({ service, batchMin, batchMax }) => {
+    const total = serviceTotals[service.id];
+    return Number.isSafeInteger(total) && total >= batchMin * runs && total <= batchMax * runs;
+  });
 
   useEffect(() => {
-    if (!common || common.min > common.max || common.gapMin > common.gapMax) return;
-    setQuantityMin(String(common.min));
-    setQuantityMax(String(Math.min(common.max, Math.max(common.min, Math.ceil(common.min * 1.1)))));
+    if (!common || common.gapMin > common.gapMax) return;
     setGapMin(String(common.gapMin));
     setGapMax(String(common.gapMax));
     setRuns(Math.min(5, common.runs));
+    const initialRuns = Math.min(5, common.runs);
+    setServiceTotals(Object.fromEntries(validServices.map(({ part, service, batchMin, batchMax }) => [service.id, Math.min(batchMax * initialRuns, Math.max(batchMin * initialRuns, part.quantity))])));
     setPlan([]); setToken(""); setResult(null); setIssue(""); setMessage("");
-  }, [bundleId, common?.min, common?.max, common?.gapMin, common?.gapMax, common?.runs, common?.duration]);
+  }, [bundleId, common?.gapMin, common?.gapMax, common?.runs, common?.duration, policies, services]);
 
   function generatePlan() {
     if (!common || !fullyEligible) return;
-    const minQty = Number(quantityMin), maxQty = Number(quantityMax), shortest = Number(gapMin), longest = Number(gapMax);
-    if (!Number.isSafeInteger(minQty) || !Number.isSafeInteger(maxQty) || minQty < common.min || maxQty > common.max || maxQty < minQty) { setIssue(`Use a shared batch quantity between ${common.min.toLocaleString()} and ${common.max.toLocaleString()} for every selected service.`); return; }
+    const shortest = Number(gapMin), longest = Number(gapMax);
     if (!Number.isInteger(runs) || runs < 2 || runs > common.runs) { setIssue(`This bundle supports 2–${common.runs} synchronized batches.`); return; }
     if (!Number.isInteger(shortest) || !Number.isInteger(longest) || shortest < common.gapMin || longest > common.gapMax || longest < shortest) { setIssue(`Use a shared interval between ${common.gapMin} and ${common.gapMax} minutes.`); return; }
+    const totals = validServices.map(({ service, batchMin, batchMax }) => ({ service, batchMin, batchMax, total: serviceTotals[service.id] }));
+    const invalid = totals.find(({ service, batchMin, batchMax, total }) => !Number.isSafeInteger(total) || total < batchMin * runs || total > batchMax * runs);
+    if (invalid) { setIssue(`${invalid.service.name}: total must be ${ (invalid.batchMin * runs).toLocaleString()}–${(invalid.batchMax * runs).toLocaleString()} units for ${runs} batches.`); return; }
+    const quantities = totals.map(({ service, batchMin, batchMax, total }) => ({
+      id: service.id,
+      values: splitTotal(total, batchMin, batchMax, runs),
+    }));
     const next: Batch[] = [];
     let offset = 0;
     for (let index = 0; index < runs; index += 1) {
       if (index > 0) offset += randomInt(shortest, longest);
-      next.push({ offset, quantity: randomInt(minQty, maxQty) });
+      next.push({ offset, quantities: Object.fromEntries(quantities.map(({ id, values }) => [id, values[index]])) });
     }
     setPlan(next); setPlanSource("random"); setSelectedPriceBatch(0); setToken(crypto.randomUUID()); setResult(null); setIssue(""); setMessage("");
   }
 
   function generateSmartPlan() {
     if (!common || !fullyEligible) return;
-    const minQty = Number(quantityMin), maxQty = Number(quantityMax), shortest = Number(gapMin), longest = Number(gapMax);
-    if (!Number.isSafeInteger(minQty) || !Number.isSafeInteger(maxQty) || minQty < common.min || maxQty > common.max || maxQty < minQty) { setIssue(`Use a shared batch quantity between ${common.min.toLocaleString()} and ${common.max.toLocaleString()} for every selected service.`); return; }
+    const shortest = Number(gapMin), longest = Number(gapMax);
     if (!Number.isInteger(runs) || runs < 2 || runs > common.runs) { setIssue(`This bundle supports 2–${common.runs} synchronized batches.`); return; }
     if (!Number.isInteger(shortest) || !Number.isInteger(longest) || shortest < common.gapMin || longest > common.gapMax || longest < shortest) { setIssue(`Use a shared interval between ${common.gapMin} and ${common.gapMax} minutes.`); return; }
 
     const minimumSpan = shortest * (runs - 1);
     const maximumSpan = Math.min(common.duration, longest * (runs - 1));
-    const slowestCapacity = Math.min(...serviceCapacity.map((row) => row.limit));
-    const capacityMaxPerBatch = Math.floor(slowestCapacity * maximumSpan / 60 / runs);
-    const usableMax = Math.min(maxQty, capacityMaxPerBatch);
-    if (maximumSpan <= 0 || usableMax < minQty) {
-      setIssue("The selected services cannot fit even the minimum batch quantity within the shared duration and capacity. Lower the quantity or extend the allowed gaps.");
+    const totals = validServices.map(({ service, batchMin, batchMax }) => ({ service, batchMin, batchMax, total: serviceTotals[service.id], limit: Math.min(serviceCapacity.find((row) => row.service.id === service.id)?.limit ?? 0, Number.POSITIVE_INFINITY) }));
+    const invalid = totals.find(({ service, batchMin, batchMax, total }) => !Number.isSafeInteger(total) || total < batchMin * runs || total > batchMax * runs);
+    if (invalid) { setIssue(`${invalid.service.name}: total must be ${(invalid.batchMin * runs).toLocaleString()}–${(invalid.batchMax * runs).toLocaleString()} units for ${runs} batches.`); return; }
+    const requiredSpan = Math.max(...totals.map(({ total, limit }) => Math.ceil(total * 60 / limit)));
+    if (maximumSpan <= 0 || requiredSpan > maximumSpan) {
+      setIssue("One or more service totals exceed their provider pacing capacity for this time window. Increase the allowed gaps or reduce the total for the service shown in the plan.");
       return;
     }
-
-    const pace = paceIntent === "slow" ? { quantity: 0.22, duration: 0.9, jitter: 0.1 } : paceIntent === "fast" ? { quantity: 0.78, duration: 0.36, jitter: 0.1 } : { quantity: 0.5, duration: 0.64, jitter: 0.18 };
-    const targetQuantity = Math.round(minQty + (usableMax - minQty) * pace.quantity);
-    const quantitySpread = Math.floor((usableMax - minQty) * pace.jitter);
-    const quantities = Array.from({ length: runs }, () => Math.max(minQty, Math.min(usableMax, targetQuantity + randomInt(-quantitySpread, quantitySpread))));
-    let total = quantities.reduce((sum, quantity) => sum + quantity, 0);
-    const preferredSpan = Math.min(maximumSpan, Math.max(minimumSpan, Math.round(minimumSpan + (maximumSpan - minimumSpan) * pace.duration)));
-    const requiredSpan = Math.ceil(total * 60 / slowestCapacity);
-    if (requiredSpan > maximumSpan) {
-      for (let index = quantities.length - 1; index >= 0 && Math.ceil(total * 60 / slowestCapacity) > maximumSpan; index -= 1) {
-        total -= quantities[index] - minQty;
-        quantities[index] = minQty;
-      }
-    }
-    const finalRequiredSpan = Math.ceil(total * 60 / slowestCapacity);
-    if (finalRequiredSpan > maximumSpan) {
-      setIssue("The shared provider capacity cannot fit this plan yet. Lower the quantity or use longer approved gaps.");
-      return;
-    }
-    const finalSpan = Math.max(preferredSpan, finalRequiredSpan);
+    const paceDuration = paceIntent === "slow" ? 0.9 : paceIntent === "fast" ? 0.36 : 0.64;
+    const preferredSpan = Math.min(maximumSpan, Math.max(minimumSpan, Math.round(minimumSpan + (maximumSpan - minimumSpan) * paceDuration)));
+    const finalSpan = Math.max(preferredSpan, requiredSpan);
+    const servicePlans = totals.map(({ service, batchMin, batchMax, total }) => ({ service, values: splitTotal(total, batchMin, batchMax, runs) }));
     const gaps = Array.from({ length: runs - 1 }, () => shortest);
     let remaining = finalSpan - minimumSpan;
     while (remaining > 0) {
@@ -158,22 +161,21 @@ export function AdminBundleScheduler({ bundles }: { bundles: Bundle[] }) {
       gaps[chosen.index] += addition;
       remaining -= addition;
     }
-    const next: Batch[] = [{ offset: 0, quantity: quantities[0] }];
-    for (let index = 1; index < runs; index += 1) next.push({ offset: next[index - 1].offset + gaps[index - 1], quantity: quantities[index] });
+    const next: Batch[] = [{ offset: 0, quantities: Object.fromEntries(servicePlans.map(({ service, values }) => [service.id, values[0]])) }];
+    for (let index = 1; index < runs; index += 1) next.push({ offset: next[index - 1].offset + gaps[index - 1], quantities: Object.fromEntries(servicePlans.map(({ service, values }) => [service.id, values[index]])) });
     setPlan(next); setPlanSource("smart"); setSelectedPriceBatch(0); setToken(crypto.randomUUID()); setResult(null); setIssue("");
     setMessage(paceIntent === "slow" ? "Local smart plan favors smaller batches and longer approved gaps." : paceIntent === "fast" ? "Local smart plan uses a quicker pattern that fits all selected service limits." : "Local smart plan balances batch size and timing across selected services.");
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!db || !selectedBundle || !common || !fullyEligible || !plan.length || !capacityFits || !token || busy) return;
+    if (!db || !selectedBundle || !common || !fullyEligible || !serviceTotalFits || !plan.length || !capacityFits || !token || busy) return;
     setBusy(true); setIssue(""); setMessage("");
     const booking = {
       token,
       name: selectedBundle.name,
-      services: validServices.map(({ service }) => ({ service_id: service.id })),
+      services: validServices.map(({ service }) => ({ service_id: service.id, quantity: serviceTotals[service.id] })),
       target_url: target.trim(),
-      quantity_min: Number(quantityMin), quantity_max: Number(quantityMax),
       gap_min: Number(gapMin), gap_max: Number(gapMax), orders: plan,
     };
     try {
@@ -181,7 +183,7 @@ export function AdminBundleScheduler({ bundles }: { bundles: Bundle[] }) {
       if (error) throw error;
       const accepted = data as BookingResult;
       setResult(accepted);
-      setMessage(`${accepted.campaign_ids.length} service schedules were queued. Each batch sends one separate order per selected service at the same planned time.`);
+      setMessage(`${accepted.campaign_ids.length} service schedules were queued. Each service has its own total and randomized batch quantities; their send times stay synchronized.`);
       setKeyword("");
     } catch (error) {
       setIssue(error instanceof Error ? error.message : "Bundle could not be queued.");
@@ -196,24 +198,23 @@ export function AdminBundleScheduler({ bundles }: { bundles: Bundle[] }) {
       <label>Saved bundle<select value={bundleId} disabled={busy} onChange={(event) => { setBundleId(event.target.value); setPlan([]); setToken(""); setResult(null); }}><option value="">Choose a bundle</option>{bundles.map((bundle) => <option key={bundle.id} value={bundle.id}>{bundle.name} · {bundle.components.length} services</option>)}</select></label>
       {selectedBundle && <>
         <div className="admin-bundle-services"><strong>Live catalogue services in this bundle</strong>{configured.map(({ part, service, rule, policy }) => <article key={part.service_id} className={!service || !rule || !policy ? "is-unavailable" : ""}><div><small>{service?.category ?? "Not in live catalogue"} · #{part.service_id}</small><b>{service?.name ?? `Service ${part.service_id}`}</b><span>{service ? `${money(service.price)} / 1,000 · provider ${service.min.toLocaleString()}–${service.max.toLocaleString()}` : "Refresh or edit this bundle to remove the unavailable service."}</span></div><strong>{service && policy ? `${Math.max(service.min, policy.batch_min).toLocaleString()}–${Math.min(service.max, policy.batch_max).toLocaleString()} / batch` : "Unavailable"}</strong></article>)}</div>
-        {fullyEligible && common && common.min <= common.max && common.gapMin <= common.gapMax ? <>
-          <div className="admin-bundle-shared-range"><div><small>Shared quantity range</small><b>{common.min.toLocaleString()}–{common.max.toLocaleString()} units per batch</b></div><div><small>Shared timing range</small><b>{common.gapMin}–{common.gapMax} minutes</b></div><div><small>Maximum synchronized batches</small><b>{common.runs}</b></div><p>These are the overlapping limits accepted by every selected service. One random batch quantity is used for each service at each planned time.</p></div>
+        {fullyEligible && common && common.gapMin <= common.gapMax ? <>
+          <div className="admin-bundle-shared-range"><div><small>Per-service totals</small><b>Set each service independently</b></div><div><small>Shared timing range</small><b>{common.gapMin}–{common.gapMax} minutes</b></div><div><small>Maximum synchronized batches</small><b>{common.runs}</b></div><p>Each service has its own target total and provider batch range. VOXX splits each total into randomized valid order sizes while keeping the same schedule times.</p></div>
+          <div className="admin-bundle-service-targets"><strong>Set the total quantity for each service</strong>{validServices.map(({ service, batchMin, batchMax }) => <label key={service.id}><span><b>{service.name}</b><small>Provider per-order range {service.min.toLocaleString()}–{service.max.toLocaleString()} · Drip Feed batch {batchMin.toLocaleString()}–{batchMax.toLocaleString()} · {money(service.price)} / 1,000</small></span><span className="admin-bundle-target-input"><input type="number" min={batchMin * runs} max={batchMax * runs} step="1" value={serviceTotals[service.id] ?? batchMin * runs} onChange={(event) => { setServiceTotals({ ...serviceTotals, [service.id]: Number(event.target.value) }); setPlan([]); setToken(""); }} /><small>Allowed total for {runs} orders: {(batchMin * runs).toLocaleString()}–{(batchMax * runs).toLocaleString()}</small></span></label>)}</div>
           <div className="admin-bundle-fields">
             <label>Target URL<input type="url" required placeholder="https://…" value={target} onChange={(event) => setTarget(event.target.value)} /></label>
-            <label>Number of synchronized batches<input type="number" min="2" max={common.runs} step="1" value={runs} onChange={(event) => { setRuns(Number(event.target.value)); setPlan([]); setToken(""); }} /></label>
-            <label>Minimum units per service batch<input type="number" min={common.min} max={common.max} step="1" value={quantityMin} onChange={(event) => { setQuantityMin(event.target.value); setPlan([]); setToken(""); }} /></label>
-            <label>Maximum units per service batch<input type="number" min={common.min} max={common.max} step="1" value={quantityMax} onChange={(event) => { setQuantityMax(event.target.value); setPlan([]); setToken(""); }} /></label>
+            <label>Number of synchronized batches<input type="number" min="2" max={common.runs} step="1" value={runs} onChange={(event) => { const nextRuns = Number(event.target.value); setRuns(nextRuns); if (Number.isInteger(nextRuns) && nextRuns >= 2) setServiceTotals(Object.fromEntries(validServices.map(({ part, service, batchMin, batchMax }) => [service.id, Math.min(batchMax * nextRuns, Math.max(batchMin * nextRuns, serviceTotals[service.id] ?? part.quantity))]))); setPlan([]); setToken(""); }} /></label>
             <label>Shortest gap<input type="number" min={common.gapMin} max={common.gapMax} step="1" value={gapMin} onChange={(event) => { setGapMin(event.target.value); setPlan([]); setToken(""); }} /></label>
             <label>Longest gap<input type="number" min={common.gapMin} max={common.gapMax} step="1" value={gapMax} onChange={(event) => { setGapMax(event.target.value); setPlan([]); setToken(""); }} /></label>
             <label className="admin-bundle-keyword">Admin payment-bypass keyword<input type="password" required value={keyword} onChange={(event) => setKeyword(event.target.value)} autoComplete="new-password" /></label>
           </div>
           <div className="admin-bundle-local-planner"><div><strong><Sparkles size={16} /> Local smart planner</strong><p>Builds a plan in this browser using selected service limits. No AI provider or external API receives your catalogue.</p></div><label>Delivery pace<select value={paceIntent} onChange={(event) => { setPaceIntent(event.target.value); setPlan([]); setToken(""); }}><option value="slow">Slow and cautious</option><option value="balanced">Balanced</option><option value="fast">Fastest within limits</option></select></label><div className="admin-bundle-planner-actions"><button type="button" className="admin-bundle-generate" onClick={generateSmartPlan}><Sparkles size={16} /> Create local smart plan</button><button type="button" className="admin-bundle-random" onClick={generatePlan}><Dices size={16} /> Random plan</button></div></div>
-          {!!plan.length && <div className="admin-bundle-preview"><div className="admin-bundle-preview-head"><div><small>BUNDLE SCHEDULE PREVIEW</small><strong>{plan.length} times × {validServices.length} services</strong></div><span>{totalUnits.toLocaleString()} units per service · approx. {money(totalValue)} total VOXX listed value</span></div>
-            <div className="admin-bundle-price-summary"><div><small>Combined bundle rate</small><strong>{money(bundleRatePerThousand)} / 1,000 units per service</strong><span>Sum of the listed rate for each selected service.</span></div><div><label>Inspect a batch<select value={selectedPriceBatch} onChange={(event) => setSelectedPriceBatch(Number(event.target.value))}>{plan.map((_, index) => <option key={index} value={index}>Batch {String(index + 1).padStart(2, "0")}</option>)}</select></label><strong>{money(priceBatchValue)} selected batch estimate</strong></div><div><small>Full schedule estimate</small><strong>{money(fullEstimate)}</strong><span>{money(totalValue)} listed service subtotal + {money(scheduleFees)} schedule fees, charged once per service.</span></div></div>
-            <div className="admin-bundle-price-breakdown"><strong>{priceBatch ? `Batch ${selectedPriceBatch + 1} price details · ${priceBatch.quantity.toLocaleString()} units per service` : "Price details"}{planSource === "smart" ? " · Local smart plan" : " · Random plan"}</strong>{validServices.map(({ service }) => <div key={service.id}><span>{service.name}</span><small>{money(service.price)} / 1,000 × {priceBatch?.quantity.toLocaleString() ?? 0}</small><b>{money(service.price * (priceBatch?.quantity ?? 0) / 1000)}</b></div>)}</div>
+          {!!plan.length && <div className="admin-bundle-preview"><div className="admin-bundle-preview-head"><div><small>BUNDLE SCHEDULE PREVIEW</small><strong>{plan.length} scheduled times × {validServices.length} services</strong></div><span>{totalUnits.toLocaleString()} combined units · approx. {money(totalValue)} listed service total</span></div>
+            <div className="admin-bundle-price-summary"><div><small>Combined bundle rate</small><strong>{money(bundleRatePerThousand)} / 1,000 units</strong><span>Rates are listed separately per service; the actual total uses each service’s own quantity.</span></div><div><label>Inspect a batch<select value={selectedPriceBatch} onChange={(event) => setSelectedPriceBatch(Number(event.target.value))}>{plan.map((_, index) => <option key={index} value={index}>Batch {String(index + 1).padStart(2, "0")}</option>)}</select></label><strong>{money(priceBatchValue)} selected batch estimate</strong></div><div><small>Full schedule estimate</small><strong>{money(fullEstimate)}</strong><span>{money(totalValue)} listed service subtotal + {money(scheduleFees)} schedule fees, charged once per service.</span></div></div>
+            <div className="admin-bundle-price-breakdown"><strong>{priceBatch ? `Batch ${selectedPriceBatch + 1} price details` : "Price details"}{planSource === "smart" ? " · Local smart plan" : " · Random plan"}</strong>{validServices.map(({ service }) => { const quantity = priceBatch?.quantities[service.id] ?? 0; return <div key={service.id}><span>{service.name}</span><small>{quantity.toLocaleString()} units · {money(service.price)} / 1,000</small><b>{money(service.price * quantity / 1000)}</b></div>; })}</div>
             <div className={`admin-bundle-capacity${capacityFits ? " is-valid" : " is-blocked"}`}>{capacityFits ? "Every selected service passes its configured hourly capacity and duration limit." : "This plan exceeds at least one service’s pacing capacity. Reduce quantity, increase gaps, or use fewer batches."}{serviceCapacity.map((row) => <small key={row.service.id}>{row.service.name}: {Number.isFinite(row.required) ? Math.round(row.required).toLocaleString() : "—"} / {row.limit.toLocaleString()} units/hour</small>)}</div>
-            <div className="admin-bundle-batch-list">{plan.map((batch, index) => <article key={`${batch.offset}-${index}`}><b>Batch {String(index + 1).padStart(2, "0")}</b><span>{index === 0 ? "About 1 minute from confirmation" : `+${batch.offset} minutes`}</span><strong>{batch.quantity.toLocaleString()} units × {validServices.length} services · {money(validServices.reduce((sum, row) => sum + row.service.price * batch.quantity / 1000, 0))}</strong></article>)}</div>
-            <form onSubmit={(event) => void submit(event)}><button disabled={busy || !capacityFits || !keyword.trim()}><LockKeyhole size={15} />{busy ? "Queueing bundle…" : "Queue synchronized bundle"}</button></form>
+            <div className="admin-bundle-batch-list">{plan.map((batch, index) => <article key={`${batch.offset}-${index}`}><b>Batch {String(index + 1).padStart(2, "0")}</b><span>{index === 0 ? "About 1 minute from confirmation" : `+${batch.offset} minutes`}</span><strong>{money(validServices.reduce((sum, row) => sum + row.service.price * (batch.quantities[row.service.id] ?? 0) / 1000, 0))} estimated</strong><div className="admin-bundle-batch-service-details">{validServices.map(({ service }) => <div key={service.id}><span>{service.name}</span><b>{(batch.quantities[service.id] ?? 0).toLocaleString()} units</b></div>)}</div></article>)}</div>
+            <form onSubmit={(event) => void submit(event)}><button disabled={busy || !capacityFits || !serviceTotalFits || !keyword.trim()}><LockKeyhole size={15} />{busy ? "Queueing bundle…" : "Queue service bundle"}</button></form>
           </div>}
         </> : <p className="admin-bundle-alert"><CircleAlert size={16} />This saved bundle has unavailable services or no common quantity and gap range. Edit it above or enable batch policies for every service.</p>}
       </>}
