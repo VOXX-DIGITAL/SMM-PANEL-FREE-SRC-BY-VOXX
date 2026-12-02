@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
-import { db, money, sortCatalogueItems, type CatalogueSort, type Catalogue } from "./catalogue";
+import { db, hasUsableQuantityRange, money, sortCatalogueItems, type CatalogueSort, type Catalogue } from "./catalogue";
 import { AdminBundleScheduler } from "./AdminBundleScheduler";
 import { PlatformLogo } from "./PlatformLogo";
 
 type Component = { service_id: number; quantity: number };
 type Bundle = { id: string; name: string; platform: string; components: Component[] };
-type Platform = { category: string; platform: string };
+type PacingPolicy = { service_id: number; enabled: boolean; batch_min: number; batch_max: number };
 type Booking = {
   id: string;
   name: string;
@@ -26,19 +26,24 @@ type Quote = {
 };
 
 function platformLabel(value: string) {
-  return value === "twitter" ? "Twitter/X" : value.split(/\s+/).map((part) => part[0]?.toUpperCase() + part.slice(1)).join(" ");
+  return value === "twitter" ? "Twitter/X" : value === "all" ? "All platforms" : value.split(/\s+/).map((part) => part[0]?.toUpperCase() + part.slice(1)).join(" ");
 }
 function platformSlug(value: string) {
   if (value === "twitter" || value === "twitter/x") return "twitter";
   if (value === "website traffic" || value === "website") return "website";
   return value.toLowerCase().replace(/[^a-z0-9]+/g, "-");
 }
+function servicePlatform(service: Catalogue["items"][number]) {
+  const text = `${service.category} ${service.name}`.toLowerCase();
+  return ["instagram", "youtube", "tiktok", "facebook", "twitter", "spotify", "telegram", "twitch", "discord", "whatsapp", "linkedin", "threads", "soundcloud", "website traffic"]
+    .find((name) => text.includes(name) || (name === "twitter" && /\bx\//.test(text))) ?? "other";
+}
 
 export function Bundles({ manage, user }: { manage: boolean; user?: string }) {
   const [bundles, setBundles] = useState<Bundle[]>([]);
   const [catalogue, setCatalogue] = useState<Catalogue | null>(null);
-  const [platforms, setPlatforms] = useState<Platform[]>([]);
-  const [platform, setPlatform] = useState("");
+  const [pacingPolicies, setPacingPolicies] = useState<PacingPolicy[]>([]);
+  const [platform, setPlatform] = useState("all");
   const [priceSort, setPriceSort] = useState<CatalogueSort>("default");
   const [serviceQuery, setServiceQuery] = useState("");
   const [serviceCategory, setServiceCategory] = useState("");
@@ -71,10 +76,10 @@ export function Bundles({ manage, user }: { manage: boolean; user?: string }) {
         if (error) setMessage(error.message);
         else setCatalogue(data as Catalogue);
       });
-      db.from("voxx_bundle_categories").select("*").then(({ data, error }) => {
+      db.from("voxx_pacing").select("service_id,enabled,batch_min,batch_max").then(({ data, error }) => {
         if (!active) return;
         if (error) setMessage(error.message);
-        else setPlatforms(data ?? []);
+        else setPacingPolicies(data ?? []);
       });
     }
     if (!manage) {
@@ -91,74 +96,62 @@ export function Bundles({ manage, user }: { manage: boolean; user?: string }) {
   if (manage && !location.pathname.startsWith("/admin/")) return <p>Bundle configuration is available only in the administrator workspace.</p>;
   const client = db;
   const services = catalogue?.source === "live" ? catalogue.items : [];
-  const mappedServices = services.filter((service) => service.visible && service.type === "Default" && platforms.some((item) => item.category === service.category));
-  const availablePlatforms = [...new Set(platforms.map((item) => item.platform))].sort();
-  const platformCounts = availablePlatforms.map((item) => ({
-    name: item,
-    count: mappedServices.filter((service) => platforms.some((mapping) => mapping.platform === item && mapping.category === service.category)).length,
-  })).filter((item) => item.count > 0);
-  const assignable = mappedServices.filter((service) => platform && platforms.some((item) => item.category === service.category && item.platform === platform));
-  const categories = [...new Set(assignable.map((service) => service.category))].sort((a, b) => a.localeCompare(b));
-  const filteredAssignable = assignable.filter((service) =>
+  const bundleServices = services.filter((service) => service.visible && service.type === "Default" && hasUsableQuantityRange(service));
+  const availablePlatforms = [...new Set(bundleServices.map(servicePlatform))].sort((a, b) => a.localeCompare(b));
+  const platformCounts = [
+    { name: "all", count: bundleServices.length },
+    ...availablePlatforms.map((name) => ({ name, count: bundleServices.filter((service) => servicePlatform(service) === name).length })),
+  ];
+  const platformServices = bundleServices.filter((service) => platform === "all" || servicePlatform(service) === platform);
+  const categories = [...new Set(platformServices.map((service) => service.category))].sort((a, b) => a.localeCompare(b));
+  const filteredAssignable = platformServices.filter((service) =>
     (!serviceCategory || service.category === serviceCategory) &&
-    [service.name, service.category, String(service.id), platform].some((value) => value.toLowerCase().includes(serviceQuery.trim().toLowerCase())),
+    [service.name, service.category, String(service.id), servicePlatform(service)].some((value) => value.toLowerCase().includes(serviceQuery.trim().toLowerCase())),
   );
   const sortedAssignable = sortCatalogueItems(filteredAssignable, priceSort);
   const selectedService = services.find((service) => service.id === selectedServiceId) ?? null;
   const selectedPart = parts.find((part) => part.service_id === selectedService?.id);
+  const selectedServicePolicy = selectedService ? pacingPolicies.find((item) => item.service_id === selectedService.id && item.enabled) : undefined;
+  const selectedBatchMin = selectedService && selectedServicePolicy ? Math.max(selectedService.min, selectedServicePolicy.batch_min) : null;
+  const selectedBatchMax = selectedService && selectedServicePolicy ? Math.min(selectedService.max, selectedServicePolicy.batch_max) : null;
+  const selectedBatchBounds = parts.map((part) => {
+    const service = bundleServices.find((item) => item.id === part.service_id);
+    const policy = pacingPolicies.find((item) => item.service_id === part.service_id && item.enabled);
+    return service && policy ? { min: Math.max(service.min, policy.batch_min), max: Math.min(service.max, policy.batch_max) } : null;
+  });
+  const sharedBatchMin = selectedBatchBounds.length && selectedBatchBounds.every((bounds) => !!bounds) ? Math.max(...selectedBatchBounds.map((bounds) => bounds!.min)) : null;
+  const sharedBatchMax = selectedBatchBounds.length && selectedBatchBounds.every((bounds) => !!bounds) ? Math.min(...selectedBatchBounds.map((bounds) => bounds!.max)) : null;
   const quote = quotes[pace];
   const fastFee = quote?.parts.reduce((total, part) => total + (part.plan.fastFee ?? 0), 0) ?? 0;
   const recommended = quotes.slow ? "slow" : quotes.medium ? "medium" : null;
 
-  async function draftBundle() {
-    setBusy(true);
-    setMessage("");
-    try {
-      const selected: Component[] = [];
-      for (const service of assignable) {
-        const { data, error } = await client.from("voxx_pacing")
-          .select("batch_min")
-          .eq("service_id", service.id)
-          .eq("enabled", true)
-          .maybeSingle();
-        if (error) throw error;
-        if (!data) continue;
-        const quantity = 2 * Math.max(1, service.min, data.batch_min);
-        const { error: quoteError } = await client.rpc("voxx_paced_quote", {
-          service_number: service.id,
-          total_units: quantity,
-          pace: "medium",
-          requested_minutes: null,
-          seed: crypto.randomUUID(),
-        });
-        if (quoteError) continue;
-        selected.push({ service_id: service.id, quantity });
-        if (selected.length === 2) break;
-      }
-      if (selected.length < 2) {
-        setMessage("This platform needs at least two listed services with a valid Smart schedule.");
-        return;
-      }
-      setParts(selected);
-      setSelectedServiceId(selected[0]?.service_id ?? null);
-      if (!bundleName.trim()) setBundleName(platform + " Smart Bundle");
-      setMessage("Bundle draft created. Review the services and quantities before saving.");
-    } catch {
-      setMessage("Could not check schedule eligibility. Please try again.");
-    } finally {
-      setBusy(false);
-    }
-  }
-
   function toggleService(serviceId: number) {
     const current = parts.find((item) => item.service_id === serviceId);
-    if (!current && parts.length >= 6) return;
     const service = services.find((item) => item.id === serviceId);
     if (!service) return;
-    setParts(current
-      ? parts.filter((item) => item.service_id !== serviceId)
-      : [...parts, { service_id: serviceId, quantity: Math.max(1, service.min) }]);
     setSelectedServiceId(serviceId);
+    if (!current && parts.length >= 6) {
+      setMessage("A bundle can contain up to six services. Remove one before adding another.");
+      return;
+    }
+    const policy = pacingPolicies.find((item) => item.service_id === serviceId && item.enabled);
+    if (!current && (!policy || Math.max(service.min, policy.batch_min) > Math.min(service.max, policy.batch_max))) return;
+    const next = current
+      ? parts.filter((item) => item.service_id !== serviceId)
+      : [...parts, { service_id: serviceId, quantity: Math.max(1, service.min) }];
+    const ranges = next.map((part) => {
+      const item = bundleServices.find((entry) => entry.id === part.service_id);
+      const itemPolicy = pacingPolicies.find((entry) => entry.service_id === part.service_id && entry.enabled);
+      return item && itemPolicy ? { min: Math.max(item.min, itemPolicy.batch_min), max: Math.min(item.max, itemPolicy.batch_max) } : null;
+    });
+    const commonMin = ranges.length && ranges.every((range) => !!range) ? Math.max(...ranges.map((range) => range!.min)) : null;
+    const commonMax = ranges.length && ranges.every((range) => !!range) ? Math.min(...ranges.map((range) => range!.max)) : null;
+    if (!current && next.length > 1 && (commonMin === null || commonMax === null || commonMin > commonMax)) {
+      setMessage("These services have no shared batch quantity. Every service must allow the same quantity range.");
+      return;
+    }
+    setParts(next);
+    setMessage("");
   }
 
   return (
@@ -166,42 +159,24 @@ export function Bundles({ manage, user }: { manage: boolean; user?: string }) {
       <h2>{manage ? "Bundle services" : "Smart Bundles"}</h2>
       {manage ? (
         <>
-          <p className="admin-bulk-intro">Admin-only setup for multi-service bundles. Pick live services from the catalogue, set the reference quantity for each, then save a reusable bundle.</p>
+          <p className="admin-bulk-intro">Admin-only setup for multi-service bundles. Search the live catalogue, combine services across platforms, and set each service quantity within its provider limits.</p>
+          <p className="bundle-phase-note">Phase one uses synchronized batches. Bundle-specific drip-feed customization is planned separately for phase two.</p>
           {message && <p className="admin-bulk-message" role="status">{message}</p>}
-
-          <section className="admin-bulk-panel bundle-platform-mapping">
-            <div className="admin-bulk-section-heading"><span>01</span><div><h3>Map provider categories</h3><p>Map a provider category to the platform it belongs to. Only mapped services are available in bundle setup.</p></div></div>
-            <form className="bundle-mapping-form" onSubmit={async (event) => {
-              event.preventDefault();
-              const data = new FormData(event.currentTarget);
-              const result = await client.from("voxx_bundle_categories").upsert({
-                category: String(data.get("category")),
-                platform: String(data.get("platform")).trim().toLowerCase(),
-              });
-              setMessage(result.error?.message ?? "Provider category mapped to platform.");
-              if (!result.error) refresh((value) => value + 1);
-            }}>
-              <label>Provider category<select name="category" required defaultValue=""><option value="">Choose a category</option>{[...new Set(services.map((service) => service.category))].sort().map((category) => <option key={category}>{category}</option>)}</select></label>
-              <label>Platform<select name="platform" required defaultValue=""><option value="">Choose a platform</option>{["instagram", "youtube", "tiktok", "facebook", "twitter", "spotify", "telegram", "twitch", "discord", "whatsapp", "linkedin", "threads", "soundcloud", "website traffic", "other"].map((item) => <option key={item} value={item}>{platformLabel(item)}</option>)}</select></label>
-              <button type="submit">Assign category</button>
-            </form>
-          </section>
 
           <form className="admin-bulk-panel bundle-builder" key={editing?.id ?? "new"} onSubmit={async (event) => {
             event.preventDefault();
             const data = new FormData(event.currentTarget);
-            const values = { name: String(data.get("name")).trim(), platform, components: parts };
+            const values = { name: String(data.get("name")).trim(), platform: "mixed", components: parts };
             const result = editing
               ? await client.from("voxx_bundles").update(values).eq("id", editing.id)
               : await client.from("voxx_bundles").insert(values);
             setMessage(result.error?.message ?? "Bundle saved.");
             if (!result.error) { setEditing(null); refresh((value) => value + 1); }
           }}>
-            <div className="admin-bulk-section-heading"><span>02</span><div><h3>{editing ? "Edit bundle" : "Build a bundle"}</h3><p>Choose 2–6 services from the live catalogue. The right panel shows the selected service and its current limits.</p></div></div>
+            <div className="admin-bulk-section-heading"><span>01</span><div><h3>{editing ? "Edit bundle" : "Build a bundle"}</h3><p>Search the full live catalogue and combine 2–6 services, including different platforms. A synchronized batch must fit every selected service’s provider and enabled batch limits.</p></div></div>
             <div className="bundle-builder-head">
               <label>Bundle name<input name="name" value={bundleName} onChange={(event) => setBundleName(event.target.value)} required maxLength={100} placeholder="e.g. Instagram launch bundle" /></label>
-              <div><small>Selected services</small><strong>{parts.length} / 6</strong></div>
-              {!editing && platform && <button type="button" className="admin-bulk-show-more" disabled={busy || assignable.length < 2} onClick={draftBundle}>{busy ? "Finding eligible services…" : "Auto-create draft"}</button>}
+              <div><small>Selected services</small><strong>{parts.length} / 6</strong><small>{parts.length >= 2 && sharedBatchMin !== null && sharedBatchMax !== null && sharedBatchMin <= sharedBatchMax ? `Shared batch: ${sharedBatchMin.toLocaleString()}–${sharedBatchMax.toLocaleString()} units` : "Batch range comes from every selected service"}</small></div>
             </div>
             <div className="admin-bulk-platforms bundle-platforms" role="group" aria-label="Filter bundle services by platform">
               {platformCounts.map(({ name, count }) => {
@@ -209,55 +184,57 @@ export function Bundles({ manage, user }: { manage: boolean; user?: string }) {
                 const slug = platformSlug(name);
                 return <button type="button" key={name} className={active ? "selected" : ""} aria-pressed={active} onClick={() => {
                   setPlatform(name);
-                  setParts([]);
                   setServiceCategory("");
-                  setServiceQuery("");
                   setShownServices(24);
-                  setSelectedServiceId(null);
-                }}><span className={`admin-bulk-platform-logo platform-mark ${slug}`}><PlatformLogo name={slug} /></span><span>{platformLabel(name)}</span><b>{count.toLocaleString()}</b></button>;
+                }}><span className={`admin-bulk-platform-logo platform-mark ${slug}`}>{name === "all" ? <span className="bundle-all-platforms">✦</span> : <PlatformLogo name={slug} />}</span><span>{platformLabel(name)}</span><b>{count.toLocaleString()}</b></button>;
               })}
-              {!platformCounts.length && <p className="admin-bulk-empty">No provider categories are mapped yet. Add a mapping above to load bundle services.</p>}
+              {!bundleServices.length && <p className="admin-bulk-empty">The live service catalogue is loading or has no available services.</p>}
             </div>
             <div className="admin-bulk-catalog-tools bundle-catalog-tools">
-              <label>Search services<input type="search" value={serviceQuery} onChange={(event) => { setServiceQuery(event.target.value); setShownServices(24); }} placeholder="Name, platform or service ID" /></label>
+              <label>Search full catalogue<input type="search" value={serviceQuery} onChange={(event) => { setServiceQuery(event.target.value); setShownServices(24); }} placeholder="Search name, platform, category or service ID" /></label>
               <label>Category<select value={serviceCategory} onChange={(event) => { setServiceCategory(event.target.value); setShownServices(24); }}><option value="">All categories</option>{categories.map((category) => <option key={category}>{category}</option>)}</select></label>
               <label>Sort by price<select value={priceSort} onChange={(event) => { setPriceSort(event.target.value as CatalogueSort); setShownServices(24); }}><option value="default">Catalogue order</option><option value="price-ascending">Lowest first</option><option value="price-descending">Highest first</option></select></label>
             </div>
-            <p className="admin-bulk-results" aria-live="polite">{sortedAssignable.length.toLocaleString()} matching live services · {parts.length} selected</p>
+            <p className="admin-bulk-results" aria-live="polite">Showing {sortedAssignable.length.toLocaleString()} matching services from {bundleServices.length.toLocaleString()} live catalogue services · {parts.length} selected</p>
             <div className="admin-bulk-catalog-layout bundle-catalog-layout">
               <div className="admin-bulk-service-list bundle-service-list">
                 {sortedAssignable.slice(0, shownServices).map((service) => {
                   const part = parts.find((item) => item.service_id === service.id);
                   const active = selectedServiceId === service.id;
-                  const slug = platformSlug(platform);
-                  return <button type="button" key={service.id} className={`admin-bulk-service-card platform-service-${slug}${part ? " selected" : ""}${active ? " is-focused" : ""}`} aria-pressed={!!part} onClick={() => toggleService(service.id)}>
+                  const itemPlatform = servicePlatform(service);
+                  const slug = platformSlug(itemPlatform);
+                  const policy = pacingPolicies.find((item) => item.service_id === service.id && item.enabled);
+                  const batchMin = policy ? Math.max(service.min, policy.batch_min) : null;
+                  const batchMax = policy ? Math.min(service.max, policy.batch_max) : null;
+                  const batchEligible = batchMin !== null && batchMax !== null && batchMin <= batchMax;
+                  return <button type="button" key={service.id} className={`admin-bulk-service-card platform-service-${slug}${part ? " selected" : ""}${active ? " is-focused" : ""}${!batchEligible ? " is-unavailable" : ""}`} aria-pressed={!!part} disabled={!batchEligible && !part} onClick={() => toggleService(service.id)}>
                     <span className={`admin-bulk-service-mark platform-mark ${slug}`}><PlatformLogo name={slug} /></span>
-                    <span className="admin-bulk-service-copy"><small>{platformLabel(platform)} · #{service.id}{part ? " · Selected" : ""}</small><strong>{service.name}</strong><span>{service.min.toLocaleString()}–{service.max.toLocaleString()} units · {service.category}</span></span>
+                    <span className="admin-bulk-service-copy"><small>{platformLabel(itemPlatform)} · #{service.id}{part ? " · Selected" : ""}</small><strong>{service.name}</strong><span>Provider {service.min.toLocaleString()}–{service.max.toLocaleString()} · Batch {batchEligible ? `${batchMin.toLocaleString()}–${batchMax.toLocaleString()}` : "not enabled"} · {service.category}</span></span>
                     <span className="admin-bulk-service-rate">{money(service.price)}<small>/ 1,000</small></span>
                   </button>;
                 })}
-                {!sortedAssignable.length && <p className="admin-bulk-empty">{platform ? "No matching services. Try another search or category." : "Choose a platform above to browse its mapped live services."}</p>}
+                {!sortedAssignable.length && <p className="admin-bulk-empty">No matching services. Try another search or filter.</p>}
                 {sortedAssignable.length > shownServices && <button type="button" className="admin-bulk-show-more" onClick={() => setShownServices((count) => count + 24)}>Show 24 more services</button>}
               </div>
               <aside className="admin-bulk-service-detail bundle-service-detail" aria-live="polite">
                 <small className="admin-bulk-detail-kicker">SERVICE DETAILS</small>
                 {selectedService ? <>
-                  <div className="admin-bulk-detail-brand"><span className={`admin-bulk-service-mark platform-mark ${platformSlug(platform)}`}><PlatformLogo name={platformSlug(platform)} /></span><div><small>{platformLabel(platform)} · SERVICE #{selectedService.id}</small><h4>{selectedService.name}</h4></div></div>
+                  <div className="admin-bulk-detail-brand"><span className={`admin-bulk-service-mark platform-mark ${platformSlug(servicePlatform(selectedService))}`}><PlatformLogo name={platformSlug(servicePlatform(selectedService))} /></span><div><small>{platformLabel(servicePlatform(selectedService))} · SERVICE #{selectedService.id}</small><h4>{selectedService.name}</h4></div></div>
                   <section><h5>About this service</h5><p>{selectedService.description?.trim() || `Live provider catalogue listing for ${selectedService.category}. VOXX uses this service's current name, rate, and quantity limits.`}</p></section>
-                  <dl><div><dt>Platform</dt><dd>{platformLabel(platform)}</dd></div><div><dt>Category</dt><dd>{selectedService.category}</dd></div><div><dt>Service type</dt><dd>{selectedService.type}</dd></div><div><dt>Rate</dt><dd>{money(selectedService.price)} / 1,000</dd></div><div><dt>Provider quantity</dt><dd>{selectedService.min.toLocaleString()}–{selectedService.max.toLocaleString()}</dd></div><div><dt>Refill</dt><dd>{selectedService.refill ? "Available" : "Not available"}</dd></div><div><dt>Cancellation</dt><dd>{selectedService.cancel ? "Available" : "Not available"}</dd></div></dl>
-                  <button type="button" className={`bundle-service-toggle${selectedPart ? " selected" : ""}`} aria-pressed={!!selectedPart} disabled={!selectedPart && parts.length >= 6} onClick={() => toggleService(selectedService.id)}>{selectedPart ? "Remove from bundle" : "Add to bundle"}</button>
-                  {selectedPart && <label className="bundle-service-quantity">Reference quantity · {selectedService.min.toLocaleString()}–{selectedService.max.toLocaleString()} allowed<input type="number" min={selectedService.min} max={selectedService.max} required value={selectedPart.quantity} onChange={(event) => setParts(parts.map((item) => item.service_id === selectedService.id ? { ...item, quantity: Number(event.target.value) } : item))} /></label>}
+                  <dl><div><dt>Platform</dt><dd>{platformLabel(servicePlatform(selectedService))}</dd></div><div><dt>Category</dt><dd>{selectedService.category}</dd></div><div><dt>Service type</dt><dd>{selectedService.type}</dd></div><div><dt>Rate</dt><dd>{money(selectedService.price)} / 1,000</dd></div><div><dt>Provider quantity</dt><dd>{selectedService.min.toLocaleString()}–{selectedService.max.toLocaleString()}</dd></div><div><dt>Allowed batch quantity</dt><dd>{selectedBatchMin !== null && selectedBatchMax !== null && selectedBatchMin <= selectedBatchMax ? `${selectedBatchMin.toLocaleString()}–${selectedBatchMax.toLocaleString()}` : "Batch policy not enabled"}</dd></div><div><dt>Refill</dt><dd>{selectedService.refill ? "Available" : "Not available"}</dd></div><div><dt>Cancellation</dt><dd>{selectedService.cancel ? "Available" : "Not available"}</dd></div></dl>
+                  <button type="button" className={`bundle-service-toggle${selectedPart ? " selected" : ""}`} aria-pressed={!!selectedPart} disabled={!selectedPart && (parts.length >= 6 || selectedBatchMin === null || selectedBatchMax === null || selectedBatchMin > selectedBatchMax)} onClick={() => toggleService(selectedService.id)}>{selectedPart ? "Remove from bundle" : selectedBatchMin === null ? "Enable batch policy to add" : selectedBatchMax !== null && selectedBatchMin > selectedBatchMax ? "No shared service limits" : "Add to bundle"}</button>
+                  {selectedPart && <label className="bundle-service-quantity">Bundle total · provider allows {selectedService.min.toLocaleString()}–{selectedService.max.toLocaleString()}<input type="number" min={selectedService.min} max={selectedService.max} required value={selectedPart.quantity} onChange={(event) => setParts(parts.map((item) => item.service_id === selectedService.id ? { ...item, quantity: Number(event.target.value) } : item))} /></label>}
                 </> : <p>Select a catalogue service to see its details and add it to the bundle.</p>}
               </aside>
             </div>
             <div className="bundle-builder-actions">
-              <button type="submit" disabled={busy || parts.length < 2 || parts.some((part) => { const service = assignable.find((item) => item.id === part.service_id); return !service || !Number.isInteger(part.quantity) || part.quantity < service.min || part.quantity > service.max; })}>{busy ? "Saving…" : editing ? "Save bundle changes" : `Save bundle · ${parts.length} services`}</button>
-              {editing && <button type="button" className="admin-bulk-show-more" disabled={busy} onClick={() => { setEditing(null); setBundleName(""); setPlatform(""); setParts([]); setSelectedServiceId(null); }}>Cancel editing</button>}
+              <button type="submit" disabled={busy || parts.length < 2 || sharedBatchMin === null || sharedBatchMax === null || sharedBatchMin > sharedBatchMax || parts.some((part) => { const service = bundleServices.find((item) => item.id === part.service_id); return !service || !Number.isInteger(part.quantity) || part.quantity < service.min || part.quantity > service.max; })}>{busy ? "Saving…" : editing ? "Save bundle changes" : `Save bundle · ${parts.length} services`}</button>
+              {editing && <button type="button" className="admin-bulk-show-more" disabled={busy} onClick={() => { setEditing(null); setBundleName(""); setPlatform("all"); setParts([]); setSelectedServiceId(null); }}>Cancel editing</button>}
             </div>
           </form>
           <section className="admin-bulk-panel saved-bundles">
-            <div className="admin-bulk-section-heading"><span>03</span><div><h3>Saved bundle configurations</h3><p>Select Edit to change the service list or remove an unused configuration.</p></div></div>
-            {!bundles.length ? <p className="admin-bulk-empty">No saved bundles yet.</p> : bundles.map((item) => <article className="saved-bundle-row" key={item.id}><div><strong>{item.name}</strong><span>{platformLabel(item.platform)} · {item.components.length} services</span></div><div><button type="button" disabled={busy} onClick={() => { setEditing(item); setBundleName(item.name); setPlatform(item.platform); setParts(item.components); setSelectedServiceId(item.components[0]?.service_id ?? null); }}>Edit</button><button type="button" className="is-secondary" disabled={busy} onClick={async () => { if (!window.confirm(`Delete the bundle “${item.name}”?`)) return; setBusy(true); const result = await client.from("voxx_bundles").delete().eq("id", item.id); setMessage(result.error?.message ?? "Bundle deleted."); if (!result.error) refresh((value) => value + 1); setBusy(false); }}>Delete</button></div></article>)}
+            <div className="admin-bulk-section-heading"><span>02</span><div><h3>Saved bundle configurations</h3><p>Batch scheduling uses the shared quantity range supported by every selected service. Bundle drip-feed controls are planned as a separate phase.</p></div></div>
+            {!bundles.length ? <p className="admin-bulk-empty">No saved bundles yet.</p> : bundles.map((item) => <article className="saved-bundle-row" key={item.id}><div><strong>{item.name}</strong><span>{item.platform === "mixed" ? "Multiple platforms" : platformLabel(item.platform)} · {item.components.length} services</span></div><div><button type="button" disabled={busy} onClick={() => { setEditing(item); setBundleName(item.name); setPlatform("all"); setParts(item.components); setSelectedServiceId(item.components[0]?.service_id ?? null); }}>Edit</button><button type="button" className="is-secondary" disabled={busy} onClick={async () => { if (!window.confirm(`Delete the bundle “${item.name}”?`)) return; setBusy(true); const result = await client.from("voxx_bundles").delete().eq("id", item.id); setMessage(result.error?.message ?? "Bundle deleted."); if (!result.error) refresh((value) => value + 1); setBusy(false); }}>Delete</button></div></article>)}
           </section>
           <AdminBundleScheduler bundles={bundles} />
         </>
