@@ -2169,6 +2169,25 @@ a { color: inherit; }
 .admin-bundle-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
 .admin-bundle-keyword { grid-column:1/-1; }
 .admin-bundle-generate,.admin-bundle-preview form button { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:44px; width:max-content; max-width:100%; padding:10px 15px; border:1px solid #ff8b42; border-radius:10px; color:#171d28; background:linear-gradient(110deg,#ff9b55,#ff7417); font-weight:800; cursor:pointer; }
+.admin-bundle-local-planner { display:grid; grid-template-columns:minmax(0,1fr) minmax(180px,.45fr); align-items:end; gap:12px; padding:14px; border:1px solid #395a7a; border-radius:13px; background:linear-gradient(130deg,rgba(32,59,88,.8),rgba(9,28,49,.85)); }
+.admin-bundle-local-planner > div:first-child { display:grid; gap:5px; }
+.admin-bundle-local-planner > div:first-child strong { display:flex; align-items:center; gap:7px; color:#f2f6fb; font-size:.84rem; }
+.admin-bundle-local-planner > div:first-child strong svg { color:#ff9b56; }
+.admin-bundle-local-planner p { margin:0; color:#aebdd0; font-size:.72rem; line-height:1.5; }
+.admin-bundle-planner-actions { display:flex; flex-wrap:wrap; grid-column:1/-1; gap:9px; }
+.admin-bundle-random { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:44px; padding:10px 15px; border:1px solid #456481; border-radius:10px; color:#dce7f2; background:#102844; font-weight:750; cursor:pointer; }
+.admin-bundle-price-summary { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+.admin-bundle-price-summary > div { display:grid; align-content:start; gap:5px; min-width:0; padding:12px; border:1px solid #2e4d6d; border-radius:11px; background:linear-gradient(145deg,#102944,#0b1e34); }
+.admin-bundle-price-summary small,.admin-bundle-price-summary label { color:#9fb2c8; font-size:.68rem; }
+.admin-bundle-price-summary strong { color:#ffb177; font-size:.86rem; }
+.admin-bundle-price-summary span { color:#aebdd0; font-size:.67rem; line-height:1.45; }
+.admin-bundle-price-summary select { min-height:36px !important; margin:4px 0; }
+.admin-bundle-price-breakdown { display:grid; gap:5px; padding:11px 12px; border:1px solid #2e4d6d; border-radius:11px; background:#0b2039; }
+.admin-bundle-price-breakdown > strong { margin-bottom:3px; color:#e8eff7; font-size:.76rem; }
+.admin-bundle-price-breakdown > div { display:grid; grid-template-columns:minmax(0,1fr) auto auto; gap:12px; padding-top:6px; border-top:1px solid #294867; align-items:center; }
+.admin-bundle-price-breakdown span { color:#dce7f2; font-size:.7rem; }
+.admin-bundle-price-breakdown small { color:#9fb2c8; font-size:.67rem; }
+.admin-bundle-price-breakdown b { color:#ffb177; font-size:.72rem; text-align:right; }
 .admin-bundle-preview { display:grid; gap:12px; padding:14px; border:1px solid #365577; border-radius:13px; background:#0a1d34; }
 .admin-bundle-preview-head { display:flex; justify-content:space-between; align-items:flex-end; gap:12px; }
 .admin-bundle-preview-head > div { display:grid; gap:4px; }
@@ -2191,11 +2210,28 @@ a { color: inherit; }
 .redesigned-app.light .admin-bundle-services article,.redesigned-app.light .admin-bundle-preview { border-color:#d2deea; background:#f6f9fc; }
 .redesigned-app.light .admin-bundle-shared-range { border-color:#d2deea; background:#f2f6fa; }
 .redesigned-app.light .admin-bundle-shared-range b { color:#18324e; }
+.redesigned-app.light .admin-bundle-local-planner,.redesigned-app.light .admin-bundle-price-summary > div,.redesigned-app.light .admin-bundle-price-breakdown { border-color:#d2deea; background:linear-gradient(140deg,#fff,#f2f6fa); }
+.redesigned-app.light .admin-bundle-local-planner > div:first-child strong,.redesigned-app.light .admin-bundle-price-breakdown > strong,.redesigned-app.light .admin-bundle-price-breakdown span { color:#18324e; }
+.redesigned-app.light .admin-bundle-local-planner p,.redesigned-app.light .admin-bundle-price-summary span,.redesigned-app.light .admin-bundle-price-summary small,.redesigned-app.light .admin-bundle-price-summary label,.redesigned-app.light .admin-bundle-price-breakdown small { color:#526b84; }
+.redesigned-app.light .admin-bundle-random { color:#23405e; border-color:#cbd8e5; background:#f2f6fa; }
+.redesigned-app.light .admin-bundle-price-breakdown > div { border-color:#d2deea; }
+.saved-bundle-inline-editor { display:grid; gap:13px; padding:12px; border:1px solid #294867; border-top:0; border-radius:0 0 11px 11px; background:rgba(7,24,43,.72); }
+.saved-bundle-inline-editor .saved-bundle-components { padding:0 0 11px; border:0; border-radius:0; background:transparent; }
+.saved-bundle-inline-editor .saved-bundle-components > div { align-items:center; }
+.saved-bundle-inline-editor .saved-bundle-components label { display:flex; align-items:center; gap:7px; color:#9fb2c8; font-size:.68rem; }
+.saved-bundle-inline-editor .saved-bundle-components input { width:120px; min-height:36px; margin:0; }
+.saved-bundle-inline-editor .saved-bundle-components button { min-height:34px; padding:6px 10px; border:1px solid #496584; border-radius:8px; color:#dbe5ef; background:#102744; font-weight:750; cursor:pointer; }
+.saved-bundle-inline-editor .admin-bulk-section-heading { margin:0; }
+.saved-bundle-inline-editor .admin-bulk-catalog-layout { grid-template-columns:minmax(0,1.25fr) minmax(280px,.75fr); }
+.redesigned-app.light .saved-bundle-inline-editor { border-color:#d2deea; background:#f6f9fc; }
+.redesigned-app.light .saved-bundle-inline-editor .saved-bundle-components label { color:#526b84; }
+.redesigned-app.light .saved-bundle-inline-editor .saved-bundle-components button { color:#23405e; border-color:#cbd8e5; background:#fff; }
 @media(max-width:800px) {
   .catalog-filters,.admin-bulk-catalog-tools { grid-template-columns:minmax(0,1fr); }
   .drip-catalogue-tools { grid-template-columns:minmax(0,1fr); }
   .drip-catalogue-tools .drip-platform-filters { grid-column:auto; }
   .admin-bundle-fields,.admin-bundle-shared-range { grid-template-columns:minmax(0,1fr); }
+  .admin-bundle-local-planner,.admin-bundle-price-summary { grid-template-columns:minmax(0,1fr); }
   .admin-bundle-keyword,.admin-bundle-shared-range p { grid-column:auto; }
   .admin-bundle-preview-head { align-items:flex-start; flex-direction:column; }
   .admin-bundle-preview-head > span { text-align:left; }
@@ -2203,6 +2239,11 @@ a { color: inherit; }
   .admin-bundle-batch-list strong { text-align:left; }
   .admin-bundle-services article { align-items:flex-start; flex-direction:column; }
   .admin-bundle-services article > strong { text-align:left; }
+  .admin-bundle-planner-actions > button { flex:1 1 100%; width:100%; }
+  .admin-bundle-price-breakdown > div { grid-template-columns:minmax(0,1fr) auto; }
+  .admin-bundle-price-breakdown small { grid-column:1; }
+  .admin-bundle-price-breakdown b { grid-column:2; grid-row:1/3; }
+  .saved-bundle-inline-editor .admin-bulk-catalog-layout { grid-template-columns:minmax(0,1fr); }
 }
 .admin-bulk-intro { max-width:82ch; margin:0 0 14px; color:#aebdd0; font-size:.82rem; line-height:1.55; }
 .bundle-platform-mapping { margin-bottom:16px; }
