@@ -1,6 +1,6 @@
 <div align="center">
-<h1>VOXX — SMART ENGINE</h1>
-<h3>Modular Full-Stack Campaign Management Platform</h3>
+<h1>VOXX — SMM PANEL</h1>
+<h3>Modular Full-Stack SMM PANEL Free SOURCE CODE</h3>
 <p><b>Designed &amp; Developed by VOXX DIGITAL</b></p>
 <p>
 <img src="https://img.shields.io/badge/React-20232A?style=for-the-badge&amp;logo=react" alt="React" />
@@ -18,10 +18,18 @@
 
 ## Project Overview
 
-VOXX is a modular application for managing service catalogues, campaign requests, reseller storefronts and account workflows. Its architecture separates the frontend, server API, persistent worker and database authorization layer.
+VOXX is a modular application for bosoting social media interactions in cheapest price in market including the managing service catalogues, campaign requests, reseller storefronts and account workflows. Its architecture separates the frontend, server API, persistent worker and database authorization layer.
 
 ## Key Engineering Features
-
+- Free API Access
+- Cheapest Rate in Market
+- Drip Feed for Organic Growth
+- Customize Order Rate
+- All payment Accepted
+- 1000 plus Services
+- 15+ Platforms Supported
+- Quick Services
+- Live Graphs
 - Customer and administrator interfaces
 - Catalogue review and pricing management
 - Campaign scheduling and progress visualization
