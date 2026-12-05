@@ -1,5 +1,4 @@
 <div align="center">
-<img src="https://github.com/VOXX-DIGITAL.png" width="120" alt="VOXX DIGITAL" />
 <h1>VOXX — SMART ENGINE</h1>
 <h3>Modular Full-Stack Campaign Management Platform</h3>
 <p><b>Designed &amp; Developed by VOXX DIGITAL</b></p>
